@@ -3,6 +3,7 @@
   "key": "pluribus",
   "bot": "Pluribus",
   "format": "6-max, 100bb",
-  "file": "data/pluribus.json"
+  "file": "data/pluribus.json",
+  "v": "5a4d1d643d"
  }
 ]

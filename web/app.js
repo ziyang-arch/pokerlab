@@ -280,8 +280,8 @@ function shuffle(arr) {
 }
 
 /* ---------- data and pool ---------- */
-async function fetchJson(url) {
-  const r = await fetch(url);
+async function fetchJson(url, opts) {
+  const r = await fetch(url, opts);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return r.json();
 }
@@ -291,7 +291,7 @@ async function loadBot() {
     $('panel').innerHTML = '';
     const entry = S.index.find((e) => e.key === S.bot) || S.index[0];
     S.bot = entry.key;
-    const d = await fetchJson(`web/${entry.file}`);
+    const d = await fetchJson(`web/${entry.file}${entry.v ? `?v=${entry.v}` : ''}`); // v: content hash
     d.byId = new Map(d.hands.map((h, i) => [h.id, i]));
     d.gtoCount = d.hands.reduce((n, h) => n + h.q.filter((q) => h.g && h.g[q[0]]).length, 0);
     S.data[S.bot] = d;
@@ -884,7 +884,7 @@ async function init() {
     S.resetArmed = false; S.session = { n: 0, m: 0 }; render();
   });
   try {
-    S.index = await fetchJson('web/data/index.json');
+    S.index = await fetchJson('web/data/index.json', { cache: 'no-cache' }); // always revalidate: it versions the data
     if (!S.index.some((e) => e.key === S.bot)) S.bot = S.index[0].key;
     await loadBot();
   } catch (err) { fail(err); }

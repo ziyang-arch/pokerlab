@@ -45,6 +45,7 @@ python3 -m http.server 8000                # then open http://localhost:8000 for
 
 bash scripts/fetch_data.sh --deepstack     # Pluribus (~40 MB) + DeepStack (~16 MB zip)
 python3 scripts/build_web.py --deepstack   # rebuild web/data/ from the raw hands
+python3 scripts/build_web.py --stamp       # after editing web/app.js or web/style.css (cache-busting stamps)
 python3 scripts/quiz.py --street river     # you play Pluribus's spots
 python3 scripts/quiz.py --bot deepstack    # heads-up spots from DeepStack
 python3 scripts/replay.py 52b/162          # print one hand

@@ -58,3 +58,19 @@ def test_web_data_is_consistent(entry):
             if spot:
                 assert h["a"][idx][1] == 0 and spot in data["grids"]
     assert n_quiz > 1000
+
+
+def test_page_files_are_version_stamped():
+    """index.html and index.json must carry the current content hashes, or browsers can mix a fresh
+    page with a stale cached app.js. Fix: python3 scripts/build_web.py --stamp"""
+    import hashlib
+    import re
+
+    root = WEB.parents[1]
+    short = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()[:10]  # noqa: E731
+    html = (root / "index.html").read_text()
+    for asset in ("web/style.css", "web/app.js"):
+        found = re.findall(rf'{re.escape(asset)}\?v=([0-9a-f]+)"', html)
+        assert found == [short(root / asset)], f"{asset} stamp is stale: run python3 scripts/build_web.py --stamp"
+    for entry in json.loads(INDEX.read_text()):
+        assert entry.get("v") == short(WEB.parent / entry["file"]), "data stamp is stale: run build_web.py --stamp"

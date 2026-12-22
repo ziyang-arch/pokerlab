@@ -2,6 +2,7 @@
 
     python3 scripts/build_web.py                     # Pluribus only
     python3 scripts/build_web.py --deepstack         # also DeepStack (sampled)
+    python3 scripts/build_web.py --stamp             # only refresh version stamps (after editing web/)
 
 Writes web/data/<bot>.json and web/data/index.json. Each hand carries what the
 page needs to draw it, and the list of the bot's decisions worth quizzing, with
@@ -13,8 +14,10 @@ GTO answer at each of the bot's postflop decisions. All amounts are in big blind
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -27,6 +30,8 @@ from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
 
 OUT = ROOT / "web" / "data"
+INDEX_HTML = ROOT / "index.html"
+ASSETS = ["web/style.css", "web/app.js"]
 RANK_CHAR = {v: r for r, v in VALUE.items()}
 KINDS = {"fold": "f", "check": "x", "call": "c", "bet": "b", "raise": "r"}
 PREFLOP_GRIDS = ["RFI UTG", "RFI HJ", "RFI CO", "RFI BTN", "RFI SB", "vs open: BB", "vs open: all",
@@ -135,13 +140,40 @@ def build(key: str, max_hands: int | None, seed: int) -> dict:
     }
 
 
+def short_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+
+
+def stamp() -> None:
+    """Version every file the page loads with a hash of its content: ?v=<hash> on the CSS and JS links in
+    index.html, and "v" on each dataset in index.json (the page adds it to the data URL). GitHub Pages
+    lets browsers cache files for 10 minutes, and without this a fresh index.html can run a stale app.js."""
+    index_path = OUT / "index.json"
+    index = json.loads(index_path.read_text())
+    for entry in index:
+        entry["v"] = short_hash(OUT.parent / entry["file"])
+    index_path.write_text(json.dumps(index, indent=1))
+    html = INDEX_HTML.read_text()
+    for asset in ASSETS:
+        html, n = re.subn(rf'{re.escape(asset)}(\?v=[0-9a-f]+)?"', f'{asset}?v={short_hash(ROOT / asset)}"', html)
+        if n != 1:
+            raise SystemExit(f"index.html: expected one link to {asset}, found {n}")
+    INDEX_HTML.write_text(html)
+    print("stamped index.html and web/data/index.json")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--deepstack", action="store_true", help="also export DeepStack hands")
     ap.add_argument("--deepstack-hands", type=int, default=8000,
                     help="random sample of DeepStack hands to keep the file small (default 8000)")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--stamp", action="store_true",
+                    help="only refresh the version stamps (run after editing web/app.js or web/style.css)")
     args = ap.parse_args()
+    if args.stamp:
+        stamp()
+        return
 
     OUT.mkdir(parents=True, exist_ok=True)
     index = []
@@ -160,6 +192,7 @@ def main() -> None:
             stale.unlink()
             print(f"removed {stale.relative_to(ROOT)}")
     (OUT / "index.json").write_text(json.dumps(index, indent=1))
+    stamp()
 
 
 if __name__ == "__main__":
