@@ -243,3 +243,30 @@ table.sum td.v { font-weight: 700; text-align: center; width: 2em; }
 .sync { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .sync .actions { margin: 6px 0; }
 .sync-on { color: var(--ok); margin: 6px 0 0; }
+
+/* analysis under each answer */
+.analysis { margin: 14px 0 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.analysis h3 { font-size: 14px; margin: 0 0 6px; }
+.analysis h4 { font-size: 13px; margin: 12px 0 4px; }
+.an-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.analysis h3 + .an-row { border-top: 0; }
+.an-k { color: var(--muted); font-size: 13px; }
+.an-v b { font-weight: 600; }
+.outs-g, .outs-p { display: block; margin: 2px 0; }
+.mini .cards { flex-wrap: wrap; }
+.mini .c { font-size: 12px; min-width: 1.6em; }
+ul.why { margin: 0; padding-left: 1.2em; }
+ul.why li { margin: 4px 0; }
+@media (max-width: 520px) { .an-row { grid-template-columns: 1fr; gap: 2px; } }
+/* the GTO table on a phone: drop the bars, let the last column wrap, scroll inside the box if still too wide */
+.gto { overflow-x: auto; }
+@media (max-width: 520px) {
+  table.gto-table .fbar { display: none; }
+  table.gto-table td.mark { white-space: normal; }
+  table.gto-table td, table.gto-table th { padding-left: 3px; padding-right: 3px; }
+}
+
+/* practising one kind of spot, from a challenge report */
+.leak-chip:empty { display: none; }
+.leak-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; background: var(--hero-bg); color: var(--accent); font-size: 13px; font-weight: 600; }
+.leak-chip .ghost { padding: 0 6px; border: 0; }

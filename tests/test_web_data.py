@@ -10,6 +10,9 @@ from pathlib import Path
 
 import pytest
 
+from pokerlab.handtype import label, preflop_group
+
+PRE = {"PP", "pp", "BW", "As", "SC", "X"}
 WEB = Path(__file__).resolve().parents[1] / "web" / "data"
 INDEX = WEB / "index.json"
 pytestmark = pytest.mark.skipif(not INDEX.exists(), reason="run scripts/build_web.py first")
@@ -49,8 +52,12 @@ def test_web_data_is_consistent(entry):
             stacks[seat] -= added
             assert bool(allin) == (added > 0 and abs(stacks[seat]) < 0.005)
 
-        for idx, q_pot, q_call, q_stack, q_bet, spot in h["q"]:
+        for idx, q_pot, q_call, q_stack, q_bet, spot, lab in h["q"]:
             n_quiz += 1
+            street = h["a"][idx][1]
+            board = [h["b"][i : i + 2] for i in range(0, 2 * [0, 3, 4, 5][street], 2)]
+            assert lab == label(h["h"][h["hero"]], board), f"{h['id']} action {idx}: hand label"
+            assert (lab[0] in PRE) == (street == 0) and h["pg"] == preflop_group(h["h"][h["hero"]])
             assert h["a"][idx][0] == h["hero"], f"{h['id']}: quiz action is not the bot's"
             got = states[idx]
             assert all(abs(x - y) < 0.02 for x, y in zip(got, (q_pot, q_call, q_stack, q_bet))), \

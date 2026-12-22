@@ -6,7 +6,8 @@
 
 Writes web/data/<bot>.json and web/data/index.json. Each hand carries what the
 page needs to draw it, and the list of the bot's decisions worth quizzing, with
-the state snapshot the Python replay computed (pot, amount to call, stack).
+the state snapshot the Python replay computed (pot, amount to call, stack) and the kind of hand
+the bot holds there (pokerlab/handtype.py: group, made hand, draws, outs).
 Hands already solved (scripts/gto_batch.py, cached in data/gto/) also carry the
 GTO answer at each of the bot's postflop decisions. All amounts are in big blinds.
 """
@@ -24,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from pokerlab import gto, phh  # noqa: E402
+from pokerlab import gto, handtype, phh  # noqa: E402
 from pokerlab.datasets import BOTS  # noqa: E402
 from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
@@ -50,7 +51,8 @@ GTO_KINDS = {"fold": "f", "check": "x", "call": "c", "bet": "b", "raise": "r", "
 def gto_record(node: dict, bb: int) -> dict:
     """A solver node for the page: actions [kind, street total in bb], GTO frequency with the bot's
     hand, EV loss against the best action (bb), whole-range frequency, the action taken, accuracy
-    (% of pot), and flags: o = off the equilibrium path, hr = GTO rarely holds this hand here."""
+    (% of pot), the hand's equity against the opponent's range there, and flags: o = off the
+    equilibrium path, hr = GTO rarely holds this hand here."""
     best = max(node["ev"])
     return {
         "a": [[GTO_KINDS[a["kind"]], r2(a["amount"] / bb)] for a in node["actions"]],
@@ -61,6 +63,7 @@ def gto_record(node: dict, bb: int) -> dict:
         "x": round(node["expl"], 1),
         "o": int(node.get("opp_reach", 1) < 0.03),
         "hr": int((node.get("hand_reach") or 1) < 0.05),
+        **({"e": round(node["equity"], 3)} if node.get("equity") is not None else {}),
     }
 
 
@@ -72,7 +75,8 @@ def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None) 
         if d.seat != hero or not interesting(d, grids):
             continue
         quiz.append([d.index, r2(d.pot_before / bb), r2(d.to_call / bb), r2(d.stack_before / bb),
-                     r2(d.street_bet_before / bb), preflop_spot(d)])
+                     r2(d.street_bet_before / bb), preflop_spot(d),
+                     handtype.label(h.hole[hero], d.board)])
         node = (nodes or {}).get(d.index)
         if node and node.get("strategy") and node.get("ev"):
             solved[str(d.index)] = gto_record(node, bb)
@@ -98,6 +102,7 @@ def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None) 
         "s": [r2(x / bb) for x in h.starting],
         "bl": [r2(x / bb) for x in h.blinds],
         "hero": hero,
+        "pg": handtype.preflop_group(h.hole[hero]),
         "a": actions,
         "sd": showdown,
         "net": [r2(h.net(s) / bb) for s in range(h.n)],

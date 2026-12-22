@@ -21,6 +21,8 @@ const RANKS = 'AKQJT98765432';
 const STREET_SETS = { all: [0, 1, 2, 3], preflop: [0], flop: [1], turn: [2], river: [3], postflop: [1, 2, 3] };
 // Whole hands: keep hands where the bot still has a decision to make on (or after) this street.
 const HAND_STREETS = { all: [0, 1, 2, 3], flop: [1, 2, 3], turn: [2, 3], river: [3] };
+const PRE_GROUPS = ['PP', 'pp', 'BW', 'As', 'SC', 'X']; // hand-strength filter, see pokerlab/handtype.py
+const POST_GROUPS = ['S', 'T', 'M', 'D', 'A'];
 const GROUP = { f: 'fold', x: 'passive', c: 'passive', b: 'aggressive', r: 'aggressive',
   fold: 'fold', check: 'passive', call: 'passive', bet: 'aggressive', raise: 'aggressive' };
 const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -112,6 +114,54 @@ const T = {
     gtoCols: ['动作', 'GTO 频率', 'EV（和最佳比）', '整个范围'],
     gF: '弃牌', gX: '过牌', gC: '跟注', gB: '下注 {x}（{p}%）', gR: '加注到 {x}', gA: '全下 {x}',
     gBest: '最佳', gYou: '你', gBoth: '你和 {bot}',
+    gBs: '下注 {x}',
+    leakOnly: '只练：{c}', leakClear: '不再只练这一类',
+    lblStrength: '牌力', st_all: '全部牌力', stPre: '翻前起手牌', stPost: '翻后牌力',
+    g_PP: '大对子 TT+', g_pp: '中小对子 22–99', g_BW: '大牌（两张都 ≥ T）', g_As: '同花 A（A2s–A9s）',
+    g_SC: '同花连张（含隔一张）', g_X: '其他起手牌',
+    g_S: '强成牌（两对以上）', g_T: '超对 / 顶对', g_M: '中小对子', g_D: '听牌（没成对）', g_A: '空气（高牌）',
+    mc_hc: '高牌', mc_board: '只用公共牌', mc_up: '低于牌面的口袋对', mc_mpp: '牌面中间的口袋对', mc_bp: '底对',
+    mc_mp: '中对', mc_tp: '顶对', mc_tpk: '顶对（踢脚 {k}）', mc_op: '超对', mc_2p: '两对', mc_trips: '明三条',
+    mc_set: '暗三条', mc_st: '顺子', mc_fl: '同花', mc_fh: '葫芦', mc_quads: '四条', mc_sf: '同花顺',
+    dr_nfd: '坚果同花听牌', dr_fd: '同花听牌', dr_oe: '两头顺子听牌', dr_gs: '卡顺听牌',
+    anHead: '牌面分析', anHand: '你的牌', anOdds: '底池赔率', anEq: '胜率', anOuts: 'Outs', anMdf: '防守频率',
+    anPreHand: '{cls}，属于“{g}”',
+    anOddsTxt: '要跟 {c}，跟完底池是 {t}：胜率至少要 {n}% 才不亏（{c} ÷ {t}）。',
+    anNoBet: '没人下注：可以过牌免费看牌，也可以主动下注。',
+    anEqTxt: '对对手此刻的范围约 {e}%（求解器估算，按发完公共牌摊牌算）。',
+    anEqOk: '{e}% ≥ {n}%：只看直接赔率，跟注就不亏。',
+    anEqBad: '{e}% < {n}%：只看直接赔率，跟注会亏，要靠后面多赢回来（隐含赔率）。',
+    anOutsGroup: '成{x} {n} 张',
+    anOutsP1: '共 {n} 张，下一张就中的概率 {a}%。',
+    anOutsP2: '共 {n} 张，下一张就中的概率 {a}%；转牌和河牌两张里中的概率 {b}%（要看到两张牌才算）。',
+    anOutsRule: '速算：outs × 2 ≈ 下一张中的概率，outs × 4 ≈ 两张里中的概率。有些 outs 帮你的同时也可能帮对手。',
+    anNoOuts: '没有能让这手牌明显变好的牌。',
+    anMdfTxt: '对手下注 {b} 进 {p} 的底池：你的整个范围至少要继续 {m}%，否则对手拿任何牌诈唬都能赚（最小防守频率）。',
+    whyHead: '为什么这么打',
+    whyMix: 'GTO 拿这手牌混着打：{a} {p}%，{b} {q}%。两种打法的 EV 只差 {x}，几乎一样好；混着用，对手就猜不透你的牌。',
+    whyMixWide: 'GTO 拿这手牌混着打：{a} {p}%，{b} {q}%。按这里的求解两者 EV 相差 {x}，这个差距多半来自求解的误差。',
+    whyMain: 'GTO 拿这手牌 {p}% 的时候{a}。',
+    whyValue: '价值：对对手范围的胜率有 {e}%，领先，下注能让更差的牌付钱。',
+    whySemi: '半诈唬：现在胜率只有 {e}%，但有 {n} 张 outs。对手弃牌你直接赢；被跟注了，后面还可能追上。',
+    whyBluff: '诈唬：没有成对，摊牌赢面不大（胜率 {e}%），这一注主要是让对手弃掉更好的牌。',
+    whyThin: '中等牌力也下注：让更差的对子和高牌付钱，也不让对手的听牌免费看牌。',
+    whySlow: '慢打：牌很强（胜率 {e}%），过牌能让对手的诈唬和更差的牌留在底池里。',
+    whyControl: '控池：胜率 {e}%，有一定的摊牌价值，过牌争取便宜摊牌；这时下注，更好的牌会跟、更差的牌会弃。',
+    whyFree: '免费看牌：没有成对但有听牌（胜率 {e}%，{n} 张 outs），过牌能免费看下一张。',
+    whyGiveUp: '放弃主动：胜率低（{e}%），outs 也不多，下注很难让对手弃掉更好的牌。',
+    whyCallOk: '跟注：胜率 {e}% 高于需要的 {n}%。',
+    whyCallStrong: '牌很强却不加注：让对手手里的诈唬继续下注。',
+    whyCallImplied: '胜率 {e}% 低于直接赔率要的 {n}%，GTO 仍然跟注：后面的街还能赢更多（隐含赔率），而且整个范围要防守得够多，否则对手可以随便诈唬。',
+    whyFoldOuts: '弃牌：胜率 {e}% 不到需要的 {n}%，outs 也补不上差距。',
+    whyFold: '弃牌：胜率 {e}% 不到需要的 {n}%，也没什么 outs。',
+    whyRange: '对照：你的整个范围在这里{mix}。',
+    whyBotOk: '{bot} 选了{a}：GTO 拿这手牌也会这样打（{p}%）。',
+    whyBotSmall: '{bot} 选了{a}：GTO 很少这样打（{p}%），但 EV 只少 {x}，几乎一样好。',
+    whyBotBad: '{bot} 选了{a}：GTO 很少这样打（{p}%），按这里的求解少赢 {x}。可能的原因：{bot} 每一步都自己实时搜索，它估计的双方范围和能用的下注尺寸都和这里的求解不同；这里的求解本身也有约 {acc}% 底池的误差。',
+    whyOutsOnly: '只算听牌：下一张中的概率 {a}%，跟注需要 {n}%。',
+    whyOutsEnough: '光靠 outs 就够跟注。',
+    whyOutsShort: '光靠 outs 不够，要靠隐含赔率，或者这手牌现在已经领先。',
+    whyNoGto: '这一步没有 GTO 解（多人底池或还没计算），下面只按赔率和 outs 分析。',
     gtoOk: '✓ 在 GTO 策略里（{p}% 的时候这样打）',
     gtoSmall: '≈ 小偏差：GTO {how}，但只亏 {x}（底池的 {p}%）',
     gtoBad: '✗ GTO {how}，比最佳选择亏 {x}（底池的 {p}%）',
@@ -209,6 +259,55 @@ const T = {
     gtoCols: ['Action', 'GTO frequency', 'EV vs. best', 'Whole range'],
     gF: 'fold', gX: 'check', gC: 'call', gB: 'bet {x} ({p}%)', gR: 'raise to {x}', gA: 'all-in {x}',
     gBest: 'best', gYou: 'you', gBoth: 'you and {bot}',
+    gBs: 'bet {x}',
+    leakOnly: 'Only: {c}', leakClear: 'Stop practising only this kind',
+    lblStrength: 'Hand', st_all: 'All hands', stPre: 'Preflop starting hands', stPost: 'Postflop strength',
+    g_PP: 'Big pairs TT+', g_pp: 'Small pairs 22–99', g_BW: 'Broadways (both T+)', g_As: 'Suited aces A2s–A9s',
+    g_SC: 'Suited connectors and gappers', g_X: 'Other starting hands',
+    g_S: 'Strong (two pair+)', g_T: 'Overpair / top pair', g_M: 'Smaller pairs', g_D: 'Draws (no pair)', g_A: 'Air (high card)',
+    mc_hc: 'high card', mc_board: 'playing the board', mc_up: 'pocket pair below the board',
+    mc_mpp: 'pocket pair between board cards', mc_bp: 'bottom pair', mc_mp: 'middle pair', mc_tp: 'top pair',
+    mc_tpk: 'top pair, {k} kicker', mc_op: 'overpair', mc_2p: 'two pair', mc_trips: 'trips', mc_set: 'set',
+    mc_st: 'straight', mc_fl: 'flush', mc_fh: 'full house', mc_quads: 'quads', mc_sf: 'straight flush',
+    dr_nfd: 'nut flush draw', dr_fd: 'flush draw', dr_oe: 'open-ended straight draw', dr_gs: 'gutshot',
+    anHead: 'Analysis', anHand: 'Your hand', anOdds: 'Pot odds', anEq: 'Equity', anOuts: 'Outs', anMdf: 'Defence',
+    anPreHand: '{cls}: {g}',
+    anOddsTxt: 'Calling {c} makes the pot {t}: you need at least {n}% equity to break even ({c} ÷ {t}).',
+    anNoBet: 'Nobody has bet: you can check for a free card or bet.',
+    anEqTxt: "About {e}% against the opponent's range here (solver estimate, all cards dealt).",
+    anEqOk: '{e}% ≥ {n}%: on direct odds alone, calling does not lose.',
+    anEqBad: '{e}% < {n}%: on direct odds alone, calling loses; it needs to win more later (implied odds).',
+    anOutsGroup: '{x}: {n}',
+    anOutsP1: '{n} in all: {a}% to hit on the next card.',
+    anOutsP2: '{n} in all: {a}% on the next card, {b}% by the river (if you see both cards).',
+    anOutsRule: 'Shortcut: outs × 2 ≈ the chance on one card, outs × 4 ≈ on two. Some outs can also help the opponent.',
+    anNoOuts: 'No card makes this hand much better.',
+    anMdfTxt: 'The opponent bet {b} into {p}: your whole range must continue at least {m}% of the time, or any two cards bluff profitably (minimum defence frequency).',
+    whyHead: 'Why',
+    whyMix: 'GTO mixes with this hand: {a} {p}%, {b} {q}%. The two are within {x} in EV, nearly as good; mixing keeps your hand hidden.',
+    whyMixWide: 'GTO mixes with this hand: {a} {p}%, {b} {q}%. By this solve they differ by {x} in EV, a gap that most likely comes from the solve\'s own error.',
+    whyMain: 'GTO plays this hand: {a} {p}% of the time.',
+    whyValue: "Value: {e}% equity against the opponent's range, ahead; a bet gets paid by worse hands.",
+    whySemi: 'Semi-bluff: only {e}% equity now, but {n} outs. A fold wins at once; after a call you can still outdraw.',
+    whyBluff: 'Bluff: no pair, so showdown is a long shot ({e}%); the bet is mainly there to fold out better hands.',
+    whyThin: 'A medium hand that still bets: worse pairs and high cards pay, and draws do not see a free card.',
+    whySlow: "Slow play: a strong hand ({e}%), and a check keeps the opponent's bluffs and worse hands in.",
+    whyControl: 'Pot control: {e}% equity and some showdown value; a check aims for a cheap showdown, while a bet would be called by better and fold out worse.',
+    whyFree: 'Free card: no pair but a draw ({e}% equity, {n} outs); a check sees the next card for free.',
+    whyGiveUp: 'Giving up: low equity ({e}%) and few outs, so a bet rarely folds out better hands.',
+    whyCallOk: 'Call: {e}% equity is more than the {n}% needed.',
+    whyCallStrong: ' Strong, yet no raise: let the opponent keep bluffing.',
+    whyCallImplied: 'Equity {e}% is below the {n}% the direct odds need, yet GTO calls: there is more to win on later streets (implied odds), and the range has to defend enough or any bluff profits.',
+    whyFoldOuts: 'Fold: {e}% equity is short of the {n}% needed, and the outs do not make up for it.',
+    whyFold: 'Fold: {e}% equity is short of the {n}% needed, with few outs.',
+    whyRange: 'For comparison, your whole range here: {mix}.',
+    whyBotOk: '{bot} chose {a}: GTO plays this hand that way too ({p}%).',
+    whyBotSmall: '{bot} chose {a}: GTO rarely does ({p}%), but it costs only {x}, nearly as good.',
+    whyBotBad: '{bot} chose {a}: GTO rarely does ({p}%), and by this solve it gives up {x}. Possible reasons: {bot} runs its own real-time search at every decision, with its own estimate of both ranges and its own bet sizes; this solve also has an error of about {acc}% of the pot.',
+    whyOutsOnly: 'Counting the draw only: {a}% to hit on the next card, against the {n}% a call needs. ',
+    whyOutsEnough: 'The outs alone justify a call.',
+    whyOutsShort: 'The outs alone do not; a call needs implied odds or a hand that is already ahead.',
+    whyNoGto: 'No GTO answer here (multiway pot, or not solved yet), so this goes by odds and outs only.',
     gtoOk: '✓ Part of the GTO strategy ({p}% of the time)',
     gtoSmall: '≈ Small deviation: GTO {how}, but it costs just {x} ({p}% of the pot)',
     gtoBad: '✗ GTO {how}; it costs {x} ({p}% of the pot) against the best option',
@@ -238,6 +337,8 @@ const S = {
   bot: load('bot', 'pluribus'),
   street: load('street', 'all'),
   handStreet: load('handStreet', 'flop'),
+  strength: load('strength', 'all'), // 'all' or a group from PRE_GROUPS / POST_GROUPS
+  leak: null, // a spot category to practise, from a challenge report (web/tourney.js)
   mode: 'random',
   format: load('format', 'hand'), // 'hand': play a whole hand, decision by decision; 'spot': single decisions
   pool: [],
@@ -503,6 +604,8 @@ function buildPool() {
     d.hands.forEach((h, hi) => {
       if (!h.q.some((q) => reach.includes(h.a[q[0]][1]))) return;
       if (S.mode === 'gto' && !h.g) return;
+      if (S.strength !== 'all' && !(PRE_GROUPS.includes(S.strength) ? h.pg === S.strength
+        : h.q.some((q) => reach.includes(h.a[q[0]][1]) && strengthOk(h, q)))) return;
       if (S.mode === 'mistakes' && !h.q.some((q) => keys.has(mistakeKey(h, q)))) return;
       pool.push([hi, 0]);
     });
@@ -513,12 +616,12 @@ function buildPool() {
       if (hi === undefined) continue;
       const h = d.hands[hi];
       const qi = h.q.findIndex((q) => q[0] === Number(idx));
-      if (qi >= 0 && want.includes(h.a[h.q[qi][0]][1])) pool.push([hi, qi]);
+      if (qi >= 0 && want.includes(h.a[h.q[qi][0]][1]) && strengthOk(h, h.q[qi])) pool.push([hi, qi]);
     }
   } else {
     const gtoOnly = S.mode === 'gto';
     d.hands.forEach((h, hi) => h.q.forEach((q, qi) => {
-      if (want.includes(h.a[q[0]][1]) && (!gtoOnly || (h.g && h.g[q[0]]))) pool.push([hi, qi]);
+      if (want.includes(h.a[q[0]][1]) && (!gtoOnly || (h.g && h.g[q[0]])) && strengthOk(h, q)) pool.push([hi, qi]);
     }));
   }
   S.pool = shuffle(pool);
@@ -701,17 +804,19 @@ function presets(q) {
 /* ---------- rendering ---------- */
 /* The hand up to action `upto` (all of it, with every card shown, when upto is null). pending: end with
    the bot's "?" line (it is about to act at `upto`); otherwise end just after action upto - 1.
-   notes: {action index: html} shown after an action (your answer in whole-hand play). */
-function renderHand(h, upto, { pending = true, notes = {} } = {}) {
+   notes: {action index: html} shown after an action (your answer in whole-hand play).
+   meta: the header line instead of the hand id; street: the street being played (when h.a ends there). */
+function renderHand(h, upto, { pending = true, notes = {}, meta = null, street = null } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
   const board = split(h.b);
   const acts = reveal ? h.a : h.a.slice(0, upto);
-  const last = reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
+  const last = street != null && !reveal ? street
+    : reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
   const folded = new Set(acts.filter((a) => a[2] === 'f').map((a) => a[0]));
   const stack = new Set(h.s).size === 1 ? bb(h.s[0]) : '';
-  let html = `<div class="hand-meta">${t(n === 2 ? 'handMetaHu' : 'handMeta', { id: esc(h.id), stack })}</div>`;
+  let html = `<div class="hand-meta">${meta != null ? esc(meta) : t(n === 2 ? 'handMetaHu' : 'handMeta', { id: esc(h.id), stack })}</div>`;
   html += '<div class="seats">';
   h.p.forEach((name, s) => {
     const cls = `seat${s === h.hero ? ' hero' : ''}${folded.has(s) ? ' folded' : ''}`;
@@ -827,6 +932,141 @@ function legend(m) {
     + `<span><i class="bg-fold"></i>${t('lgFold')} ${Math.round(m.f)}%</span></div>`;
 }
 
+/* ---------- spot categories (PokerEngine.spotCategory, used by the challenge report) ---------- */
+const CAT_PRE = {
+  zh: { 'pre-open-early': '翻前：前位首个入池（UTG/HJ）', 'pre-open-late': '翻前：后位首个入池（CO/BTN）',
+    'pre-open-sb': '翻前：小盲首个入池', 'pre-vs-open-bb': '翻前：大盲面对加注', 'pre-vs-open': '翻前：面对加注（不在大盲）',
+    'pre-vs-3bet': '翻前：面对 3-bet', 'pre-other': '翻前：其他（溜入、冷 3-bet、4-bet 以上）' },
+  en: { 'pre-open-early': 'Preflop: first in, early (UTG/HJ)', 'pre-open-late': 'Preflop: first in, late (CO/BTN)',
+    'pre-open-sb': 'Preflop: first in from the SB', 'pre-vs-open-bb': 'Preflop: BB facing an open', 'pre-vs-open': 'Preflop: facing an open (not BB)',
+    'pre-vs-3bet': 'Preflop: facing a 3-bet', 'pre-other': 'Preflop: other (limps, cold 3-bets, 4-bets+)' },
+};
+const CAT_POST = {
+  zh: { cbet: '有主动权，没人下注（c-bet 机会）', lead: '没有主动权，没人下注', vsbet: '面对下注', vsraise: '面对加注' },
+  en: { cbet: 'with the initiative, nobody has bet (c-bet spot)', lead: 'without the initiative, nobody has bet', vsbet: 'facing a bet', vsraise: 'facing a raise' },
+};
+function catLabel(c) {
+  if (!c) return '';
+  if (CAT_PRE[lang][c]) return CAT_PRE[lang][c];
+  const [kind, street] = c.split('-');
+  const st = { flop: 1, turn: 2, river: 3 }[street];
+  return CAT_POST[lang][kind] && st ? `${t(`street${st}`)}${lang === 'zh' ? '：' : ': '}${CAT_POST[lang][kind]}` : c;
+}
+
+/* ---------- hand strength and the analysis under each answer ---------- */
+// q[6] (scripts/build_web.py, pokerlab/handtype.py): [group, made hand, top-pair kicker, draws, outs]
+function strengthOk(h, q) {
+  return (S.strength === 'all' || !q[6] || q[6][0] === S.strength) && leakOk(h, q);
+}
+function leakOk(h, q) {
+  return !S.leak || typeof PokerEngine === 'undefined' || PokerEngine.spotCategory(h, q) === S.leak;
+}
+const rankName = (v) => (v === 10 ? '10' : RANKS[14 - v]);
+function handText(h, q) {
+  const [g, code, kick, dr] = q[6];
+  if (!code) return t('anPreHand', { cls: handClass(h.h[h.hero]), g: t(`g_${g}`) });
+  const made = code === 'tp' && kick ? t('mc_tpk', { k: rankName(kick) }) : t(`mc_${code}`);
+  return [made, ...(dr ? dr.split('+').map((x) => t(`dr_${x}`)) : [])].join(' + ');
+}
+function outsInfo(lab, street) {
+  const groups = lab[4] || [];
+  const n = groups.reduce((s, [, cards]) => s + cards.length / 2, 0);
+  const unseen = street === 1 ? 47 : 46;
+  return { groups, n, a: n / unseen, b: street === 1 ? 1 - ((47 - n) * (46 - n)) / (47 * 46) : null };
+}
+// A solver action without the pot share, for sentences.
+function gtoShort(x) {
+  return x[0] === 'b' ? t('gBs', { x: bb(x[1]) }) : gtoLabel(x, 1);
+}
+const pc = (x) => Math.round(100 * x);
+const evGap = (x) => (x < 0.01 ? '<0.01bb' : bb(x));
+
+/* Plain-language reasons, from the numbers on screen: the solver's mix and EVs for this hand, its
+   equity against the opponent's range, the price of a call and the outs. Rules of thumb, not a proof. */
+function whyLines(d, q, node, { e, need, out, lab, street }) {
+  const lines = [];
+  const n = out ? out.n : 0;
+  const drawing = !!lab[3] || n >= 6;
+  if (!node) {
+    if (street > 0 && need != null && n) {
+      lines.push(t('whyNoGto'));
+      lines.push(t('whyOutsOnly', { a: pc(out.a), n: pc(need) }) + t(out.a >= need ? 'whyOutsEnough' : 'whyOutsShort'));
+    }
+    return lines;
+  }
+  const [top, second] = node.f.map((_, i) => i).sort((i, j) => node.f[j] - node.f[i]);
+  if (second !== undefined && node.f[second] >= 0.2) {
+    const gap = Math.abs(node.l[top] - node.l[second]);
+    lines.push(t((100 * gap) / q[1] < 2 ? 'whyMix' : 'whyMixWide', { a: gtoShort(node.a[top]), p: pc(node.f[top]),
+      b: gtoShort(node.a[second]), q: pc(node.f[second]), x: evGap(gap) }));
+  } else lines.push(t('whyMain', { a: gtoShort(node.a[top]), p: pc(node.f[top]) }));
+  if (e != null) {
+    const k = node.a[top][0];
+    const v = { e: pc(e), n, need: need != null ? pc(need) : 0 };
+    const noPair = lab[0] === 'A' || lab[0] === 'D';
+    if ('brA'.includes(k)) {
+      if (e >= 0.6) lines.push(t('whyValue', v));
+      else if (noPair) lines.push(t(street < 3 && drawing ? 'whySemi' : 'whyBluff', v));
+      else lines.push(t('whyThin', v));
+    } else if (k === 'x') {
+      if (e >= 0.7) lines.push(t('whySlow', v));
+      else if (noPair && street < 3 && drawing) lines.push(t('whyFree', v));
+      else if (e >= 0.4) lines.push(t('whyControl', v));
+      else lines.push(t('whyGiveUp', v));
+    } else if (k === 'c' && need != null) {
+      if (e >= need) lines.push(t('whyCallOk', { e: pc(e), n: pc(need) }) + (e >= 0.7 ? t('whyCallStrong') : ''));
+      else lines.push(t('whyCallImplied', { e: pc(e), n: pc(need) }));
+    } else if (k === 'f' && need != null) {
+      lines.push(t(n >= 4 ? 'whyFoldOuts' : 'whyFold', { e: pc(e), n: pc(need) }));
+    }
+  }
+  lines.push(t('whyRange', { mix: node.a.map((x, i) => `${gtoShort(x)} ${pc(node.r[i])}%`).join(lang === 'zh' ? '，' : ', ') }));
+  const ti = node.t;
+  if (ti != null && node.a[ti]) {
+    const v = { bot: d.bot, a: gtoShort(node.a[ti]), p: pc(node.f[ti]), x: bb(node.l[ti]), acc: node.x };
+    if (v.p >= 10) lines.push(t('whyBotOk', v));
+    else if ((100 * node.l[ti]) / q[1] < 2) lines.push(t('whyBotSmall', v));
+    else lines.push(t('whyBotBad', v));
+  }
+  return lines;
+}
+
+function renderAnalysis(d, h, q, A) {
+  const lab = q[6];
+  if (!lab) return '';
+  const street = h.a[q[0]][1];
+  const [, pot, call, , top] = q;
+  const node = A.gto ? A.gto.node : null;
+  const e = node && node.e != null ? node.e : null;
+  const need = call > 0 ? call / (pot + call) : null;
+  const row = (k, v) => `<div class="an-row"><span class="an-k">${k}</span><span class="an-v">${v}</span></div>`;
+  let html = `<div class="analysis"><h3>${t('anHead')}</h3>`;
+  html += row(t('anHand'), `${cardsHtml(h.h[h.hero])} ${esc(handText(h, q))}`);
+  html += row(t('anOdds'), esc(need != null ? t('anOddsTxt', { c: bb(call), t: bb(pot + call), n: pc(need) }) : t('anNoBet')));
+  if (e != null) {
+    let v = esc(t('anEqTxt', { e: pc(e) }));
+    if (need != null) v += ` <b>${esc(t(e >= need ? 'anEqOk' : 'anEqBad', { e: pc(e), n: pc(need) }))}</b>`;
+    html += row(t('anEq'), v);
+  }
+  let out = null;
+  if (street === 1 || street === 2) {
+    out = outsInfo(lab, street);
+    const name = (k) => t(`mc_${k}`);
+    const v = !out.n ? esc(t('anNoOuts'))
+      : out.groups.map(([k, cards]) => `<span class="outs-g">${esc(t('anOutsGroup', { x: name(k), n: cards.length / 2 }))} `
+        + `<span class="mini">${cardsHtml(cards)}</span></span>`).join('')
+        + `<span class="outs-p">${esc(t(out.b != null ? 'anOutsP2' : 'anOutsP1', { n: out.n, a: pc(out.a), b: out.b != null ? pc(out.b) : 0 }))}</span>`
+        + `<span class="note">${esc(t('anOutsRule'))}</span>`;
+    html += row(t('anOuts'), v);
+  }
+  if (street > 0 && call > 0 && top - call === 0) { // facing a bet with nothing in yet on this street
+    html += row(t('anMdf'), esc(t('anMdfTxt', { b: bb(call), p: bb(pot - call), m: pc((pot - call) / pot) })));
+  }
+  const why = whyLines(d, q, node, { e, need, out, lab, street });
+  if (why.length) html += `<h4>${t('whyHead')}</h4><ul class="why">${why.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `${html}</div>`;
+}
+
 function renderFeedback(d, h, q) {
   const A = S.ans;
   const [idx, , , , , spot] = q;
@@ -845,6 +1085,7 @@ function renderFeedback(d, h, q) {
   }
   if (A.gto) html += renderGto(d, h, A);
   else if (a[1] > 0) html += `<p class="note">${t('gtoMissing')}</p>`;
+  html += renderAnalysis(d, h, q, A);
   if (A.mix) {
     const m = mixParts(A.mix.f);
     html += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(spot, h)), n: A.mix.n })}</p>`;
@@ -983,6 +1224,12 @@ function renderStatic() {
   $('lbl-bot').textContent = t('lblBot');
   $('lbl-street').textContent = t(S.format === 'hand' ? 'lblReach' : 'lblStreet');
   $('lbl-mode').textContent = t('lblMode');
+  $('lbl-strength').textContent = t('lblStrength');
+  if (![...PRE_GROUPS, ...POST_GROUPS].includes(S.strength)) S.strength = 'all';
+  const gopt = (k) => `<option value="${k}"${k === S.strength ? ' selected' : ''}>${t(`g_${k}`)}</option>`;
+  $('strength').innerHTML = `<option value="all"${S.strength === 'all' ? ' selected' : ''}>${t('st_all')}</option>`
+    + `<optgroup label="${t('stPre')}">${PRE_GROUPS.map(gopt).join('')}</optgroup>`
+    + `<optgroup label="${t('stPost')}">${POST_GROUPS.map(gopt).join('')}</optgroup>`;
   $('bot').innerHTML = S.index.map((e) => {
     const fmt = lang === 'zh' ? (e.key === 'pluribus' ? '6 人桌 · 100bb' : '单挑 · 200bb') : e.format;
     return `<option value="${e.key}"${e.key === S.bot ? ' selected' : ''}>${esc(e.bot)} · ${esc(fmt)}</option>`;
@@ -997,6 +1244,8 @@ function renderStatic() {
   $('lbl-format').textContent = t('lblFormat');
   $('format').innerHTML = ['hand', 'spot']
     .map((k) => `<option value="${k}"${k === S.format ? ' selected' : ''}>${t(`f_${k}`)}</option>`).join('');
+  $('leak-chip').innerHTML = S.leak ? `${esc(t('leakOnly', { c: catLabel(S.leak) }))} `
+    + `<button class="ghost" data-act="clear-leak" title="${esc(t('leakClear'))}">✕</button>` : '';
   $('session').textContent = t(S.format === 'hand' ? 'sessionHands' : 'session',
     { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
   $('how-head').textContent = t('howHead');
@@ -1084,6 +1333,7 @@ function onClick(e) {
     'sync-reconnect': syncReconnect,
     'sync-now': syncNow,
     'sync-disconnect': syncDisconnect,
+    'clear-leak': () => { S.leak = null; buildPool(); next(); },
   };
   if (tools[act]) { tools[act](); return; }
   if (act === 'bet' || act === 'raise') { answer(act, parseFloat(el.dataset.to)); return; }
@@ -1091,6 +1341,7 @@ function onClick(e) {
 }
 
 function onKey(e) {
+  if (document.body.classList.contains('in-tourney')) return; // web/tourney.js has its own keys
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -1129,6 +1380,7 @@ async function init() {
     buildPool(); next();
   });
   $('mode').addEventListener('change', (e) => { S.mode = e.target.value; buildPool(); next(); });
+  $('strength').addEventListener('change', (e) => { S.strength = e.target.value; save('strength', S.strength); buildPool(); next(); });
   $('format').addEventListener('change', (e) => { S.format = e.target.value; save('format', S.format); buildPool(); next(); });
   document.addEventListener('click', (e) => {
     if (e.target.id !== 'reset') { if (S.resetArmed) { S.resetArmed = false; renderStats(); } return; }

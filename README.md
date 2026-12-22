@@ -18,6 +18,10 @@ on a computer or a phone. The online version has the Pluribus spots; DeepStack's
 licence, so its spots are built locally with `python3 scripts/build_web.py --deepstack`. Your score and
 mistakes stay in the browser; the page can export and import the mistakes, and in Chrome or Edge on a
 computer it can keep them in sync with a local file (for example in iCloud Drive).
+On the page you can also pick spots by the kind of hand the bot holds (big pairs, suited connectors,
+top pair, draws, air and so on), and every answer comes with an analysis: what the hand is, the pot
+odds, its equity against the opponent's range where there is a GTO answer, its outs and the chance of
+hitting them, the minimum defence frequency, and plain-language reasons for GTO's and the bot's choice.
 Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.md](docs/ai-hand-datasets.md)).
 
 ![Where Pluribus and the pros differ](analysis/pluribus/key_stats.png)
@@ -163,6 +167,7 @@ pokerlab/            small library, standard library only
   display.py         text rendering of hands
   gto.py             GTO answers: preflop model, solver requests street by street, cache
   gto_passes.py      runs one hand's flop, turn and river passes (standard library only)
+  handtype.py        what kind of hand a player holds: group, made hand, draws, outs
   charts.py, report.py  chart and Markdown helpers for the reports
 scripts/
   fetch_data.sh      download the data
