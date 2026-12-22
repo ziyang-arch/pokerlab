@@ -31,6 +31,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 | If you want to… | Read / run |
 |---|---|
 | Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`): whole hands or single spots; or `python3 scripts/quiz.py` |
+| Test your style: play 50–200 hands in Pluribus's seat, then see your style, your leaks and your score against Pluribus, GTO and the pros | the web trainer's challenge mode ([below](#challenge-mode-a-style-test)) |
 | See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
@@ -124,6 +125,79 @@ bash scripts/gto_fetch.sh myserver:poker-gto                   # merge what's do
 A solution with any pass less accurate than 5% of the pot (stopped by its time limit on a busy machine)
 is not shown; the hand is solved again instead.
 
+## Challenge mode: a style test
+
+The web trainer's challenge mode deals you a run of Pluribus's hands in a row (50, 100 or 200; each run
+has a number, so you can play the same one again later) and you play each hand to the end from its
+seat, until the run is over or you run out of chips and do not buy in again. It is blind: nothing tells you what Pluribus did until the run is over. Then a report compares
+you with Pluribus, with the GTO answers and with the human pros at its table.
+
+**Playing a hand that leaves the record** ([web/engine.js](web/engine.js)). While you play the way
+Pluribus did, the other five seats replay the record. A bet or raise within 20% of Pluribus's size
+counts as the same play and is made at Pluribus's size. Once you do something else, nobody knows what
+the others would have done. From then on each of them acts the way the pros as a group acted, holding
+the cards they really held ([pokerlab/oppmodel.py](pokerlab/oppmodel.py), built from the pros' 76,000
+decisions):
+
+- Preflop, it uses their frequency for each hand class in each spot, smoothed the same way as the GTO
+  preflop model.
+- Postflop, it uses their frequency by street, by what they face (nothing, a bet or a raise), by the
+  price of a call, by heads-up or multiway, by initiative and position, and by the hand they hold
+  (straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, air).
+- Their bet sizes are drawn from the sizes the pros actually used.
+
+Board cards come from the record while it has them, then from the rest of the deck.
+
+**Chips, rebuys and disqualification.** Your chips carry over from hand to hand: you start with 100,
+200 or 300bb. If they run out with hands still to play, you choose: buy in again for the starting
+chips and play on (the report counts the buy-ins), or stop there, which counts as a disqualification
+(DQ). The other
+seats start every hand at 100bb with blinds 0.5/1, as in the Pluribus experiment (the records and the
+GTO answers are all 100bb deep), so there are no rising blinds. With fewer chips than a recorded bet,
+you cannot make Pluribus's play, and the hand leaves the record. Busting out is largely luck. If
+Pluribus's own results on the same hands are carried over the same way, starting from 100bb it runs
+out in 8% of the 50-hand runs, 20% of the 100-hand runs and 44% of the 200-hand runs. From 200bb that
+falls to 0%, 0% and 12%. The lobby shows that rate for the chosen setting, and a DQ report says whether
+Pluribus would have run out on the same hands.
+
+**Scores.** Pluribus's own results vary by about 8.8bb per hand, so after 100 hands the raw chip count
+is about ±88bb (one standard error) of luck. The report gives four numbers, each with its standard error:
+
+| Score | What it is |
+|---|---|
+| chips | what you won; mostly luck over a few hundred hands (after a DQ, the scores cover the hands played) |
+| against Pluribus | your result minus Pluribus's on the same cards against the same players, both all-in-EV adjusted. Hands you play its way add exactly 0, so only your deviations count |
+| against the pros | your result minus the pros model's average in your seat (24 simulations a hand) |
+| GTO EV lost | the solver's cost of your choices at heads-up postflop decisions still on the record, next to what Pluribus's own choices cost there: the steadiest number, but it covers only those decisions |
+
+**Style and leaks.** Your decisions are grouped into 19 categories:
+
+- Preflop: opening early, late or from the SB; the BB facing an open; facing an open elsewhere; facing
+  a 3-bet; other.
+- Postflop, on each street: betting with the initiative, betting without it, facing a bet, facing a raise.
+
+In each category, your fold / call / raise mix is set against what each reference would do with the
+same hands at the same decisions:
+
+- GTO's frequencies;
+- Pluribus's chart preflop, or its recorded action postflop;
+- the pros model.
+
+A z-score says whether a gap is bigger than the luck of which hands you got. Leaks are ranked first by
+GTO EV lost, then by the size of the frequency gap. Tracker stats (VPIP, PFR, 3-bet, c-bet, fold to a
+bet on each street, WTSD and more) are set against Pluribus's and the pros' over all 10,000 hands. The
+style label (tight / loose × passive / aggressive) needs a gap that is both large and significant;
+"balanced" often means there is not enough evidence yet.
+
+**Limits.** The pros model knows the strength of each hand but not the board texture, and it does not
+adapt to you, so it can be exploited. Results after you leave the record mean "against a typical
+pro", roughly. Decisions after you leave the record have no GTO answer: the solver only solved the
+line that was played. They count in the stats and the frequency comparisons, not in the GTO EV. The
+challenge data is `web/data/pluribus-sim.json`, written by `scripts/build_web.py`. `node
+tests/engine_check.js` (run by `pytest`) replays all 10,000 hands on the engine, checks every seat's
+result against the record, and checks that the pros model in all six seats plays close to the pros'
+real stats.
+
 ## Headline findings: Pluribus (6-max)
 
 From [the report](analysis/pluribus/REPORT.md). "Pros" = the human players at the same tables.
@@ -168,6 +242,7 @@ pokerlab/            small library, standard library only
   gto.py             GTO answers: preflop model, solver requests street by street, cache
   gto_passes.py      runs one hand's flop, turn and river passes (standard library only)
   handtype.py        what kind of hand a player holds: group, made hand, draws, outs
+  oppmodel.py        model of the human pros, for the challenge mode's simulated seats
   charts.py, report.py  chart and Markdown helpers for the reports
 scripts/
   fetch_data.sh      download the data
@@ -180,10 +255,12 @@ scripts/
   gto_batch.py       pre-solve hands; --status shows progress
   gto_remote.py      pack jobs, run them on another machine, merge the results; gto_fetch.sh fetches them
 solver/              gto-solve: small Rust wrapper around postflop-solver (AGPL-3.0)
-index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/)
+index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/);
+                     web/engine.js plays the challenge mode's hands and writes its report
 analysis/            generated reports, charts and stats.json for each bot
 docs/                knowledge base
-tests/               replay and evaluator checks against the recorded results; web data and GTO checks
+tests/               replay and evaluator checks against the recorded results; web data and GTO checks;
+                     engine_check.js (Node) checks web/engine.js against all 10,000 hands
 data/raw/            downloaded datasets (git-ignored)
 data/gto/            cached GTO solutions (git-ignored)
 ```

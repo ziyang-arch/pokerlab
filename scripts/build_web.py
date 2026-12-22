@@ -10,6 +10,10 @@ the state snapshot the Python replay computed (pot, amount to call, stack) and t
 the bot holds there (pokerlab/handtype.py: group, made hand, draws, outs).
 Hands already solved (scripts/gto_batch.py, cached in data/gto/) also carry the
 GTO answer at each of the bot's postflop decisions. All amounts are in big blinds.
+
+For Pluribus it also writes web/data/pluribus-sim.json for the challenge mode (web/engine.js): the
+hands the quiz file leaves out, so the page has all 10,000 in order, the model of the pros that
+plays the other seats once a hand leaves the record (pokerlab/oppmodel.py), and reference stats.
 """
 
 from __future__ import annotations
@@ -25,14 +29,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from pokerlab import gto, handtype, phh  # noqa: E402
+from pokerlab import gto, handtype, oppmodel, phh  # noqa: E402
 from pokerlab.datasets import BOTS  # noqa: E402
 from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
 
 OUT = ROOT / "web" / "data"
 INDEX_HTML = ROOT / "index.html"
-ASSETS = ["web/style.css", "web/app.js"]
+ASSET_LINK = re.compile(r'"(web/[\w.-]+\.(?:js|css))(\?v=[0-9a-f]+)?"')  # every script and stylesheet index.html loads
 RANK_CHAR = {v: r for r, v in VALUE.items()}
 KINDS = {"fold": "f", "check": "x", "call": "c", "bet": "b", "raise": "r"}
 PREFLOP_GRIDS = ["RFI UTG", "RFI HJ", "RFI CO", "RFI BTN", "RFI SB", "vs open: BB", "vs open: all",
@@ -67,7 +71,9 @@ def gto_record(node: dict, bb: int) -> dict:
     }
 
 
-def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None) -> dict | None:
+def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None,
+                keep: bool = False) -> dict | None:
+    """The hand for the page, or None if the bot has no decision worth quizzing (unless keep)."""
     bb = h.big_blind
     quiz = []
     solved = {}
@@ -80,7 +86,7 @@ def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None) 
         node = (nodes or {}).get(d.index)
         if node and node.get("strategy") and node.get("ev"):
             solved[str(d.index)] = gto_record(node, bb)
-    if not quiz:
+    if not quiz and not keep:
         return None
     actions = []
     for d in h.decisions:
@@ -113,12 +119,14 @@ def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None) 
     return rec
 
 
-def build(key: str, max_hands: int | None, seed: int) -> dict:
+def build(key: str, max_hands: int | None, seed: int) -> tuple[dict, dict | None]:
+    """The quiz data, and for Pluribus the challenge-mode data (see build_sim)."""
     bot = BOTS[key]
     hands = bot.load()
     grids = load_grids(bot, hands)
     g = gto.GTO(bot, hands)
     out = []
+    rest = []  # hands without a quiz spot, for the challenge mode
     for h in hands:
         if phh.validate(h):
             raise SystemExit(f"{key} {h.hand_id}: replay does not match the recorded result")
@@ -128,6 +136,8 @@ def build(key: str, max_hands: int | None, seed: int) -> dict:
         rec = export_hand(h, hero, grids, g.nodes(h))
         if rec:
             out.append(rec)
+        elif key == "pluribus":
+            rest.append(export_hand(h, hero, grids, keep=True))
     total = len(out)
     if max_hands and total > max_hands:
         solved = [r for r in out if "g" in r]  # keep every solved hand, sample the rest
@@ -135,13 +145,41 @@ def build(key: str, max_hands: int | None, seed: int) -> dict:
         keep = random.Random(seed).sample(rest, max(0, max_hands - len(solved)))
         out = sorted(solved + keep, key=lambda r: int(r["id"]))
     grids_out = {g: grids[g] for g in PREFLOP_GRIDS if g in grids}
-    return {
+    data = {
         "bot": bot.name,
         "key": key,
         "format": "6-max, 100bb" if key == "pluribus" else "heads-up, 200bb",
         "hands_total": total,
         "hands": out,
         "grids": grids_out,
+    }
+    return data, (build_sim(bot, hands, rest) if key == "pluribus" else None)
+
+
+# Tracker stats (pokerlab/stats.py) the challenge report compares you with.
+REF_SPOTS = ["VPIP", "PFR", "RFI UTG", "RFI HJ", "RFI CO", "RFI BTN", "RFI SB", "vs open: all", "vs open: BB",
+             "vs 3-bet: as opener", "vs 4-bet", "flop c-bet", "turn barrel", "donk flop", "donk turn",
+             "vs flop c-bet", "vs bet flop", "vs bet turn", "vs bet river", "check-raise flop",
+             "check-raise turn", "check-raise river", "stab IP flop", "vs raise flop", "saw flop", "WTSD",
+             "W$SD", "postflop AFq"]
+
+
+def build_sim(bot, hands: list[phh.Hand], rest: list[dict]) -> dict:
+    """Challenge mode (web/engine.js): every hand the quiz file lacks, so the page has all of them in
+    order; the model of the pros that plays the other seats once a hand leaves the record
+    (pokerlab/oppmodel.py); and the bot's and the pros' tracker stats for the report."""
+    ref = {}
+    if bot.stats.exists():
+        st = json.loads(bot.stats.read_text())
+        for who, k in (("bot", bot.key), ("pros", "humans")):
+            spots = st.get(k, {}).get("spots", {})
+            ref[who] = {s: spots[s] for s in REF_SPOTS if s in spots}
+    return {
+        "bot": bot.name,
+        "key": bot.key,
+        "hands": rest,
+        "model": oppmodel.build(hands, bot.name),
+        "ref": ref,
     }
 
 
@@ -150,21 +188,24 @@ def short_hash(path: Path) -> str:
 
 
 def stamp() -> None:
-    """Version every file the page loads with a hash of its content: ?v=<hash> on the CSS and JS links in
-    index.html, and "v" on each dataset in index.json (the page adds it to the data URL). GitHub Pages
-    lets browsers cache files for 10 minutes, and without this a fresh index.html can run a stale app.js."""
+    """Version every file the page loads with a hash of its content: ?v=<hash> on each web/*.js and
+    web/*.css link in index.html, and "v" (and "simv" for the challenge data) on each dataset in
+    index.json (the page adds it to the data URL). GitHub Pages lets browsers cache files for 10
+    minutes, and without this a fresh index.html can run a stale app.js."""
     index_path = OUT / "index.json"
     index = json.loads(index_path.read_text())
     for entry in index:
         entry["v"] = short_hash(OUT.parent / entry["file"])
+        if entry.get("sim"):
+            entry["simv"] = short_hash(OUT.parent / entry["sim"])
     index_path.write_text(json.dumps(index, indent=1))
     html = INDEX_HTML.read_text()
-    for asset in ASSETS:
-        html, n = re.subn(rf'{re.escape(asset)}(\?v=[0-9a-f]+)?"', f'{asset}?v={short_hash(ROOT / asset)}"', html)
-        if n != 1:
-            raise SystemExit(f"index.html: expected one link to {asset}, found {n}")
+    assets = sorted({m.group(1) for m in ASSET_LINK.finditer(html)})
+    if "web/app.js" not in assets:
+        raise SystemExit("index.html: no link to web/app.js")
+    html = ASSET_LINK.sub(lambda m: f'"{m.group(1)}?v={short_hash(ROOT / m.group(1))}"', html)
     INDEX_HTML.write_text(html)
-    print("stamped index.html and web/data/index.json")
+    print(f"stamped index.html ({', '.join(assets)}) and web/data/index.json")
 
 
 def main() -> None:
@@ -184,16 +225,24 @@ def main() -> None:
     index = []
     keys = ["pluribus"] + (["deepstack"] if args.deepstack else [])
     for key in keys:
-        data = build(key, args.deepstack_hands if key == "deepstack" else None, args.seed)
+        data, sim = build(key, args.deepstack_hands if key == "deepstack" else None, args.seed)
         path = OUT / f"{key}.json"
         path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
         n_q = sum(len(h["q"]) for h in data["hands"])
         n_g = sum(len(h.get("g", {})) for h in data["hands"])
         print(f"{key}: {len(data['hands']):,} hands, {n_q:,} decisions ({n_g:,} with a GTO answer) -> "
               f"{path.relative_to(ROOT)} ({path.stat().st_size / 1e6:.1f} MB)")
-        index.append({"key": key, "bot": data["bot"], "format": data["format"], "file": f"data/{key}.json"})
+        entry = {"key": key, "bot": data["bot"], "format": data["format"], "file": f"data/{key}.json"}
+        if sim:
+            sim_path = OUT / f"{key}-sim.json"
+            sim_path.write_text(json.dumps(sim, separators=(",", ":"), ensure_ascii=False))
+            entry["sim"] = f"data/{key}-sim.json"
+            print(f"{key} challenge mode: {len(sim['hands']):,} more hands and the pros model -> "
+                  f"{sim_path.relative_to(ROOT)} ({sim_path.stat().st_size / 1e6:.1f} MB)")
+        index.append(entry)
+    produced = set(keys) | {f"{k}-sim" for k in keys}
     for stale in OUT.glob("*.json"):
-        if stale.stem not in keys and stale.name != "index.json":
+        if stale.stem not in produced and stale.name != "index.json":
             stale.unlink()
             print(f"removed {stale.relative_to(ROOT)}")
     (OUT / "index.json").write_text(json.dumps(index, indent=1))

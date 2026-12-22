@@ -4,6 +4,8 @@
   "bot": "Pluribus",
   "format": "6-max, 100bb",
   "file": "data/pluribus.json",
-  "v": "b95125f581"
+  "sim": "data/pluribus-sim.json",
+  "v": "b95125f581",
+  "simv": "b94339d34c"
  }
 ]

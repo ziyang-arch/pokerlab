@@ -6,7 +6,7 @@
 <title>Poker AI trainer</title>
 <meta name="description" content="Sit in Pluribus's or DeepStack's seat, decide, then see what the superhuman poker AI did.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
-<link rel="stylesheet" href="web/style.css?v=9f8d2bc821">
+<link rel="stylesheet" href="web/style.css?v=6d7918fd90">
 </head>
 <body>
 <header class="top">
@@ -19,6 +19,11 @@
     <button id="lang" class="ghost" type="button">EN</button>
   </div>
 </header>
+
+<nav class="tabs" aria-label="View">
+  <button id="tab-train" type="button" data-view="train"></button>
+  <button id="tab-tourney" type="button" data-view="tourney"></button>
+</nav>
 
 <nav class="filters" aria-label="Filters">
   <label><span id="lbl-format"></span> <select id="format"></select></label>
@@ -34,6 +39,8 @@
   <section id="hand" class="card-box" aria-live="polite"></section>
   <section id="panel" class="card-box panel"></section>
 </main>
+
+<div id="tourney" class="tourney" hidden></div>
 
 <section class="card-box below">
   <div id="stats"></div>
@@ -52,6 +59,8 @@
 </section>
 
 <noscript>This trainer needs JavaScript.</noscript>
+<script src="web/engine.js?v=ec08f2cc30"></script>
 <script src="web/app.js?v=12ffd956f9"></script>
+<script src="web/tourney.js?v=14295d4196"></script>
 </body>
 </html>

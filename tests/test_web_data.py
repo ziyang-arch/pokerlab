@@ -76,8 +76,11 @@ def test_page_files_are_version_stamped():
     root = WEB.parents[1]
     short = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()[:10]  # noqa: E731
     html = (root / "index.html").read_text()
-    for asset in ("web/style.css", "web/app.js"):
-        found = re.findall(rf'{re.escape(asset)}\?v=([0-9a-f]+)"', html)
-        assert found == [short(root / asset)], f"{asset} stamp is stale: run python3 scripts/build_web.py --stamp"
+    links = re.findall(r'"(web/[\w.-]+\.(?:js|css))(?:\?v=([0-9a-f]+))?"', html)
+    assert {"web/style.css", "web/app.js"} <= {a for a, _ in links}
+    for asset, v in links:
+        assert v == short(root / asset), f"{asset} stamp is stale: run python3 scripts/build_web.py --stamp"
     for entry in json.loads(INDEX.read_text()):
         assert entry.get("v") == short(WEB.parent / entry["file"]), "data stamp is stale: run build_web.py --stamp"
+        if entry.get("sim"):
+            assert entry.get("simv") == short(WEB.parent / entry["sim"]), "data stamp is stale: run build_web.py --stamp"

@@ -1,0 +1,1187 @@
+/* PokerLab table engine for the challenge mode: you sit in Pluribus's seat for a run of its recorded
+   hands and play each one to the end.
+
+   - While you play the way Pluribus did, every other seat replays the record. A bet or raise within
+     20% of Pluribus's size counts as the same play and is made at Pluribus's size.
+   - Once you do something else, the record no longer says what the others would do. From then on
+     they act the way the human pros as a group acted, holding the cards they really held
+     (pokerlab/oppmodel.py builds that model). Board cards come from the record while it has them,
+     then from the rest of the deck.
+   - The other seats start every hand at 100bb with blinds 0.5/1, as in the Pluribus experiment. Your
+     chips carry over from hand to hand (100bb to start, by default); at 0 you either buy in again
+     or stop, and stopping counts as a disqualification. With fewer chips than a recorded bet, the
+     hand leaves the record.
+
+   No DOM here: the page (web/tourney.js) draws it, and tests/engine_check.js runs it under Node
+   against every recorded hand. Inside, amounts are integer chips (1bb = 100); everything a caller
+   sees is in big blinds. Global: PokerEngine (module.exports under Node). */
+(function (root) {
+  'use strict';
+
+  const VERSION = 1;
+  const CHIPS = 100; // chips per big blind
+  const SNAP = 0.2; // a size within 20% of the recorded one follows the record
+  const POS6 = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
+  const POSHU = ['SB', 'BB'];
+  const STREETS = ['preflop', 'flop', 'turn', 'river'];
+  const KIND = { fold: 'f', check: 'x', call: 'c', bet: 'b', raise: 'r' };
+  const KIND_NAME = { f: 'fold', x: 'check', c: 'call', b: 'bet', r: 'raise' };
+
+  /* ---------- cards and the hand evaluator ---------- */
+  const RANK = '23456789TJQKA';
+  const SUIT = 'shdc';
+  const DECK = [];
+  for (const r of RANK) for (const s of SUIT) DECK.push(r + s);
+  const split = (s) => (s ? s.match(/../g) : []) || [];
+  const code = (c) => RANK.indexOf(c[0]) * 4 + SUIT.indexOf(c[1]);
+  const toChips = (x) => Math.round(x * CHIPS);
+  const toBB = (c) => Math.round(c) / CHIPS;
+  const r2 = (x) => Math.round(x * 100) / 100;
+
+  function straightHigh(m) {
+    for (let h = 12; h >= 4; h--) if (((m >> (h - 4)) & 31) === 31) return h;
+    if ((m & 15) === 15 && (m & 4096)) return 3; // the wheel, A-2-3-4-5
+    return -1;
+  }
+  function topBits(m, k, skip = -1) {
+    const out = [];
+    for (let r = 12; r >= 0 && out.length < k; r--) if ((m & (1 << r)) && r !== skip) out.push(r);
+    return out;
+  }
+  const pack = (cat, ranks) => ranks.reduce((v, r, i) => v + (r + 1) * 16 ** (4 - i), cat * 16 ** 5);
+
+  /* Best five of 5-7 cards (codes) as one number: higher is better. The category is
+     Math.floor(score / 16**5): 0 high card, 1 pair, 2 two pair, 3 trips, 4 straight, 5 flush,
+     6 full house, 7 quads, 8 straight flush; then the ranks that decide ties, as in
+     pokerlab/evaluator.py. */
+  function evaluate(codes) {
+    const cnt = new Array(13).fill(0);
+    const sm = [0, 0, 0, 0];
+    const sc = [0, 0, 0, 0];
+    let all = 0;
+    for (const c of codes) {
+      const r = c >> 2;
+      const s = c & 3;
+      cnt[r]++; sm[s] |= 1 << r; sc[s]++; all |= 1 << r;
+    }
+    for (let s = 0; s < 4; s++) {
+      if (sc[s] >= 5) {
+        const h = straightHigh(sm[s]);
+        return h >= 0 ? pack(8, [h]) : pack(5, topBits(sm[s], 5));
+      }
+    }
+    const quads = [];
+    const trips = [];
+    const pairs = [];
+    for (let r = 12; r >= 0; r--) {
+      if (cnt[r] === 4) quads.push(r);
+      else if (cnt[r] === 3) trips.push(r);
+      else if (cnt[r] === 2) pairs.push(r);
+    }
+    if (quads.length) return pack(7, [quads[0], topBits(all, 1, quads[0])[0]]);
+    if (trips.length && (trips.length > 1 || pairs.length)) {
+      return pack(6, [trips[0], Math.max(trips.length > 1 ? trips[1] : -1, pairs.length ? pairs[0] : -1)]);
+    }
+    const h = straightHigh(all);
+    if (h >= 0) return pack(4, [h]);
+    if (trips.length) return pack(3, [trips[0], ...topBits(all, 2, trips[0])]);
+    if (pairs.length >= 2) {
+      const [a, b] = pairs;
+      return pack(2, [a, b, topBits(all & ~(1 << a) & ~(1 << b), 1)[0]]);
+    }
+    if (pairs.length) return pack(1, [pairs[0], ...topBits(all, 3, pairs[0])]);
+    return pack(0, topBits(all, 5));
+  }
+  const category = (score) => Math.floor(score / 16 ** 5);
+  // The ranks after the category, as characters: "QJ" for two pair, queens and jacks.
+  function topRanks(score, k = 2) {
+    let out = '';
+    for (let i = 0; i < k; i++) {
+      const r = Math.floor(score / 16 ** (4 - i)) % 16;
+      if (r) out += RANK[r - 1];
+    }
+    return out;
+  }
+  const evalCards = (cards) => evaluate(cards.map(code));
+
+  /* ---------- what kind of hand (a port of pokerlab/handtype.py, for the model) ---------- */
+  const VALUE = (c) => RANK.indexOf(c[0]) + 2;
+  const TIER = { hc: 0, board: 0, up: 1, bp: 1, mpp: 2, mp: 2, tp: 3, op: 3, '2p': 4, trips: 5, set: 5,
+    st: 6, fl: 7, fh: 8, quads: 8, sf: 9 };
+  const BIG = { 4: 'st', 5: 'fl', 6: 'fh', 7: 'quads', 8: 'sf' };
+  function counter(vals) {
+    const m = new Map();
+    for (const v of vals) m.set(v, (m.get(v) || 0) + 1);
+    return m;
+  }
+  function made(hole, board) {
+    const hc = split(hole);
+    const hr = hc.map(VALUE);
+    const br = board.map(VALUE);
+    const score = evalCards([...hc, ...board]);
+    if (board.length === 5 && score === evalCards(board)) return 'board';
+    const bc = counter(br);
+    const cat = category(score);
+    if (cat >= 4) {
+      if (cat === 7 && [...bc.values()].includes(4)) return 'board';
+      return BIG[cat];
+    }
+    if (hr[0] === hr[1]) {
+      const p = hr[0];
+      if (bc.get(p)) return 'set';
+      if (p > Math.max(...br)) return 'op';
+      return p < Math.min(...br) ? 'up' : 'mpp';
+    }
+    if (hr.some((r) => (bc.get(r) || 0) >= 2)) return 'trips';
+    const hits = hr.filter((r) => bc.get(r));
+    if (hits.length === 2) return '2p';
+    if (hits.length === 1) {
+      const ranks = [...bc.keys()].sort((a, b) => b - a);
+      const pos = ranks.indexOf(hits[0]);
+      return pos === 0 ? 'tp' : pos === 1 ? 'mp' : 'bp';
+    }
+    return 'hc';
+  }
+  function draws(hole, board) {
+    if (board.length !== 3 && board.length !== 4) return [];
+    const hc = split(hole);
+    const out = [];
+    const suits = new Map();
+    for (const c of [...hc, ...board]) suits.set(c[1], (suits.get(c[1]) || 0) + 1);
+    for (const [s, n] of suits) {
+      if (n === 4 && hc.some((c) => c[1] === s)) {
+        let missing = 0;
+        for (let v = 2; v <= 14; v++) if (!board.some((c) => VALUE(c) === v && c[1] === s)) missing = v;
+        out.push(hc.some((c) => VALUE(c) === missing && c[1] === s) ? 'nfd' : 'fd');
+      }
+    }
+    const low = (vals) => { const st = new Set(vals); if (st.has(14)) st.add(1); return st; };
+    const holeR = low(hc.map(VALUE));
+    const boardR = low(board.map(VALUE));
+    const have = new Set([...holeR, ...boardR]);
+    const within = (lo, set, skip) => { for (let v = lo; v < lo + 5; v++) if (v !== skip && !set.has(v)) return false; return true; };
+    let straight = false;
+    for (let lo = 1; lo <= 10; lo++) if (within(lo, have, -1)) straight = true;
+    if (!straight) {
+      const fills = new Set();
+      for (let x = 1; x <= 14; x++) {
+        if (have.has(x)) continue;
+        for (let lo = Math.max(1, x - 4); lo <= Math.min(10, x); lo++) {
+          if (within(lo, have, x) && !within(lo, boardR, x)) fills.add(x === 1 ? 14 : x);
+        }
+      }
+      if (fills.size >= 2) out.push('oe');
+      else if (fills.size) out.push('gs');
+    }
+    return out;
+  }
+  // The model's hand groups (pokerlab/oppmodel.py group): N straight+, S two pair / trips / set,
+  // T top pair or overpair, M a smaller pair, D a draw without a pair, A air.
+  function modelGroup(hole, board) {
+    const tier = TIER[made(hole, board)];
+    if (tier >= 6) return 'N';
+    if (tier >= 4) return 'S';
+    if (tier === 3) return 'T';
+    if (tier >= 1) return 'M';
+    return draws(hole, board).length ? 'D' : 'A';
+  }
+  const GRID_RANKS = 'AKQJT98765432';
+  function handClass(hole) {
+    let [a, b] = split(hole);
+    if (GRID_RANKS.indexOf(a[0]) > GRID_RANKS.indexOf(b[0])) [a, b] = [b, a];
+    if (a[0] === b[0]) return a[0] + b[0];
+    return a[0] + b[0] + (a[1] === b[1] ? 's' : 'o');
+  }
+  const CLASSES = [];
+  for (let i = 0; i < 13; i++) {
+    for (let j = 0; j < 13; j++) {
+      const a = GRID_RANKS[i];
+      const b = GRID_RANKS[j];
+      CLASSES.push(i === j ? a + b : i < j ? `${a}${b}s` : `${b}${a}o`);
+    }
+  }
+  const CLASS_INDEX = new Map(CLASSES.map((c, i) => [c, i]));
+
+  /* ---------- random numbers (seeded, so a hand replays the same way) ---------- */
+  function hash(...parts) {
+    let h = 2166136261 >>> 0;
+    for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return () => { // mulberry32
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pick(weights, rng) {
+    const total = weights.reduce((x, y) => x + y, 0);
+    let u = rng() * total;
+    for (let i = 0; i < weights.length; i++) { u -= weights[i]; if (u < 0) return i; }
+    return weights.length - 1;
+  }
+
+  /* ---------- the table: one hand of no-limit hold'em ---------- */
+  class Table {
+    constructor(stacks, blinds, holes, deal) {
+      const n = stacks.length;
+      this.n = n;
+      this.holes = holes;
+      this.deal = deal; // deal(street) -> the street's new board cards
+      this.start = stacks.slice();
+      this.stack = stacks.slice();
+      this.commit = new Array(n).fill(0); // this street
+      this.total = new Array(n).fill(0); // all streets
+      this.folded = new Array(n).fill(false);
+      this.bb = Math.max(...blinds);
+      for (let s = 0; s < n; s++) {
+        const a = Math.min(blinds[s], this.stack[s]);
+        this.stack[s] -= a; this.commit[s] += a; this.total[s] += a;
+      }
+      this.street = 0;
+      this.board = [];
+      this.log = []; // [seat, street, kind, added, raise_to, size, all_in] in bb, as hand.a in the quiz data
+      this.level = Math.max(...this.commit);
+      this.lastInc = this.bb;
+      this.raises = 0; // voluntary bets and raises on this street
+      this.callers = 0; // calls since the last bet or raise
+      this.checked = new Set();
+      this.acted = new Set();
+      this.capped = new Set(); // may only call or fold (an all-in raise too small to reopen the betting)
+      this.aggressor = null;
+      this.streetAggr = {}; // street -> last bettor or raiser
+      this.raisedPre = new Set();
+      this.opener = null; // first preflop raiser
+      this.needs = new Set();
+      for (let s = 0; s < n; s++) if (this.stack[s] > 0) this.needs.add(s);
+      this.over = false;
+      this.runoutFrom = null; // board size when everyone left was all-in and the board was run out
+      this.toAct = this.nextNeeding(1); // preflop: the seat after the BB (UTG; heads-up the SB)
+    }
+
+    get pot() { return this.total.reduce((x, y) => x + y, 0); }
+    alive() { const out = []; for (let s = 0; s < this.n; s++) if (!this.folded[s]) out.push(s); return out; }
+    nextNeeding(after) {
+      for (let i = 1; i <= this.n; i++) {
+        const s = (after + i) % this.n;
+        if (this.needs.has(s)) return s;
+      }
+      return null;
+    }
+    position(s) { return this.n === 6 ? POS6[s] : this.n === 2 ? POSHU[s] : `p${s + 1}`; }
+    inPosition(s) {
+      const order = this.n === 2 ? [1, 0] : [...Array(this.n).keys()];
+      const me = order.indexOf(s);
+      return this.alive().every((o) => o === s || order.indexOf(o) < me);
+    }
+
+    legal(s) {
+      const toCall = this.level - this.commit[s];
+      const maxTo = this.commit[s] + this.stack[s];
+      const others = this.alive().some((o) => o !== s && this.stack[o] > 0);
+      const canRaise = this.stack[s] > toCall && !this.capped.has(s) && others; // no raising into all-ins
+      const minTo = Math.min(maxTo, this.level === 0 ? this.bb : this.level + Math.max(this.lastInc, this.bb));
+      return { toCall, call: Math.min(toCall, this.stack[s]), canCheck: toCall === 0, canRaise,
+        kind: canRaise ? (this.level === 0 ? 'bet' : 'raise') : null, minTo, maxTo,
+        pot: this.pot, stack: this.stack[s], streetBet: this.level, commit: this.commit[s] };
+    }
+
+    // The state a decision is made in, as pokerlab/phh.py's Decision has it.
+    snapshot(s) {
+      return {
+        seat: s, street: this.street, pot: this.pot, toCall: this.level - this.commit[s], stack: this.stack[s],
+        level: this.level, raises: this.raises, callers: this.callers, acted: this.acted.has(s),
+        checked: this.checked.has(s), active: this.alive().length, ip: this.street > 0 && this.inPosition(s),
+        init: this.street > 0 && this.streetAggr[this.street - 1] === s,
+        prevAggr: this.street > 0 ? this.streetAggr[this.street - 1] ?? null : null,
+        prevAggrWaiting: this.street > 0 && this.streetAggr[this.street - 1] != null
+          && !this.folded[this.streetAggr[this.street - 1]] && !this.acted.has(this.streetAggr[this.street - 1]),
+        aggressor: this.aggressor, pfa: this.streetAggr[0] ?? null, opener: this.opener,
+        me: this.raisedPre.has(s), pos: this.position(s), idx: this.log.length,
+        board: this.board.slice(),
+      };
+    }
+
+    // Apply an action (chips). Throws on an illegal one: callers check legality first.
+    act(s, kind, to = 0) {
+      if (this.over || s !== this.toAct) throw new Error(`not seat ${s}'s turn`);
+      const L = this.legal(s);
+      const potBefore = this.pot;
+      const levelBefore = this.level;
+      let added = 0;
+      let size = 0;
+      if (kind === 'f') {
+        this.folded[s] = true;
+      } else if (kind === 'x') {
+        if (L.toCall) throw new Error('cannot check facing a bet');
+        this.checked.add(s);
+      } else if (kind === 'c') {
+        if (!L.toCall) throw new Error('nothing to call');
+        added = L.call;
+        this.callers += 1;
+      } else if (kind === 'b' || kind === 'r') {
+        if (!L.canRaise) throw new Error('cannot raise');
+        if (to > L.maxTo || (to < L.minTo && to !== L.maxTo)) throw new Error(`raise to ${to} outside ${L.minTo}-${L.maxTo}`);
+        added = to - this.commit[s];
+        const inc = to - this.level;
+        size = this.level === 0 ? to / potBefore : inc / (potBefore + L.toCall);
+        const full = inc >= this.lastInc || this.level === 0;
+        const prevNeeds = this.needs;
+        this.needs = new Set();
+        for (const o of this.alive()) if (o !== s && this.stack[o] > 0) this.needs.add(o);
+        if (full) {
+          this.lastInc = Math.max(inc, this.bb);
+          this.capped.clear();
+        } else {
+          for (const o of this.needs) if (!prevNeeds.has(o) && this.commit[o] === levelBefore) this.capped.add(o);
+        }
+        this.level = to;
+        this.raises += 1;
+        this.callers = 0;
+        this.aggressor = s;
+        this.streetAggr[this.street] = s;
+        if (this.street === 0) {
+          this.raisedPre.add(s);
+          if (this.opener == null) this.opener = s;
+        }
+        kind = levelBefore === 0 ? 'b' : 'r';
+      } else throw new Error(`unknown action ${kind}`);
+      this.stack[s] -= added; this.commit[s] += added; this.total[s] += added;
+      this.acted.add(s);
+      this.needs.delete(s);
+      const allin = added > 0 && this.stack[s] === 0;
+      this.log.push([s, this.street, kind, toBB(added), kind === 'b' || kind === 'r' ? toBB(to) : 0, r2(size), allin ? 1 : 0]);
+      this.advance(s);
+      return kind;
+    }
+
+    advance(last) {
+      if (this.alive().length === 1) { this.over = true; this.toAct = null; return; }
+      if (this.needs.size) { this.toAct = this.nextNeeding(last); return; }
+      // the street is over
+      const canAct = this.alive().filter((s) => this.stack[s] > 0).length;
+      if (this.street === 3) { this.over = true; this.toAct = null; return; }
+      if (canAct <= 1) { // everyone left but one is all-in: run the board out
+        this.runoutFrom = this.board.length;
+        while (this.street < 3) this.nextStreet();
+        this.over = true; this.toAct = null;
+        return;
+      }
+      this.nextStreet();
+      this.toAct = this.nextNeeding(this.n === 2 ? 0 : this.n - 1); // postflop: the SB (heads-up the BB) first
+    }
+
+    nextStreet() {
+      this.street += 1;
+      this.board.push(...this.deal(this.street));
+      this.commit.fill(0);
+      this.level = 0;
+      this.lastInc = this.bb;
+      this.raises = 0;
+      this.callers = 0;
+      this.aggressor = null;
+      this.checked = new Set();
+      this.acted = new Set();
+      this.capped = new Set();
+      this.needs = new Set();
+      for (const s of this.alive()) if (this.stack[s] > 0) this.needs.add(s);
+    }
+
+    // Chips each seat collects with this board (side pots, split pots).
+    payouts(board = this.board) {
+      const pay = new Array(this.n).fill(0);
+      const alive = this.alive();
+      if (alive.length === 1) { pay[alive[0]] = this.pot; return pay; }
+      const score = {};
+      const bcodes = board.map(code);
+      for (const s of alive) score[s] = evaluate([...split(this.holes[s]).map(code), ...bcodes]);
+      const levels = [...new Set(alive.map((s) => this.total[s]))].sort((a, b) => a - b);
+      let prev = 0;
+      let paid = 0;
+      let lastWinners = [];
+      for (const L of levels) {
+        let amt = 0;
+        for (let s = 0; s < this.n; s++) amt += Math.max(0, Math.min(this.total[s], L) - Math.min(this.total[s], prev));
+        const elig = alive.filter((s) => this.total[s] >= L);
+        const top = Math.max(...elig.map((s) => score[s]));
+        const win = elig.filter((s) => score[s] === top);
+        const share = Math.floor(amt / win.length);
+        win.forEach((s, i) => { pay[s] += share + (i < amt - share * win.length ? 1 : 0); });
+        paid += amt;
+        prev = L;
+        lastWinners = win;
+      }
+      const rest = this.pot - paid; // folded chips above the biggest live commitment
+      if (rest > 0) pay[lastWinners[0]] += rest;
+      return pay;
+    }
+
+    // Expected chips when the board was run out after an all-in: every possible rest of the board
+    // (or a sample of 2,000 before the flop) instead of the cards that came.
+    payoutsEV(rng) {
+      if (this.runoutFrom == null) return this.payouts();
+      const k = this.runoutFrom;
+      const known = new Set([...this.holes.flatMap(split), ...this.board.slice(0, k)]);
+      const deck = DECK.filter((c) => !known.has(c));
+      const need = 5 - k;
+      const acc = new Array(this.n).fill(0);
+      let runs = 0;
+      const base = this.board.slice(0, k);
+      const add = (cards) => { const p = this.payouts([...base, ...cards]); for (let s = 0; s < this.n; s++) acc[s] += p[s]; runs++; };
+      if (need === 1) for (const a of deck) add([a]);
+      else if (need === 2) for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) add([deck[i], deck[j]]);
+      else {
+        for (let t = 0; t < 2000; t++) {
+          const d = deck.slice();
+          for (let i = 0; i < need; i++) { const j = i + Math.floor(rng() * (d.length - i)); [d[i], d[j]] = [d[j], d[i]]; }
+          add(d.slice(0, need));
+        }
+      }
+      return acc.map((x) => x / runs);
+    }
+  }
+
+  /* ---------- spots: categories and model keys ---------- */
+  // What the reports group decisions by (the trainer's "practise this leak" filter uses the same names).
+  function categoryOf(sn) {
+    if (sn.street === 0) {
+      if (!sn.acted && sn.raises === 0 && sn.callers === 0 && sn.pos !== 'BB') {
+        return sn.pos === 'SB' ? 'pre-open-sb' : sn.pos === 'CO' || sn.pos === 'BTN' ? 'pre-open-late' : 'pre-open-early';
+      }
+      if (!sn.acted && sn.raises === 1) return sn.pos === 'BB' ? 'pre-vs-open-bb' : 'pre-vs-open';
+      if (sn.acted && sn.raises === 2 && sn.me) return 'pre-vs-3bet';
+      return 'pre-other';
+    }
+    const st = STREETS[sn.street];
+    if (sn.raises === 0) return `${sn.init ? 'cbet' : 'lead'}-${st}`;
+    return `${sn.raises === 1 ? 'vsbet' : 'vsraise'}-${st}`;
+  }
+  const CATEGORIES = ['pre-open-early', 'pre-open-late', 'pre-open-sb', 'pre-vs-open-bb', 'pre-vs-open', 'pre-vs-3bet',
+    'pre-other', ...['flop', 'turn', 'river'].flatMap((s) => [`cbet-${s}`, `lead-${s}`, `vsbet-${s}`, `vsraise-${s}`])];
+
+  // The quiz's preflop chart names (pokerlab/spots.py preflop_spot).
+  function preflopSpot(sn) {
+    if (sn.street !== 0) return null;
+    if (!sn.acted) {
+      if (sn.raises === 0 && sn.callers === 0 && sn.pos !== 'BB') return `RFI ${sn.pos}`;
+      if (sn.raises === 1 && sn.callers === 0) return sn.pos === 'BB' ? 'vs open: BB' : 'vs open: all';
+    } else if (sn.raises === 2) return 'vs 3-bet: as opener';
+    return null;
+  }
+
+  // pokerlab/gto.py preflop_keys, finest first.
+  function preflopKeys(sn) {
+    const r = Math.min(sn.raises, 3);
+    const limped = r === 0 && sn.callers > 0 ? 1 : 0;
+    const callers = r >= 1 && sn.callers > 0 ? 1 : 0;
+    const me = sn.me ? 1 : 0;
+    return [`${sn.pos}|${r}|${limped}|${me}|${callers}`, `${sn.pos}|${r}|${limped}|${me}`, `*|${r}|${limped}|${me}`];
+  }
+  // pokerlab/oppmodel.py post_keys: the finest key (the model has every finest key).
+  function postKey(sn, group, odds) {
+    const m = sn.active > 2 ? 1 : 0;
+    if (sn.raises === 0) return `${sn.street}0${sn.init ? 1 : 0}${sn.ip ? 1 : 0}${m}${group}`;
+    const x = sn.toCall / (sn.pot + sn.toCall);
+    const z = odds.filter((e) => x >= e).length;
+    return `${sn.street}${Math.min(sn.raises, 2)}${z}-${m}${group}`;
+  }
+
+  /* ---------- the model of the pros ---------- */
+  // [fold, check/call, bet/raise] for a hand at a spot, as the pros played it.
+  function prosMix(model, sn, hole) {
+    if (sn.street === 0) {
+      for (const k of preflopKeys(sn)) {
+        const s = model.pre[k];
+        if (s) {
+          const i = CLASS_INDEX.get(handClass(hole));
+          const f = (s.charCodeAt(2 * i) - 35) / 90;
+          const c = (s.charCodeAt(2 * i + 1) - 35) / 90;
+          return [f, c, Math.max(0, 1 - f - c)];
+        }
+      }
+      return [1 / 3, 1 / 3, 1 / 3];
+    }
+    const g = modelGroup(hole, sn.board);
+    const p = model.post[postKey(sn, g, model.odds)];
+    if (!p) return [0, 0.5, 0.5];
+    return p.length === 2 ? [0, p[0], p[1]] : p;
+  }
+
+  function sampleSize(list, rng) {
+    if (!list || !list.length) return null;
+    return list[pick(list.map((x) => x[1]), rng)][0];
+  }
+  const round5 = (c) => Math.round(c / 5) * 5; // to 0.05bb
+
+  // A policy: (table, seat, rng) -> [kind f/x/c/b/r, raise_to in chips]. The pros model, legal by construction.
+  function prosPolicy(model) {
+    return (tb, s, rng) => {
+      const sn = tb.snapshot(s);
+      const L = tb.legal(s);
+      const mix = prosMix(model, sn, tb.holes[s]);
+      let w = mix.slice();
+      if (L.canCheck) { w = [0, w[0] + w[1], w[2]]; }
+      if (!L.canRaise) { w[1] += w[2]; w[2] = 0; }
+      const a = pick(w, rng);
+      if (a === 0) return ['f', 0];
+      if (a === 1) return [L.canCheck ? 'x' : 'c', 0];
+      let to;
+      if (sn.street === 0) {
+        const key = sn.raises === 0 ? (sn.callers ? 'iso' : `open ${sn.pos}`) : ['', '3b', '4b', '5b'][Math.min(sn.raises, 3)];
+        const m = sampleSize(model.preSize[key] || model.preSize['3b'], rng);
+        to = m == null || m < 0 ? L.maxTo : round5(m * tb.level);
+      } else {
+        const g = modelGroup(tb.holes[s], sn.board);
+        const key = tb.level === 0 ? `b${sn.street}${'NST'.includes(g) ? 'v' : 'o'}` : `r${sn.street}`;
+        const f = sampleSize(model.postSize[key], rng) ?? 0.5;
+        to = tb.level === 0 ? round5(f * sn.pot) : round5(tb.level + f * (sn.pot + L.toCall));
+      }
+      to = Math.max(L.minTo, Math.min(L.maxTo, to));
+      const behind = L.maxTo - to;
+      if (behind > 0 && behind < 0.25 * (sn.pot + 2 * (to - L.commit))) to = L.maxTo; // nearly all-in: shove
+      return [tb.level === 0 ? 'b' : 'r', to];
+    };
+  }
+
+  /* ---------- playing a recorded hand ---------- */
+  /* A hand from the record, played with `hero` deciding for the bot's seat: a function
+     (table, seat, rng) -> [kind, to], or null for the person at the page (act() feeds it).
+     Other seats replay the record until the hero leaves it, then `policy` plays them. */
+  class HandRun {
+    constructor(lib, rec, { seed, hero = null, policy = null, record = true, heroStack = null } = {}) {
+      this.lib = lib;
+      this.rec = rec;
+      this.hero = rec.hero;
+      this.rng = rngFrom(seed >>> 0);
+      this.evRng = rngFrom(hash(seed, 'ev'));
+      this.heroPolicy = hero;
+      this.policy = policy || lib.policy;
+      this.ri = 0; // next recorded action
+      this.onRecord = record; // record: false plays every other seat with the policy from the start
+      this.offAt = record ? null : 0; // log index of the first action off the record
+      this.acts = []; // the hero's actions, [kind, to in bb]
+      this.trace = []; // the hero's decisions, for the report
+      this.recBoard = split(rec.b);
+      const used = new Set([...rec.h.flatMap(split), ...this.recBoard]);
+      this.deck = DECK.filter((c) => !used.has(c));
+      this.dealt = 0;
+      const deal = (street) => {
+        const k = street === 1 ? 3 : 1;
+        const out = [];
+        for (let i = 0; i < k; i++) {
+          const at = this.table.board.length + out.length;
+          if (at < this.recBoard.length) out.push(this.recBoard[at]);
+          else { // the rest of the deck, shuffled as it is needed
+            const j = this.dealt + Math.floor(this.rng() * (this.deck.length - this.dealt));
+            [this.deck[this.dealt], this.deck[j]] = [this.deck[j], this.deck[this.dealt]];
+            out.push(this.deck[this.dealt++]);
+          }
+        }
+        return out;
+      };
+      const stacks = rec.s.map(toChips);
+      if (heroStack != null) stacks[rec.hero] = heroStack; // your chips carried over from earlier hands
+      this.table = new Table(stacks, rec.bl.map(toChips), rec.h, deal);
+      this.heroFolded = false;
+      this.stopped = false; // the hero folded off the record: the rest of the hand is not played
+      this.play();
+    }
+
+    get done() { return this.table.over || this.stopped; }
+
+    // Seats other than the hero act until the hero must decide or the hand is over.
+    play() {
+      const tb = this.table;
+      while (!tb.over) {
+        const s = tb.toAct;
+        if (s === this.hero) {
+          if (this.heroFolded) throw new Error('folded hero to act');
+          if (!this.heroPolicy) return;
+          const [k, to] = this.heroPolicy(tb, s, this.rng);
+          this.heroMove(k, to);
+          continue;
+        }
+        if (this.heroFolded && !this.onRecord) { this.stopped = true; return; }
+        if (this.onRecord) {
+          // The recorded action, unless this table no longer allows it (your stack differs from the
+          // record's): then the hand leaves the record here. Table.act checks before it changes anything.
+          const a = this.rec.a[this.ri];
+          let ok = !!a && a[0] === s;
+          if (ok) {
+            try { tb.act(s, a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0); } catch { ok = false; }
+          }
+          if (ok) { this.ri++; continue; }
+          this.onRecord = false;
+          this.offAt = tb.log.length;
+          if (this.heroFolded) { this.stopped = true; return; }
+        }
+        {
+          const [k, to] = this.policy(tb, s, this.rng);
+          tb.act(s, k, to);
+        }
+      }
+    }
+
+    // The hero's action in chips. Follows the record when it is the recorded play (same kind, size
+    // within SNAP), else leaves it.
+    heroMove(k, to) {
+      const tb = this.table;
+      const sn = tb.snapshot(this.hero);
+      const L = tb.legal(this.hero);
+      let snapped = null;
+      const onRecord = this.onRecord;
+      const recIdx = onRecord ? this.ri : null; // the bot's recorded action at this decision
+      const a = onRecord ? this.rec.a[this.ri] : null;
+      if (onRecord) {
+        let same = a && a[0] === this.hero && a[2] === k;
+        if (same && (k === 'b' || k === 'r')) {
+          const rto = toChips(a[4]);
+          same = (Math.abs(to - rto) <= SNAP * rto || (to === L.maxTo && a[6] === 1))
+            && rto <= L.maxTo && (rto >= L.minTo || rto === L.maxTo); // Pluribus's size must be legal for your stack
+          if (same && to !== rto) { snapped = toBB(rto); to = rto; }
+        }
+        if (same) this.ri++;
+        else { this.onRecord = false; this.offAt = tb.log.length; }
+      }
+      this.trace.push({ sn, legal: L, kind: k, to, onRecord, followed: onRecord && this.onRecord, recIdx,
+        rec: a ? [a[2], a[4]] : null, hole: tb.holes[this.hero] });
+      this.acts.push([KIND_NAME[k], toBB(to)]);
+      tb.act(this.hero, k, to);
+      if (k === 'f') this.heroFolded = true;
+      return snapped;
+    }
+
+    // The person's action, in bb. Returns { ok, err, snapped }.
+    act({ kind, to } = {}) {
+      const tb = this.table;
+      if (this.done || tb.toAct !== this.hero) return { ok: false, err: 'turn' };
+      const L = tb.legal(this.hero);
+      const k = KIND[kind];
+      if (!k) return { ok: false, err: 'illegal' };
+      if ((k === 'f' && !L.toCall) || (k === 'x' && L.toCall) || (k === 'c' && !L.toCall)) return { ok: false, err: 'illegal' };
+      let chips = 0;
+      if (k === 'b' || k === 'r') {
+        if (!L.canRaise || (k === 'b') !== (L.kind === 'bet')) return { ok: false, err: 'illegal' };
+        chips = toChips(to);
+        if (!Number.isFinite(chips)) return { ok: false, err: 'illegal' };
+        if (chips > L.maxTo) return { ok: false, err: 'max' };
+        if (chips < L.minTo) return { ok: false, err: 'min' };
+      }
+      const snapped = this.heroMove(k, chips);
+      this.play();
+      return { ok: true, err: null, snapped };
+    }
+
+    // What the page shows. holes has every seat's cards: hide the others until done.
+    view() {
+      const tb = this.table;
+      const heroTurn = !this.done && tb.toAct === this.hero;
+      let legal = null;
+      if (heroTurn) {
+        const L = tb.legal(this.hero);
+        legal = { toCall: toBB(L.toCall), call: toBB(L.call), canCheck: L.canCheck, kind: L.kind,
+          minTo: toBB(L.minTo), maxTo: toBB(L.maxTo), pot: toBB(L.pot), stack: toBB(L.stack), streetBet: toBB(L.streetBet) };
+      }
+      const rec = this.rec;
+      return {
+        id: rec.id, n: tb.n, hero: this.hero, names: rec.p, pos: rec.p.map((_, s) => tb.position(s)),
+        holes: rec.h, board: tb.board.join(''), street: tb.street, pot: toBB(tb.pot),
+        stacks: tb.stack.map(toBB), bets: tb.commit.map(toBB), folded: tb.folded.slice(),
+        allin: tb.stack.map((x, s) => x === 0 && !tb.folded[s] && tb.total[s] > 0),
+        toAct: this.done ? null : tb.toAct, log: tb.log.map((a) => a.slice()), legal,
+        done: this.done, result: this.done ? this.result() : null,
+      };
+    }
+
+    result() {
+      if (this._result) return this._result;
+      const tb = this.table;
+      const h = this.hero;
+      let netAll;
+      let netEV;
+      let showdown = [];
+      if (this.stopped) { // left the record and folded: the rest is not played
+        netAll = null;
+        netEV = -toBB(tb.total[h]);
+      } else {
+        const pay = tb.payouts();
+        netAll = pay.map((p, s) => toBB(p - tb.total[s]));
+        netEV = tb.runoutFrom != null ? r2((tb.payoutsEV(this.evRng)[h] - tb.total[h]) / CHIPS) : netAll[h];
+        const alive = tb.alive();
+        if (alive.length > 1 && tb.board.length === 5) {
+          showdown = alive.map((s) => {
+            const sc = evalCards([...split(tb.holes[s]), ...tb.board]);
+            return [s, category(sc), topRanks(sc), pay[s] > 0 ? 1 : 0];
+          });
+        }
+      }
+      const net = netAll ? netAll[h] : -toBB(tb.total[h]);
+      const reason = this.heroFolded ? 'herofold' : tb.alive().length === 1 ? 'uncontested' : 'showdown';
+      this._result = { net, netEV, reason, showdown, netAll, allinEV: tb.runoutFrom != null };
+      return this._result;
+    }
+  }
+
+  /* ---------- the library of hands and the challenge ---------- */
+  function orderKey(id) {
+    const i = id.lastIndexOf('/');
+    return [id.slice(0, i), Number(id.slice(i + 1))];
+  }
+  function library(main, sim) {
+    const hands = [...main.hands, ...(sim ? sim.hands : [])];
+    hands.sort((a, b) => {
+      const [fa, na] = orderKey(a.id);
+      const [fb, nb] = orderKey(b.id);
+      return fa < fb ? -1 : fa > fb ? 1 : na - nb;
+    });
+    const byId = new Map(hands.map((h) => [h.id, h]));
+    const model = sim ? sim.model : null;
+    const nets = hands.map((h) => h.net[h.hero]);
+    const mean = nets.reduce((x, y) => x + y, 0) / nets.length;
+    const sd = Math.sqrt(nets.reduce((x, y) => x + (y - mean) ** 2, 0) / (nets.length - 1));
+    const lib = { hands, byId, model, ref: sim ? sim.ref : {}, grids: main.grids, bot: main.bot, count: hands.length, sdHand: sd };
+    lib.policy = model ? prosPolicy(model) : null;
+    return lib;
+  }
+
+  const tourneyCount = (lib, length) => Math.floor(lib.count / length);
+
+  /* A challenge: `length` hands in a row from run `number`. `stack` is your chips at the start (bb);
+     they carry over. At 0 with hands still to play, T.broke is set (T.brokeAt = the 1-based hand) and
+     nothing more is dealt until you choose: rebuy(T) starts you again with `stack` (T.rebuys lists the
+     hands you ran out at), disqualify(T) ends the challenge (T.busted, T.bustedAt).
+     The seed depends on length and number only, so a run replays the same way. */
+  function newTourney(lib, { length = 100, number = 1, stack = 100 } = {}) {
+    const count = tourneyCount(lib, length);
+    const k = Math.min(Math.max(1, Math.round(number)), count);
+    return {
+      app: 'pokerlab', kind: 'challenge', v: VERSION, length, number: k,
+      ids: lib.hands.slice((k - 1) * length, k * length).map((h) => h.id),
+      seed: hash('pokerlab', length, k), i: 0, hands: [], cur: null, started: new Date().toISOString(), finished: null,
+      stack0: stack, stack, busted: false, bustedAt: null, broke: false, brokeAt: null, rebuys: [],
+    };
+  }
+  // How often Pluribus's own recorded results, carried over from `stack` bb, would hit 0 within a run
+  // of `length` hands: a sense of how much a disqualification is luck.
+  function bustRate(lib, length, stack) {
+    const count = tourneyCount(lib, length);
+    let busts = 0;
+    for (let k = 0; k < count; k++) {
+      let st = stack;
+      for (let i = k * length; i < (k + 1) * length; i++) {
+        const h = lib.hands[i];
+        st += h.net[h.hero];
+        if (st <= 0.005) { busts++; break; }
+      }
+    }
+    return count ? busts / count : 0;
+  }
+  const handSeed = (T, id) => hash(T.seed, id);
+  const isOver = (T) => !!T.busted || T.i >= T.ids.length;
+  // Out of chips with hands left: deal nothing more until rebuy(T) or disqualify(T).
+  const needsRebuy = (T) => !!T.broke && !isOver(T);
+  function rebuy(T) {
+    if (!needsRebuy(T)) return false;
+    T.rebuys = [...(T.rebuys || []), T.brokeAt];
+    T.stack = T.stack0;
+    T.broke = false; T.brokeAt = null;
+    return true;
+  }
+  function disqualify(T) {
+    if (!needsRebuy(T)) return false;
+    T.busted = true; T.bustedAt = T.brokeAt;
+    T.broke = false; T.brokeAt = null;
+    T.finished = new Date().toISOString();
+    return true;
+  }
+  // Your chips for the next hand (a challenge saved before carried stacks: 100bb every hand).
+  const heroChips = (T) => (T.stack == null ? null : toChips(T.stack));
+
+  // Start the current hand, or pick it up where it was left (the hero's actions are replayed).
+  function playHand(lib, T, { policy } = {}) {
+    if (isOver(T) || needsRebuy(T)) return null;
+    const id = T.ids[T.i];
+    const rec = lib.byId.get(id);
+    if (!T.cur || T.cur.id !== id) T.cur = { id, acts: [] };
+    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy, heroStack: heroChips(T) });
+    const saved = T.cur.acts.slice();
+    for (const [kind, to] of saved) {
+      if (run.done) break;
+      const r = run.act({ kind, to });
+      if (!r.ok) break; // the engine changed since: keep what replays
+    }
+    T.cur.acts = run.acts.map((a) => a.slice());
+    run.tourney = T;
+    const act = run.act.bind(run);
+    run.act = (a) => { const r = act(a); T.cur.acts = run.acts.map((x) => x.slice()); return r; };
+    return run;
+  }
+
+  // The bot's own result on a hand, and the result of the pros model in its seat (average of `sims` runs).
+  const botRun = (lib, rec, seed) => new HandRun(lib, rec, { seed, hero: recordPolicy(rec) });
+  function recordPolicy(rec) {
+    return (tb, s) => {
+      const a = rec.a[tb.log.length];
+      return [a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0];
+    };
+  }
+  function baseline(lib, rec, seed, sims = 24) {
+    let sum = 0;
+    for (let k = 0; k < sims; k++) {
+      const run = new HandRun(lib, rec, { seed: hash(seed, 'base', k), hero: lib.policy });
+      sum += run.result().net;
+    }
+    return r2(sum / sims);
+  }
+
+  function finishHand(T, run) {
+    if (!run || !run.done) return false;
+    const lib = run.lib;
+    const rec = run.rec;
+    const seed = handSeed(T, rec.id);
+    const res = run.result();
+    const bot = botRun(lib, rec, seed).result();
+    T.hands.push({ i: T.i, id: rec.id, net: res.net, netEV: res.netEV, bot: bot.net, botEV: bot.netEV,
+      base: baseline(lib, rec, seed), off: run.offAt, acts: run.acts.map((a) => a.slice()),
+      stack: T.stack == null ? null : T.stack });
+    if (T.stack != null) {
+      T.stack = r2(T.stack + res.net);
+      if (T.stack <= 0.005) { T.stack = 0; T.broke = true; T.brokeAt = T.i + 1; } // out of chips: rebuy or DQ
+    }
+    T.i += 1;
+    T.cur = null;
+    if (isOver(T)) T.finished = new Date().toISOString();
+    return true;
+  }
+
+  // Category of a quiz spot (hand.q entry): the state before the bot's action q[0], from the record.
+  function spotCategory(hand, q) {
+    const tb = new Table(hand.s.map(toChips), hand.bl.map(toChips), hand.h, (st) => {
+      const b = split(hand.b);
+      return st === 1 ? b.slice(0, 3) : b.slice(st + 1, st + 2);
+    });
+    for (let i = 0; i < q[0]; i++) {
+      const a = hand.a[i];
+      tb.act(a[0], a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0);
+    }
+    return categoryOf(tb.snapshot(hand.a[q[0]][0]));
+  }
+
+  /* ---------- the report ---------- */
+  const GROUP = { f: 'f', x: 'c', c: 'c', b: 'r', r: 'r', A: 'r', fold: 'f', check: 'c', call: 'c', bet: 'r', raise: 'r' };
+  const mean = (xs) => (xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : 0);
+  const sdSum = (xs) => { // standard error of a sum of independent per-hand numbers
+    if (xs.length < 2) return 0;
+    const m = mean(xs);
+    return Math.sqrt((xs.reduce((x, y) => x + (y - m) ** 2, 0) / (xs.length - 1)) * xs.length);
+  };
+  const toRCF = (p) => ({ f: p[0], c: p[1], r: p[2] }); // [fold, check/call, bet/raise] -> {r, c, f}
+  /* The variance of one decision if you played like the reference, p(1 - p), but at least that of a
+     10% / 90% mix: the references are estimates (the solver's ranges and bet menu, a chart from one
+     sample of hands, a model of a group), and even Pluribus is often on the "wrong" side of a 0% or
+     100% solver answer. Without the floor, z-scores against near-pure answers are far too sure. */
+  const pvar = (p) => Math.max(p * (1 - p), 0.09);
+
+  // The trainer's GTO node (web/data: a actions, f frequencies, l EV losses in bb) and the solver
+  // option nearest to an action, as web/app.js gtoAnswer matches it.
+  function gtoMatch(node, k, toBBv) {
+    if (k === 'f' || k === 'x' || k === 'c') return node.a.findIndex((x) => x[0] === k);
+    let best = -1;
+    let bd = Infinity;
+    node.a.forEach((x, i) => { if ('brA'.includes(x[0]) && Math.abs(x[1] - toBBv) < bd) { bd = Math.abs(x[1] - toBBv); best = i; } });
+    return best;
+  }
+  function gridMix(lib, sn, hole) {
+    const spot = preflopSpot(sn);
+    const cell = spot && lib.grids && lib.grids[spot] && lib.grids[spot][handClass(hole)];
+    if (!cell) return null;
+    const p = { f: 0, c: 0, r: 0 };
+    let n = 0;
+    for (const [k, v] of Object.entries(cell)) { p[GROUP[k]] += v; n += v; }
+    return n ? { f: p.f / n, c: p.c / n, r: p.r / n, n } : null;
+  }
+
+  // Replay a finished hand from its saved actions: the hero's decisions with what each reference says.
+  function replayEntry(lib, T, entry) {
+    const rec = lib.byId.get(entry.id);
+    const run = new HandRun(lib, rec, { seed: handSeed(T, entry.id), heroStack: entry.stack == null ? null : toChips(entry.stack) });
+    for (const [kind, to] of entry.acts) { if (run.done || !run.act({ kind, to }).ok) break; }
+    const decisions = run.trace.map((t) => {
+      const sn = t.sn;
+      const you = GROUP[t.kind];
+      const d = { street: sn.street, category: categoryOf(sn), you: [KIND_NAME[t.kind], toBB(t.to)], g: you,
+        onRecord: t.onRecord, followed: t.followed, pluribus: t.rec ? [KIND_NAME[t.rec[0]], t.rec[1]] : null,
+        pot: toBB(sn.pot), toCall: toBB(sn.toCall), gto: null, evLoss: null, refs: {} };
+      d.refs.pros = toRCF(lib.model ? prosMix(lib.model, sn, t.hole) : [1 / 3, 1 / 3, 1 / 3]);
+      if (sn.street === 0) {
+        const g = gridMix(lib, sn, t.hole);
+        if (g) d.refs.pluribus = g;
+      } else if (t.onRecord && t.rec) {
+        const r = GROUP[t.rec[0]];
+        d.refs.pluribus = { f: +(r === 'f'), c: +(r === 'c'), r: +(r === 'r'), one: true };
+      }
+      const node = t.onRecord && t.recIdx != null && rec.g ? rec.g[t.recIdx] : null;
+      if (node && sn.street > 0) {
+        const i = gtoMatch(node, t.kind, toBB(t.to));
+        const mix = { f: 0, c: 0, r: 0 };
+        node.a.forEach((x, j) => { mix[GROUP[x[0]]] += node.f[j]; });
+        d.refs.gto = mix;
+        d.gto = { a: node.a, f: node.f, l: node.l, you: i, bot: node.t, acc: node.x };
+        d.evLoss = i >= 0 ? node.l[i] : null;
+        // what Pluribus's own choice cost there; the leak is what yours cost beyond it
+        d.botLoss = node.t != null && node.l[node.t] != null ? node.l[node.t] : 0;
+        if (d.evLoss != null) d.excess = r2(d.evLoss - d.botLoss);
+      }
+      return d;
+    });
+    return { run, decisions };
+  }
+
+  // Tracker stats (definitions as in pokerlab/stats.py) from the hero's decisions in one hand.
+  function handStats(run, decisions, acc) {
+    const add = (key, yes, n = 1) => { const a = acc[key] || (acc[key] = [0, 0]); a[0] += yes ? 1 : 0; a[1] += n; };
+    const tr = run.trace;
+    const pre = tr.filter((t) => t.sn.street === 0);
+    if (pre.length) {
+      add('vpip', pre.some((t) => t.kind === 'c' || t.kind === 'r'));
+      add('pfr', pre.some((t) => t.kind === 'r'));
+      const f = pre[0];
+      if (!f.sn.acted && f.sn.raises === 0 && f.sn.callers === 0 && f.sn.pos !== 'BB') add('rfi', f.kind === 'r');
+      if (!f.sn.acted && f.sn.raises === 1 && f.sn.callers === 0) add('3bet', f.kind === 'r');
+      const v3 = pre.find((t) => t.sn.raises === 2 && t.sn.opener === t.sn.seat);
+      if (v3) add('fold3bet', v3.kind === 'f');
+    }
+    let cbet = false;
+    const firstOn = new Set();
+    for (const t of tr) {
+      const sn = t.sn;
+      if (sn.street === 0) continue;
+      const first = !firstOn.has(sn.street);
+      firstOn.add(sn.street);
+      const agg = t.kind === 'b' || t.kind === 'r';
+      add('af', agg);
+      if (sn.street === 1 && sn.pfa === sn.seat && first && sn.raises === 0) { add('cbet', agg); cbet = agg; }
+      if (sn.street === 2 && cbet && first && sn.raises === 0) add('barrel', agg);
+      if (sn.street === 1 && sn.raises === 0 && sn.prevAggrWaiting && sn.prevAggr !== sn.seat) add('donk', agg);
+      if (sn.street === 1 && sn.pfa !== sn.seat && sn.raises === 1 && sn.aggressor === sn.pfa) add('foldcbet', t.kind === 'f');
+      if (sn.raises === 1 && sn.toCall > 0) add(['', 'foldFlop', 'foldTurn', 'foldRiver'][sn.street], t.kind === 'f');
+      if (sn.street === 1 && sn.checked && sn.raises === 1) add('xr', t.kind === 'r');
+    }
+    const tb = run.table;
+    const sawFlop = tb.board.length >= 3 && (!run.heroFolded || tr.some((t) => t.sn.street > 0));
+    if (sawFlop && !run.stopped) {
+      const sd = !tb.folded[run.hero] && tb.alive().length > 1;
+      add('wtsd', sd);
+      if (sd) add('wsd', run.result().netAll[run.hero] > 0);
+    } else if (sawFlop) add('wtsd', false);
+    void decisions;
+  }
+  const STAT_REF = {
+    vpip: [['VPIP'], ['yes']], pfr: [['PFR'], ['yes']],
+    rfi: [['RFI UTG', 'RFI HJ', 'RFI CO', 'RFI BTN', 'RFI SB'], ['raise']],
+    '3bet': [['vs open: all'], ['raise']], fold3bet: [['vs 3-bet: as opener'], ['fold']],
+    cbet: [['flop c-bet'], ['bet']], barrel: [['turn barrel'], ['bet']], donk: [['donk flop'], ['bet']],
+    foldcbet: [['vs flop c-bet'], ['fold']], foldFlop: [['vs bet flop'], ['fold']], foldTurn: [['vs bet turn'], ['fold']],
+    foldRiver: [['vs bet river'], ['fold']], xr: [['check-raise flop'], ['raise']], wtsd: [['WTSD'], ['yes']],
+    wsd: [['W$SD'], ['yes']], af: [['postflop AFq'], ['agg']],
+  };
+  function refStat(spots, keys, ref) {
+    if (!ref) return null;
+    let yes = 0;
+    let n = 0;
+    for (const s of spots) for (const [k, v] of Object.entries(ref[s] || {})) { n += v; if (keys.includes(k)) yes += v; }
+    return n ? yes / n : null;
+  }
+
+  // What a list of decisions says against one reference: your frequencies and the reference's
+  // expected ones on the same decisions, and z = (yours - expected) / sd under the reference.
+  function compare(ds, ref) {
+    const on = ds.filter((d) => d.refs[ref]);
+    if (!on.length) return null;
+    const out = { n: on.length, you: { r: 0, c: 0, f: 0 }, r: 0, c: 0, f: 0, z: {} };
+    const v = { r: 0, c: 0, f: 0 };
+    for (const d of on) {
+      out.you[d.g] += 1 / on.length;
+      for (const k of 'rcf') { const p = d.refs[ref][k]; out[k] += p / on.length; v[k] += pvar(p); }
+    }
+    for (const k of 'rcf') {
+      const diff = (out.you[k] - out[k]) * on.length;
+      const z = v[k] > 1e-9 ? diff / Math.sqrt(v[k]) : diff ? Math.sign(diff) * 9 : 0;
+      out.z[k] = Math.round(10 * Math.max(-9, Math.min(9, z))) / 10; // beyond 9 the number means nothing more
+      out[k] = r3(out[k]);
+      out.you[k] = r3(out.you[k]);
+    }
+    return out;
+  }
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const rcf3 = (p) => ({ r: r3(p.r), c: r3(p.c), f: r3(p.f) });
+  const DIR = { f: ['fold-too-much', 'fold-too-little'], c: ['call-too-much', 'call-too-little'], r: ['too-aggressive', 'too-passive'] };
+  function direction(cmp) {
+    let k = 'r';
+    for (const x of 'rcf') if (Math.abs(cmp.z[x]) > Math.abs(cmp.z[k])) k = x;
+    return { dir: DIR[k][cmp.z[k] > 0 ? 0 : 1], z: cmp.z[k], action: k };
+  }
+
+  /* The challenge report, plain JSON for the page. Fractions are 0-1, amounts in bb.
+     scores: chips (raw), duplicate (your all-in-adjusted result minus Pluribus's on the same cards),
+       baseline (minus the pros model in your seat), each with its standard error se.
+     stats: tracker stats against Pluribus's and the pros' over their 10,000 hands.
+     freq: per category, your action mix against what GTO, Pluribus and the pros would do on the
+       same decisions (with z-scores).
+     leaks: the costliest categories by GTO EV, then the biggest frequency gaps.
+     review: every hand, every decision. style: looseness, aggression, and whom you resemble. */
+  function report(lib, T) {
+    const n = T.hands.length;
+    const all = [];
+    const review = [];
+    const acc = {};
+    for (const entry of T.hands) {
+      const { run, decisions } = replayEntry(lib, T, entry);
+      handStats(run, decisions, acc);
+      decisions.forEach((d) => { d.i = entry.i; all.push(d); });
+      review.push({ i: entry.i, id: entry.id, net: entry.net, netEV: entry.netEV, pluribusNet: entry.bot,
+        pluribusEV: entry.botEV, base: entry.base, offRecordAt: entry.off,
+        decisions: decisions.map(({ refs, g, botLoss, ...d }) => ({ ...d, pros: rcf3(refs.pros) })) });
+    }
+    const sum = (k) => r2(T.hands.reduce((x, h) => x + h[k], 0));
+    const dup = T.hands.map((h) => h.netEV - h.botEV);
+    const base = T.hands.map((h) => h.netEV - h.base);
+    const scores = {
+      chips: { you: sum('net'), pluribus: sum('bot') },
+      duplicate: { you: sum('netEV'), pluribus: sum('botEV'), diff: r2(mean(dup) * n), se: r2(sdSum(dup)), n },
+      baseline: { pros: sum('base'), diff: r2(mean(base) * n), se: r2(sdSum(base)), n },
+      luck: { chipsSe: r2(lib.sdHand * Math.sqrt(n)), perHand: r2(lib.sdHand) },
+    };
+    // The steadiest number: what your choices cost by the solver, over the decisions it covers
+    // (heads-up postflop, still on the record). The bot's own choices, for scale.
+    const solved = all.filter((d) => d.evLoss != null);
+    scores.gto = { evLoss: r2(solved.reduce((x, d) => x + d.evLoss, 0)), n: solved.length,
+      perDecision: solved.length ? r2(solved.reduce((x, d) => x + d.evLoss, 0) / solved.length) : null,
+      pluribus: r2(solved.reduce((x, d) => x + d.botLoss, 0)) };
+    scores.gto.excess = r2(scores.gto.evLoss - scores.gto.pluribus);
+
+    const stats = Object.entries(STAT_REF).map(([key, [spots, keys]]) => {
+      const [yes, m] = acc[key] || [0, 0];
+      return { key, you: m ? yes / m : null, n: m, pluribus: refStat(spots, keys, lib.ref.bot), pros: refStat(spots, keys, lib.ref.pros) };
+    });
+
+    const freq = [];
+    const leaks = [];
+    for (const cat of CATEGORIES) {
+      const ds = all.filter((d) => d.category === cat);
+      if (!ds.length) continue;
+      const you = { r: 0, c: 0, f: 0, n: ds.length };
+      for (const d of ds) you[d.g] += 1 / ds.length;
+      for (const k of 'rcf') you[k] = r3(you[k]);
+      const row = { spot: cat, label: cat, you, pluribus: compare(ds, 'pluribus'), gto: compare(ds, 'gto'), pros: compare(ds, 'pros') };
+      const withEv = ds.filter((d) => d.evLoss != null);
+      row.evLoss = withEv.length ? r2(withEv.reduce((x, d) => x + d.evLoss, 0)) : null;
+      row.pluribusLoss = withEv.length ? r2(withEv.reduce((x, d) => x + d.botLoss, 0)) : null;
+      row.excess = withEv.length ? r2(row.evLoss - row.pluribusLoss) : null;
+      row.nGto = withEv.length;
+      freq.push(row);
+      // the hands with the costliest decisions in this category
+      // An EV leak: your choices cost at least 0.5bb more than Pluribus's own did on the same solved
+      // decisions (so the solver's disagreements with Pluribus are not counted against you).
+      const worst = [...new Set(withEv.filter((d) => d.excess > 0.005).sort((a, b) => b.excess - a.excess).map((d) => d.i))].slice(0, 5);
+      if (row.gto && row.nGto >= 3 && row.excess > 0.5) {
+        leaks.push({ category: cat, label: cat, kind: 'ev', ref: 'gto', evLoss: row.evLoss, pluribusLoss: row.pluribusLoss,
+          excess: row.excess, count: ds.length, nGto: row.nGto, perDecision: r2(row.excess / row.nGto), ...direction(row.gto),
+          you: row.gto.you, them: rcf3(row.gto), hands: worst });
+        continue;
+      }
+      const main = cat.startsWith('pre') ? row.pluribus || row.pros : row.gto && row.gto.n >= 8 ? row.gto : row.pros;
+      if (main && main.n >= 4) {
+        const dir = direction(main);
+        if (Math.abs(dir.z) >= 2) {
+          const ref = main === row.pluribus ? 'pluribus' : main === row.gto ? 'gto' : 'pros';
+          const hands = [...new Set(ds.filter((d) => d.refs[ref] && d.refs[ref][d.g] < 0.25).map((d) => d.i))].slice(0, 5);
+          leaks.push({ category: cat, label: cat, kind: 'freq', ref, evLoss: row.evLoss, count: ds.length, nGto: row.nGto, ...dir,
+            you: main.you, them: rcf3(main), hands });
+        }
+      }
+    }
+    leaks.sort((a, b) => (a.kind !== b.kind ? (a.kind === 'ev' ? -1 : 1) : a.kind === 'ev' ? b.excess - a.excess : Math.abs(b.z) - Math.abs(a.z)));
+
+    // Style: how often you put money in first time preflop, and how often you bet or raise
+    // postflop, each against the references on the same decisions.
+    const firstPre = review.map((h) => h.decisions.find((d) => d.street === 0)).filter(Boolean)
+      .map((d) => all.find((x) => x.i === d.i && x.street === 0));
+    // Each measure: your rate, the reference's expected rate on the same decisions, how many, and
+    // v = the variance of your count if you played like the reference (so z = (you - ref) n / sqrt(v)).
+    const measure = (ds, yes, prob) => {
+      if (!ds.length) return null;
+      const ps = ds.map(prob);
+      const you = mean(ds.map((d) => +yes(d)));
+      const ref = mean(ps);
+      const v = ps.reduce((x, p) => x + pvar(p), 0);
+      return { you: r3(you), ref: r3(ref), n: ds.length, v, z: v > 1e-9 ? Math.round(10 * ((you - ref) * ds.length) / Math.sqrt(v)) / 10 : 0 };
+    };
+    const vp = (ref) => measure(firstPre.filter((d) => d.refs[ref]), (d) => d.g !== 'f', (d) => 1 - d.refs[ref].f);
+    const post = all.filter((d) => d.street > 0);
+    const ag = (ref) => measure(post.filter((d) => d.refs[ref]), (d) => d.g === 'r', (d) => d.refs[ref].r);
+    // preflop aggression: of the first decisions where you put money in, how many were raises
+    const pa = (ref) => measure(firstPre.filter((d) => d.refs[ref] && d.g !== 'f' && d.refs[ref].r + d.refs[ref].c > 0),
+      (d) => d.g === 'r', (d) => d.refs[ref].r / (d.refs[ref].r + d.refs[ref].c));
+    const loose = { pluribus: vp('pluribus'), pros: vp('pros') };
+    const aggressive = { gto: ag('gto'), pros: ag('pros'), preflopPluribus: pa('pluribus'), preflopPros: pa('pros') };
+    const lref = loose.pluribus && loose.pluribus.n >= 10 ? loose.pluribus : loose.pros;
+    const aPost = aggressive.gto && aggressive.gto.n >= 8 ? aggressive.gto : aggressive.pros;
+    const aPre = aggressive.preflopPluribus && aggressive.preflopPluribus.n >= 6 ? aggressive.preflopPluribus : aggressive.preflopPros;
+    const parts = [aPre, aPost].filter((x) => x && x.n >= 3);
+    const aDiff = parts.length ? mean(parts.map((x) => x.you - x.ref)) : null;
+    const aV = parts.reduce((x, m) => x + m.v, 0);
+    const aZ = aV > 1e-9 ? parts.reduce((x, m) => x + (m.you - m.ref) * m.n, 0) / Math.sqrt(aV) : 0;
+    // A label needs a gap that is both big enough to matter and too big to be the luck of the deal.
+    const looseness = !lref ? null : Math.abs(lref.you - lref.ref) < 0.04 || Math.abs(lref.z) < 2 ? 'balanced'
+      : lref.you > lref.ref ? 'loose' : 'tight';
+    const aggression = aDiff == null ? null : Math.abs(aDiff) < 0.05 || Math.abs(aZ) < 2 ? 'balanced'
+      : aDiff > 0 ? 'aggressive' : 'passive';
+    // Whom your choices resemble: the average probability each reference gives the action you took.
+    const like = (ref, ds) => { const on = ds.filter((d) => d.refs[ref] && !d.refs[ref].one); return on.length ? { p: mean(on.map((d) => d.refs[ref][d.g])), n: on.length } : null; };
+    const preDs = all.filter((d) => d.street === 0);
+    const onRec = all.filter((d) => d.onRecord);
+    const style = {
+      loose, aggressive, looseness, aggression, looseDiff: lref ? r3(lref.you - lref.ref) : null, looseZ: lref ? lref.z : null,
+      aggDiff: aDiff == null ? null : r3(aDiff), aggZ: Math.round(10 * aZ) / 10,
+      label: looseness && aggression ? `${looseness}-${aggression}` : null,
+      vsPluribus: { match: onRec.length ? mean(onRec.map((d) => +(d.pluribus && GROUP[d.pluribus[0]] === d.g))) : null, n: onRec.length,
+        preflopLike: like('pluribus', preDs), postflopLikeGto: like('gto', post) },
+      vsPros: { preflopLike: like('pros', preDs), postflopLike: like('pros', post.filter((d) => d.refs.gto)) },
+    };
+    const p1 = style.vsPluribus.preflopLike;
+    const p2 = style.vsPros.preflopLike;
+    style.resembles = p1 && p2 ? (p1.p >= p2.p ? 'pluribus' : 'pros') : null;
+
+    // Where Pluribus's own recorded results, carried over the same way, would have run out of chips.
+    if (T.stack0 != null) {
+      let st = T.stack0;
+      scores.chips.pluribusBustAt = null;
+      for (let k = 0; k < T.ids.length; k++) {
+        const h = lib.byId.get(T.ids[k]);
+        st += h.net[h.hero];
+        if (st <= 0.005) { scores.chips.pluribusBustAt = k + 1; break; }
+      }
+    }
+    return { v: VERSION, length: T.length, number: T.number, hands: n, decisions: all.length,
+      stack0: T.stack0 ?? null, stackEnd: T.stack ?? null, busted: !!T.busted, bustedAt: T.bustedAt ?? null,
+      rebuys: T.rebuys || [], buyins: 1 + (T.rebuys || []).length,
+      invested: T.stack0 == null ? null : r2(T.stack0 * (1 + (T.rebuys || []).length)),
+      offRecord: T.hands.filter((h) => h.off != null).length, scores, stats, freq, leaks, review, style };
+  }
+
+  const api = {
+    VERSION, CATEGORIES, library, tourneyCount, newTourney, playHand, finishHand, isOver, spotCategory, report, bustRate,
+    needsRebuy, rebuy, disqualify,
+    prosPolicy: (model) => prosPolicy(model),
+    // internals, for tests/engine_check.js and the report
+    _: { Table, HandRun, evaluate, evalCards, category, topRanks, made, draws, modelGroup, handClass, prosMix,
+      categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split },
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.PokerEngine = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this));
