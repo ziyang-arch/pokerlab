@@ -19,6 +19,8 @@ const POS6 = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
 const POSHU = ['SB', 'BB'];
 const RANKS = 'AKQJT98765432';
 const STREET_SETS = { all: [0, 1, 2, 3], preflop: [0], flop: [1], turn: [2], river: [3], postflop: [1, 2, 3] };
+// Whole hands: keep hands where the bot still has a decision to make on (or after) this street.
+const HAND_STREETS = { all: [0, 1, 2, 3], flop: [1, 2, 3], turn: [2, 3], river: [3] };
 const GROUP = { f: 'fold', x: 'passive', c: 'passive', b: 'aggressive', r: 'aggressive',
   fold: 'fold', check: 'passive', call: 'passive', bet: 'aggressive', raise: 'aggressive' };
 const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -66,7 +68,7 @@ const T = {
     reset: '清空成绩', resetConfirm: '再点一次确认清空',
     howHead: '怎么算“对”？',
     how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。翻后两人底池如果已经算好 GTO 解，会显示求解器对你这手牌的频率和每个动作的 EV：在 GTO 策略里、或者只亏底池 2% 以内的选择都不算错。',
-    keys: '快捷键：F 弃牌 · C 或 X 跟注/过牌 · 1–9 选尺度 · S 跳过 · Enter 下一题',
+    keys: '快捷键：F 弃牌 · C 或 X 跟注/过牌 · 1–9 选尺度 · S 跳过 · Enter 继续 / 下一题',
     learnHead: '学习资料',
     links: [['README.md', '项目说明'], ['docs/learning-from-pluribus.md', '从 Pluribus 学什么'],
       ['docs/learning-from-deepstack.md', '从 DeepStack 学什么'], ['docs/study-plan.md', '12 周学习计划'],
@@ -74,6 +76,19 @@ const T = {
     credits: '数据：Pluribus 对职业玩家的 10,000 手（Brown & Sandholm, Science 2019，由 uoftcprg/phh-dataset 转换）。DeepStack 对职业玩家的手牌（Moravčík 等, Science 2017）。',
     spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
     sample: '（随机抽样 {n} 手）',
+    lblFormat: '练法', f_hand: '整手（从头打到尾）', f_spot: '单题',
+    lblReach: '打到', hs_all: '全部手牌', hs_flop: '至少到翻牌', hs_turn: '至少到转牌', hs_river: '至少到河牌',
+    sessionHands: '本次 {m}/{n} 一致 · 可练 {pool} 手',
+    step: '第 {k}/{n} 个决定',
+    cont: '继续这一手 →', toResult: '看这一手的结果 →', nextHand: '下一手 →', replayHand: '重打这一手',
+    skipStep: '跳过这一步',
+    handNote: '不管你怎么选，牌局都按 {bot} 实际的打法继续。',
+    summaryHead: '这一手打完了：{m}/{n} 个决定和 {bot} 同类',
+    summaryNet: '{bot} 这一手 {x}',
+    sumCols: ['街', '你', '{bot}', ''],
+    skipped: '跳过',
+    autoFoldNote: '{bot} 最后的弃牌是自动的：它拿这手牌在那个位置总是弃牌，所以没有出题。',
+    emptyHands: '这个筛选条件下没有可练的手牌。',
     emptyGto: '还没有算好 GTO 解的题。在电脑上运行 python3 scripts/gto_batch.py，再运行 python3 scripts/build_web.py。',
     diffGtoOk: '≈ 和 {bot} 不同，但 GTO 认可你的选择',
     gtoHead: 'GTO 解：你的手牌 {cards}',
@@ -133,7 +148,7 @@ const T = {
     reset: 'Reset results', resetConfirm: 'Click again to reset',
     howHead: 'How is a match scored?',
     how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand. Solved heads-up postflop spots also show the solver\'s frequencies for your hand and the EV of each action: a choice that is part of the GTO strategy, or costs under 2% of the pot, is not counted as a mistake.',
-    keys: 'Keys: F fold · C or X call/check · 1–9 pick a size · S skip · Enter next',
+    keys: 'Keys: F fold · C or X call/check · 1–9 pick a size · S skip · Enter continue / next',
     learnHead: 'Study material',
     links: [['README.md', 'About this repo'], ['docs/learning-from-pluribus.md', 'Learning from Pluribus'],
       ['docs/learning-from-deepstack.md', 'Learning from DeepStack'], ['docs/study-plan.md', '12-week study plan'],
@@ -141,6 +156,19 @@ const T = {
     credits: 'Data: Pluribus vs. pros, 10,000 hands (Brown & Sandholm, Science 2019, converted by uoftcprg/phh-dataset). DeepStack vs. pros (Moravčík et al., Science 2017).',
     spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
     sample: ' (random sample of {n} hands)',
+    lblFormat: 'Practice', f_hand: 'Whole hands', f_spot: 'Single spots',
+    lblReach: 'Reaches', hs_all: 'all hands', hs_flop: 'the flop', hs_turn: 'the turn', hs_river: 'the river',
+    sessionHands: 'Session {m}/{n} matched · {pool} hands',
+    step: 'Decision {k} of {n}',
+    cont: 'Continue the hand →', toResult: 'See how the hand ended →', nextHand: 'Next hand →', replayHand: 'Replay this hand',
+    skipStep: 'Skip this step',
+    handNote: 'Whatever you choose, the hand continues the way {bot} actually played it.',
+    summaryHead: 'Hand over: {m} of {n} decisions matched {bot}',
+    summaryNet: '{bot} in this hand: {x}',
+    sumCols: ['Street', 'You', '{bot}', ''],
+    skipped: 'skipped',
+    autoFoldNote: "{bot}'s last fold was automatic: it always folds that hand in that spot, so it wasn't asked.",
+    emptyHands: 'No hands match this filter.',
     emptyGto: 'No spots have a GTO answer yet. On your computer, run python3 scripts/gto_batch.py, then python3 scripts/build_web.py.',
     diffGtoOk: '≈ Different from {bot}, but GTO approves your choice',
     gtoHead: 'GTO answer for your hand {cards}',
@@ -175,11 +203,14 @@ const S = {
   data: {},
   bot: load('bot', 'pluribus'),
   street: load('street', 'all'),
+  handStreet: load('handStreet', 'flop'),
   mode: 'random',
+  format: load('format', 'hand'), // 'hand': play a whole hand, decision by decision; 'spot': single decisions
   pool: [],
   pos: 0,
   cur: null, // [hand index, quiz index]
   ans: null,
+  hand: null, // whole-hand play: { results: {quiz index: {kind, to, v}}, done }
   session: { n: 0, m: 0 },
   err: '',
   flash: '',
@@ -273,7 +304,16 @@ function buildPool() {
   if (!d) return; // still loading
   const want = STREET_SETS[S.street];
   const pool = [];
-  if (S.mode === 'mistakes') {
+  if (S.format === 'hand') {
+    const reach = HAND_STREETS[S.handStreet] || HAND_STREETS.all;
+    const keys = new Set(mistakes()[S.bot] || []);
+    d.hands.forEach((h, hi) => {
+      if (!h.q.some((q) => reach.includes(h.a[q[0]][1]))) return;
+      if (S.mode === 'gto' && !h.g) return;
+      if (S.mode === 'mistakes' && !h.q.some((q) => keys.has(mistakeKey(h, q)))) return;
+      pool.push([hi, 0]);
+    });
+  } else if (S.mode === 'mistakes') {
     for (const key of mistakes()[S.bot] || []) {
       const [id, idx] = key.split('|');
       const hi = d.byId.get(id);
@@ -296,9 +336,32 @@ function next() {
   if (S.mode === 'mistakes') buildPool(); // the list changes as you answer
   if (!S.pool.length) { S.cur = null; render(); return; }
   if (S.pos >= S.pool.length) { shuffle(S.pool); S.pos = 0; }
-  S.cur = S.pool[S.pos++];
+  S.cur = [...S.pool[S.pos++]];
+  S.hand = S.format === 'hand' ? { results: {}, done: false } : null;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Whole-hand play: go on to the bot's next decision in the same hand, or to the end of the hand. */
+function advance() {
+  const h = S.data[S.bot].hands[S.cur[0]];
+  S.ans = null; S.err = ''; S.flash = '';
+  if (S.cur[1] + 1 < h.q.length) S.cur[1] += 1;
+  else S.hand.done = true;
+  render();
+  scrollToPanel(0.55);
+}
+function replayHand() {
+  S.cur[1] = 0;
+  S.ans = null; S.err = ''; S.flash = '';
+  S.hand = { results: {}, done: false };
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// Bring the panel up to `share` of the screen height, keeping the hand's latest actions above it.
+function scrollToPanel(share) {
+  const top = $('panel').getBoundingClientRect().top + window.scrollY;
+  window.scrollTo({ top: Math.max(0, top - window.innerHeight * share), behavior: 'smooth' });
 }
 
 /* ---------- answering ---------- */
@@ -331,10 +394,20 @@ function answer(kind, to) {
   const key = mistakeKey(h, q);
   if (!same && !inMix && !gtoOk && !hasMistake(key)) { setMistake(key, true); S.flash = t('autoAdded'); }
   if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = t('removed'); }
+  if (S.hand) S.hand.results[S.cur[1]] = { kind, to, v: same ? 'ok' : gtoOk || inMix ? 'mix' : 'bad' };
   render();
   // The hand above grows when revealed: bring the verdict up, with the hand's result just above it.
-  const top = $('panel').getBoundingClientRect().top + window.scrollY;
-  window.scrollTo({ top: Math.max(0, top - window.innerHeight * 0.4), behavior: 'smooth' });
+  scrollToPanel(0.4);
+}
+
+// "bets 3bb (50% pot)" for the user's own answer at quiz spot q.
+function yourActText(kind, to, q) {
+  const [, pot, call, stack, sb] = q;
+  if (kind === 'fold') return t('fold');
+  if (kind === 'check') return t('checks');
+  if (kind === 'call') return t('callsX', { x: bb(Math.min(call, stack)) });
+  if (kind === 'bet') return t('betsX', { x: bb(to), p: Math.round((100 * to) / pot) });
+  return t('raisesTo', { x: bb(to) }) + (to >= r2(stack + (sb - call)) ? t('allinTag') : '');
 }
 
 /* The solver action closest to an answer: same kind for fold/check/call, nearest amount for bets and
@@ -433,13 +506,16 @@ function presets(q) {
 }
 
 /* ---------- rendering ---------- */
-function renderHand(h, upto) {
+/* The hand up to action `upto` (all of it, with every card shown, when upto is null). pending: end with
+   the bot's "?" line (it is about to act at `upto`); otherwise end just after action upto - 1.
+   notes: {action index: html} shown after an action (your answer in whole-hand play). */
+function renderHand(h, upto, { pending = true, notes = {} } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
   const board = split(h.b);
   const acts = reveal ? h.a : h.a.slice(0, upto);
-  const last = reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[upto][1];
+  const last = reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
   const folded = new Set(acts.filter((a) => a[2] === 'f').map((a) => a[0]));
   const stack = new Set(h.s).size === 1 ? bb(h.s[0]) : '';
   let html = `<div class="hand-meta">${t(n === 2 ? 'handMetaHu' : 'handMeta', { id: esc(h.id), stack })}</div>`;
@@ -462,12 +538,12 @@ function renderHand(h, upto) {
     while (i < acts.length && acts[i][1] === st) {
       const a = acts[i];
       html += `<li class="${a[0] === h.hero ? 'hero' : ''}"><span class="pos">${pos[a[0]]}</span>`
-        + `<span class="name">${esc(h.p[a[0]])}</span><span class="act k-${a[2]}">${actText(a)}</span></li>`;
+        + `<span class="name">${esc(h.p[a[0]])}</span><span class="act k-${a[2]}">${actText(a)}</span>${notes[i] || ''}</li>`;
       pot += a[3];
       if (a[2] === 'f') live.delete(a[0]);
       i++;
     }
-    if (!reveal && st === last) {
+    if (!reveal && pending && st === last) {
       html += `<li class="hero you"><span class="pos">${pos[h.hero]}</span><span class="name">${esc(h.p[h.hero])}</span><span class="act">?</span></li>`;
     }
     html += '</ol></section>';
@@ -497,7 +573,8 @@ function renderDecision(h, q) {
   const [idx, pot, call, stack, sb] = q;
   const pos = positions(h.p.length)[h.hero];
   const street = h.a[idx][1];
-  let html = `<h2>${t('yourTurn', { pos })} ${cardsHtml(h.h[h.hero])}</h2>`;
+  const step = S.hand ? `<span class="step">${t('step', { k: S.cur[1] + 1, n: h.q.length })}</span>` : '';
+  let html = `<h2>${t('yourTurn', { pos })} ${cardsHtml(h.h[h.hero])}${step}</h2>`;
   html += `<div class="facts"><span>${t('pot')} <b>${bb(pot)}</b></span><span>${t('toCall')} <b>${bb(call)}</b></span>`
     + `<span>${t('stack')} <b>${bb(stack)}</b></span></div>`;
   if (call > 0 && (street > 0 || sb > 1)) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * call) / (pot + call)) })}</p>`;
@@ -509,7 +586,7 @@ function renderDecision(h, q) {
   } else {
     html += `<button class="btn passive" data-act="check">${t('bCheck')}</button>`;
   }
-  html += `<button class="btn ghost" data-act="skip">${t('bSkip')}</button></div>`;
+  html += `<button class="btn ghost" data-act="skip">${t(S.hand ? 'skipStep' : 'bSkip')}</button></div>`;
   const ps = presets(q);
   if (ps.list.length) {
     html += `<div class="sizes-label">${t(ps.kind === 'bet' ? 'betSizes' : 'raiseSizes')}</div><div class="sizes">`;
@@ -563,8 +640,7 @@ function renderFeedback(d, h, q) {
   const a = h.a[idx];
   const bot = d.bot;
   const cls = handClass(h.h[h.hero]);
-  const mine = { fold: t('fold'), check: t('checks'), call: t('callsX', { x: bb(Math.min(q[2], q[3])) }) }[A.kind]
-    || (A.kind === 'bet' ? t('betsX', { x: bb(A.to), p: Math.round(A.frac * 100) }) : t('raisesTo', { x: bb(A.to) }));
+  const mine = yourActText(A.kind, A.to, q);
   let html = A.same ? `<div class="verdict ok">${t('same', { bot })}</div>`
     : A.gtoOk ? `<div class="verdict mix">${t('diffGtoOk', { bot })}</div>`
       : A.inMix ? `<div class="verdict mix">${t('inMix', { bot })}</div>`
@@ -590,9 +666,49 @@ function renderFeedback(d, h, q) {
       + `<p class="note">${t('rangeNote')}</p></div>`;
   }
   const key = mistakeKey(h, q);
-  html += `<div class="followup"><button class="btn primary" data-act="next">${t('next')}</button>`
+  const go = !S.hand ? `<button class="btn primary" data-act="next">${t('next')}</button>`
+    : `<button class="btn primary" data-act="continue">${t(S.cur[1] + 1 < h.q.length ? 'cont' : 'toResult')}</button>`;
+  html += `<div class="followup">${go}`
     + `<button class="btn" data-act="toggle-mistake">${t(hasMistake(key) ? 'removeMistake' : 'addMistake')}</button>`
     + `${S.flash ? `<span class="flash">${esc(S.flash)}</span>` : ''}</div>`;
+  if (S.hand && S.cur[1] === 0) html += `<p class="note">${t('handNote', { bot })}</p>`;
+  return html;
+}
+
+const MARK = { ok: '✓', mix: '≈', bad: '✗' };
+
+// Your answers, shown next to the bot's own actions in the hand log.
+function handNotes(h) {
+  const notes = {};
+  if (!S.hand) return notes;
+  for (const [qi, r] of Object.entries(S.hand.results)) {
+    const q = h.q[qi];
+    notes[q[0]] = `<span class="badge ${r.v}">${MARK[r.v]} ${esc(t('youDid', { a: yourActText(r.kind, r.to, q) }))}</span>`;
+  }
+  return notes;
+}
+
+function renderSummary(d, h) {
+  const bot = d.bot;
+  const res = S.hand.results;
+  const answered = Object.values(res);
+  const m = answered.filter((r) => r.v === 'ok').length;
+  const cols = t('sumCols');
+  let rows = '';
+  h.q.forEach((q, qi) => {
+    const a = h.a[q[0]];
+    const r = res[qi];
+    rows += `<tr><td>${t(`street${a[1]}`)}</td><td>${r ? esc(yourActText(r.kind, r.to, q)) : `<span class="muted">${t('skipped')}</span>`}</td>`
+      + `<td>${actText(a)}</td><td class="v ${r ? r.v : ''}">${r ? MARK[r.v] : ''}</td></tr>`;
+  });
+  const net = h.net[h.hero];
+  let html = `<h2>${t('summaryHead', { m, n: answered.length, bot })}</h2>`
+    + `<p class="cmp">${t('summaryNet', { bot, x: `<span class="num ${net > 0 ? 'win' : net < 0 ? 'lose' : ''}">${net > 0 ? '+' : ''}${bb(net)}</span>` })}</p>`
+    + `<table class="sum"><thead><tr><th>${cols[0]}</th><th>${cols[1]}</th><th>${esc(cols[2].replace('{bot}', bot))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  const lastBot = h.a.reduce((k, a, i) => (a[0] === h.hero ? i : k), -1);
+  if (h.a[lastBot][2] === 'f' && !h.q.some((q) => q[0] === lastBot)) html += `<p class="note">${t('autoFoldNote', { bot })}</p>`;
+  html += `<div class="followup"><button class="btn primary" data-act="next">${t('nextHand')}</button>`
+    + `<button class="btn" data-act="replay">${t('replayHand')}</button></div>`;
   return html;
 }
 
@@ -631,19 +747,24 @@ function renderStatic() {
   $('tagline').textContent = t('tagline');
   $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
   $('lbl-bot').textContent = t('lblBot');
-  $('lbl-street').textContent = t('lblStreet');
+  $('lbl-street').textContent = t(S.format === 'hand' ? 'lblReach' : 'lblStreet');
   $('lbl-mode').textContent = t('lblMode');
   $('bot').innerHTML = S.index.map((e) => {
     const fmt = lang === 'zh' ? (e.key === 'pluribus' ? '6 人桌 · 100bb' : '单挑 · 200bb') : e.format;
     return `<option value="${e.key}"${e.key === S.bot ? ' selected' : ''}>${esc(e.bot)} · ${esc(fmt)}</option>`;
   }).join('');
-  $('street').innerHTML = Object.keys(STREET_SETS)
-    .map((k) => `<option value="${k}"${k === S.street ? ' selected' : ''}>${t(`s_${k}`)}</option>`).join('');
+  $('street').innerHTML = S.format === 'hand'
+    ? Object.keys(HAND_STREETS).map((k) => `<option value="${k}"${k === S.handStreet ? ' selected' : ''}>${t(`hs_${k}`)}</option>`).join('')
+    : Object.keys(STREET_SETS).map((k) => `<option value="${k}"${k === S.street ? ' selected' : ''}>${t(`s_${k}`)}</option>`).join('');
   const nm = (mistakes()[S.bot] || []).length;
   $('mode').innerHTML = `<option value="random"${S.mode === 'random' ? ' selected' : ''}>${t('m_random')}</option>`
     + `<option value="mistakes"${S.mode === 'mistakes' ? ' selected' : ''}>${t('m_mistakes', { n: nm })}</option>`
     + `<option value="gto"${S.mode === 'gto' ? ' selected' : ''}>${t('m_gto', { n: (S.data[S.bot] || {}).gtoCount || 0 })}</option>`;
-  $('session').textContent = t('session', { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
+  $('lbl-format').textContent = t('lblFormat');
+  $('format').innerHTML = ['hand', 'spot']
+    .map((k) => `<option value="${k}"${k === S.format ? ' selected' : ''}>${t(`f_${k}`)}</option>`).join('');
+  $('session').textContent = t(S.format === 'hand' ? 'sessionHands' : 'session',
+    { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
   $('how-head').textContent = t('howHead');
   $('how').textContent = t('how');
   $('keys').textContent = t('keys');
@@ -659,13 +780,25 @@ function render() {
   if (!d) return;
   renderStats();
   if (!S.cur) {
-    const empty = { mistakes: 'emptyMistakes', gto: 'emptyGto' }[S.mode] || 'emptyPool';
+    const empty = { mistakes: 'emptyMistakes', gto: 'emptyGto' }[S.mode] || (S.format === 'hand' ? 'emptyHands' : 'emptyPool');
     $('hand').innerHTML = `<p class="empty-state">${t(empty)}</p>`;
     $('panel').innerHTML = '';
     return;
   }
   const h = d.hands[S.cur[0]];
   const q = h.q[S.cur[1]];
+  if (S.hand) {
+    // Whole hand: cards stay hidden until the end; after each answer the log stops at the bot's action.
+    const notes = handNotes(h);
+    let view;
+    if (S.hand.done) view = renderHand(h, null, { notes });
+    else if (S.ans) view = renderHand(h, q[0] + 1, { pending: false, notes });
+    else view = renderHand(h, q[0], { notes });
+    $('hand').innerHTML = view;
+    $('hand').classList.toggle('revealed', S.hand.done);
+    $('panel').innerHTML = S.hand.done ? renderSummary(d, h) : S.ans ? renderFeedback(d, h, q) : renderDecision(h, q);
+    return;
+  }
   $('hand').innerHTML = renderHand(h, S.ans ? null : q[0]);
   $('hand').classList.toggle('revealed', !!S.ans);
   $('panel').innerHTML = S.ans ? renderFeedback(d, h, q) : renderDecision(h, q);
@@ -695,6 +828,8 @@ function onClick(e) {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
+  if (act === 'continue' || (act === 'skip' && S.hand)) { advance(); return; }
+  if (act === 'replay') { replayHand(); return; }
   if (act === 'next' || act === 'skip') { next(); return; }
   if (act === 'toggle-mistake') {
     const h = S.data[S.bot].hands[S.cur[0]];
@@ -712,8 +847,9 @@ function onKey(e) {
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (S.ans) {
-    if (k === 'enter' || k === ' ' || k === 'n') { e.preventDefault(); next(); }
+  const go = k === 'enter' || k === ' ' || k === 'n';
+  if (S.ans || (S.hand && S.hand.done)) {
+    if (go) { e.preventDefault(); if (S.ans && S.hand) advance(); else next(); }
     return;
   }
   if (!S.cur) return;
@@ -735,8 +871,12 @@ async function init() {
   document.addEventListener('submit', (e) => { if (e.target.id === 'custom') customSubmit(e); });
   $('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
   $('bot').addEventListener('change', (e) => { S.bot = e.target.value; save('bot', S.bot); S.mode = 'random'; loadBot().catch(fail); });
-  $('street').addEventListener('change', (e) => { S.street = e.target.value; save('street', S.street); buildPool(); next(); });
+  $('street').addEventListener('change', (e) => {
+    if (S.format === 'hand') { S.handStreet = e.target.value; save('handStreet', S.handStreet); } else { S.street = e.target.value; save('street', S.street); }
+    buildPool(); next();
+  });
   $('mode').addEventListener('change', (e) => { S.mode = e.target.value; buildPool(); next(); });
+  $('format').addEventListener('change', (e) => { S.format = e.target.value; save('format', S.format); buildPool(); next(); });
   document.addEventListener('click', (e) => {
     if (e.target.id !== 'reset') { if (S.resetArmed) { S.resetArmed = false; renderStats(); } return; }
     if (!S.resetArmed) { S.resetArmed = true; renderStats(); return; }

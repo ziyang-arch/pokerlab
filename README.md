@@ -11,7 +11,8 @@ public, both with every player's hole cards:
 
 This repo replays every hand, checks the replay against the recorded results, and measures exactly how
 each bot played differently from the pros at its table. It then turns that into a quiz: you sit in the
-bot's seat, choose, then see what it did. The quiz runs in the terminal and as a web page
+bot's seat, choose, then see what it did, either one spot at a time or a whole hand from the first
+decision to the showdown. The quiz runs in the terminal and as a web page
 (`index.html`, Chinese and English): **practise online at <https://ziyang-arch.github.io/poker/>**,
 on a computer or a phone. The online version has the Pluribus spots; DeepStack's hands have no stated
 licence, so its spots are built locally with `python3 scripts/build_web.py --deepstack`.
@@ -23,7 +24,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 
 | If you want to… | Read / run |
 |---|---|
-| Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`), or `python3 scripts/quiz.py` |
+| Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`): whole hands or single spots; or `python3 scripts/quiz.py` |
 | See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |

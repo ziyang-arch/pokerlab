@@ -212,3 +212,18 @@ table.gto-table tr.me td { background: var(--hero-bg); }
 table.gto-table td.mark { color: var(--accent); font-weight: 600; }
 .fbar { display: inline-block; width: 60px; height: 8px; margin-right: 6px; border-radius: 4px; background: var(--empty); overflow: hidden; vertical-align: 0; }
 .fbar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* ---------- whole-hand play ---------- */
+.step { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
+.street li { flex-wrap: wrap; align-items: center; }
+.badge { margin-left: auto; font-size: 12px; padding: 0 8px; border-radius: 6px; line-height: 1.7; }
+.badge.ok, td.v.ok { color: var(--ok); }
+.badge.mix, td.v.mix { color: var(--accent); }
+.badge.bad, td.v.bad { color: var(--bad); }
+.badge.ok { background: var(--ok-bg); }
+.badge.mix { background: var(--surface); border: 1px solid var(--accent); }
+.badge.bad { background: var(--bad-bg); }
+table.sum { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 14px; }
+table.sum th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 6px; }
+table.sum td { padding: 4px 6px; border-top: 1px solid var(--line); }
+table.sum td.v { font-weight: 700; text-align: center; width: 2em; }
