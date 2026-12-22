@@ -13,3 +13,6 @@ __pycache__/
 # DeepStack's hands have no stated licence: keep the web export local (scripts/build_web.py --deepstack)
 web/data/deepstack.json
 .obsidian/
+
+# your own mistakes file, if you sync or export it into the repo folder
+pokerlab-mistakes*.json

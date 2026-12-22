@@ -15,7 +15,9 @@ bot's seat, choose, then see what it did, either one spot at a time or a whole h
 decision to the showdown. The quiz runs in the terminal and as a web page
 (`index.html`, Chinese and English): **practise online at <https://ziyang-arch.github.io/pokerlab/>**,
 on a computer or a phone. The online version has the Pluribus spots; DeepStack's hands have no stated
-licence, so its spots are built locally with `python3 scripts/build_web.py --deepstack`.
+licence, so its spots are built locally with `python3 scripts/build_web.py --deepstack`. Your score and
+mistakes stay in the browser; the page can export and import the mistakes, and in Chrome or Edge on a
+computer it can keep them in sync with a local file (for example in iCloud Drive).
 Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.md](docs/ai-hand-datasets.md)).
 
 ![Where Pluribus and the pros differ](analysis/pluribus/key_stats.png)

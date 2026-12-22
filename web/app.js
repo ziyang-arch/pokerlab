@@ -89,6 +89,18 @@ const T = {
     skipped: '跳过',
     autoFoldNote: '{bot} 最后的弃牌是自动的：它拿这手牌在那个位置总是弃牌，所以没有出题。',
     emptyHands: '这个筛选条件下没有可练的手牌。',
+    syncHead: '错题本备份与同步',
+    syncIntro: '错题本（现在 {n} 道）存在这个浏览器里。导出成文件可以备份，或者拿到另一台设备上导入；导入是合并，不会覆盖已有的错题。',
+    exportBtn: '导出错题本', importBtn: '导入错题本',
+    exported: '已导出 {n} 道错题。', imported: '已从 {name} 合并：{d}，现在共 {n} 道。', importFailed: '导入失败：{err}',
+    notOurFile: '这不是 PokerLab 的错题本文件',
+    syncBtn: '同步到本地文件…',
+    syncHow: '选一个文件（可以新建，也可以选之前导出的），之后错题本每次变化都会自动写进去，打开网页时也会从文件读回来合并。放在 iCloud 云盘里，几台 Mac 就能共用。',
+    syncOn: '✓ 已同步到 {name}（{time}）',
+    syncNowBtn: '立即同步', syncOffBtn: '断开文件', syncAgainBtn: '重新连接 {name}',
+    syncAsk: '浏览器需要你点一下，才允许网页再次读写这个文件。',
+    syncError: '同步出错：{err}',
+    syncUnsupported: '自动同步本地文件需要电脑上的 Chrome 或 Edge。在这个浏览器里可以用导出和导入。',
     emptyGto: '还没有算好 GTO 解的题。在电脑上运行 python3 scripts/gto_batch.py，再运行 python3 scripts/build_web.py。',
     diffGtoOk: '≈ 和 {bot} 不同，但 GTO 认可你的选择',
     gtoHead: 'GTO 解：你的手牌 {cards}',
@@ -169,6 +181,18 @@ const T = {
     skipped: 'skipped',
     autoFoldNote: "{bot}'s last fold was automatic: it always folds that hand in that spot, so it wasn't asked.",
     emptyHands: 'No hands match this filter.',
+    syncHead: 'Back up and sync your mistakes',
+    syncIntro: 'Your mistakes ({n} now) are stored in this browser. Export them to a file as a backup or to import on another device; importing merges and never overwrites what is here.',
+    exportBtn: 'Export mistakes', importBtn: 'Import mistakes',
+    exported: 'Exported {n} mistakes.', imported: 'Merged from {name}: {d}, {n} in total now.', importFailed: 'Import failed: {err}',
+    notOurFile: 'not a PokerLab mistakes file',
+    syncBtn: 'Sync with a local file…',
+    syncHow: 'Pick a file (a new one, or one you exported). Every change to your mistakes is written to it, and the page reads it back and merges when it opens. Keep it in iCloud Drive to share it between Macs.',
+    syncOn: '✓ Synced with {name} ({time})',
+    syncNowBtn: 'Sync now', syncOffBtn: 'Disconnect file', syncAgainBtn: 'Reconnect {name}',
+    syncAsk: 'The browser needs a click before the page may read and write this file again.',
+    syncError: 'Sync failed: {err}',
+    syncUnsupported: 'Syncing with a local file needs Chrome or Edge on a computer. In this browser, use export and import.',
     emptyGto: 'No spots have a GTO answer yet. On your computer, run python3 scripts/gto_batch.py, then python3 scripts/build_web.py.',
     diffGtoOk: '≈ Different from {bot}, but GTO approves your choice',
     gtoHead: 'GTO answer for your hand {cards}',
@@ -211,6 +235,7 @@ const S = {
   cur: null, // [hand index, quiz index]
   ans: null,
   hand: null, // whole-hand play: { results: {quiz index: {kind, to, v}}, done }
+  syncMsg: '',
   session: { n: 0, m: 0 },
   err: '',
   flash: '',
@@ -226,15 +251,173 @@ function bumpStats(street, same) {
   row[0] += 1; row[1] += same ? 1 : 0;
   save('stats', all);
 }
-function mistakes() { return load('mistakes', {}); }
+/* Mistakes are kept as a log {bot: {key: [time, on]}}: the last change to a key wins. Merging two
+   copies (an imported file, the synced local file, another device) then carries removals too, so
+   a mistake you cleared does not come back from an older copy. */
+function mistakeLog() {
+  let log = load('mistakeLog', null);
+  if (!log) { // first run with the log: take over the old plain list
+    log = {};
+    for (const [bot, keys] of Object.entries(load('mistakes', {}))) {
+      log[bot] = Object.fromEntries(keys.map((k) => [k, [1, 1]]));
+    }
+    save('mistakeLog', log);
+  }
+  return log;
+}
+function mistakes() {
+  const out = {};
+  for (const [bot, m] of Object.entries(mistakeLog())) out[bot] = Object.keys(m).filter((k) => m[k][1]);
+  return out;
+}
 function mistakeKey(h, q) { return `${h.id}|${q[0]}`; }
 function hasMistake(key) { return (mistakes()[S.bot] || []).includes(key); }
 function setMistake(key, on) {
-  const all = mistakes();
-  const list = new Set(all[S.bot] || []);
-  if (on) list.add(key); else list.delete(key);
-  all[S.bot] = [...list];
-  save('mistakes', all);
+  const log = mistakeLog();
+  (log[S.bot] || (log[S.bot] = {}))[key] = [Date.now(), on ? 1 : 0];
+  save('mistakeLog', log);
+  save('mistakes', mistakes()); // the plain list too, for anything that still reads it
+  syncSoon();
+}
+// Merge another log into the stored one; returns how many keys changed state.
+function mergeMistakes(other) {
+  const log = mistakeLog();
+  let changed = 0;
+  for (const [bot, m] of Object.entries(other || {})) {
+    const mine = log[bot] || (log[bot] = {});
+    for (const [key, rec] of Object.entries(m || {})) {
+      if (!Array.isArray(rec) || rec.length < 2) continue;
+      const cur = mine[key];
+      if (!cur || rec[0] > cur[0]) {
+        if (!cur ? rec[1] : cur[1] !== rec[1]) changed += 1;
+        mine[key] = [Number(rec[0]), rec[1] ? 1 : 0];
+      }
+    }
+  }
+  save('mistakeLog', log);
+  save('mistakes', mistakes());
+  return changed;
+}
+const countMistakes = () => Object.values(mistakes()).reduce((n, keys) => n + keys.length, 0);
+
+/* ---------- export / import, and syncing with a local file ---------- */
+function mistakesFile() {
+  return { app: 'pokerlab', kind: 'mistakes', version: 1, updated: new Date().toISOString(),
+    mistakes: mistakes(), log: mistakeLog() };
+}
+function parseMistakesFile(text) {
+  const d = JSON.parse(text);
+  if (!d || d.app !== 'pokerlab') throw new Error(t('notOurFile'));
+  if (d.log) return d.log;
+  // a file with only the plain list
+  return Object.fromEntries(Object.entries(d.mistakes || {})
+    .map(([bot, keys]) => [bot, Object.fromEntries(keys.map((k) => [k, [1, 1]]))]));
+}
+function exportMistakes() {
+  const blob = new Blob([JSON.stringify(mistakesFile(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  a.download = `pokerlab-mistakes-${day}.json`; // local date
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  S.syncMsg = t('exported', { n: countMistakes() });
+  renderSync();
+}
+async function importMistakes(file) {
+  try {
+    const before = countMistakes();
+    mergeMistakes(parseMistakesFile(await file.text()));
+    const after = countMistakes();
+    S.syncMsg = t('imported', { name: file.name, d: `${after - before >= 0 ? '+' : ''}${after - before}`, n: after });
+    syncSoon();
+    buildPool();
+  } catch (err) {
+    S.syncMsg = t('importFailed', { err: err.message });
+  }
+  render();
+}
+
+/* File sync uses the File System Access API (Chrome and Edge on a computer): you pick a file once,
+   its handle is kept in IndexedDB, every change is written to it, and the page reads it back (and
+   merges) when it opens or regains focus. Put the file in iCloud Drive or Dropbox to share it
+   between computers. Other browsers use export / import. */
+const SYNC = { supported: typeof window.showSaveFilePicker === 'function', handle: null, state: 'off', last: null, err: '', timer: null };
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('pokerlab', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('kv', mode);
+      const req = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+async function writeSyncFile() {
+  const w = await SYNC.handle.createWritable();
+  await w.write(JSON.stringify(mistakesFile(), null, 1));
+  await w.close();
+  SYNC.last = new Date();
+}
+// Read the file, merge it in, write the merged result back.
+async function syncNow() {
+  try {
+    const text = await (await SYNC.handle.getFile()).text();
+    const changed = text.trim() ? mergeMistakes(parseMistakesFile(text)) : 0;
+    await writeSyncFile();
+    SYNC.state = 'on';
+    SYNC.err = '';
+    if (changed) { buildPool(); render(); return; }
+  } catch (err) {
+    SYNC.state = 'error';
+    SYNC.err = err.message;
+  }
+  renderSync();
+}
+function syncSoon() {
+  if (SYNC.state !== 'on') return;
+  clearTimeout(SYNC.timer);
+  SYNC.timer = setTimeout(() => {
+    writeSyncFile().then(renderSync, (err) => { SYNC.state = 'error'; SYNC.err = err.message; renderSync(); });
+  }, 400);
+}
+async function syncConnect() {
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'pokerlab-mistakes.json',
+      types: [{ description: 'PokerLab', accept: { 'application/json': ['.json'] } }],
+    });
+    SYNC.handle = handle;
+    await idb('readwrite', (s) => s.put(handle, 'syncHandle'));
+    await syncNow();
+  } catch (err) {
+    if (err.name !== 'AbortError') { SYNC.state = 'error'; SYNC.err = err.message; renderSync(); }
+  }
+}
+async function syncReconnect() {
+  if (!SYNC.handle) return;
+  if (await SYNC.handle.requestPermission({ mode: 'readwrite' }) === 'granted') await syncNow();
+}
+async function syncDisconnect() {
+  SYNC.handle = null;
+  SYNC.state = 'off';
+  await idb('readwrite', (s) => s.delete('syncHandle')).catch(() => {});
+  renderSync();
+}
+async function syncInit() {
+  if (!SYNC.supported) return;
+  try {
+    SYNC.handle = await idb('readonly', (s) => s.get('syncHandle'));
+    if (!SYNC.handle) return;
+    if (await SYNC.handle.queryPermission({ mode: 'readwrite' }) === 'granted') await syncNow();
+    else { SYNC.state = 'ask'; renderSync(); } // the browser wants a click before it allows access again
+  } catch { /* no IndexedDB (private mode): file sync stays off */ }
 }
 
 /* ---------- helpers ---------- */
@@ -729,6 +912,33 @@ function renderStats() {
     + `<p><button class="ghost" id="reset" type="button">${t(S.resetArmed ? 'resetConfirm' : 'reset')}</button></p>`;
 }
 
+function renderSync() {
+  const el = $('sync');
+  if (!el) return;
+  const n = countMistakes();
+  let html = `<h2>${t('syncHead')}</h2><p class="note">${t('syncIntro', { n })}</p>`
+    + `<div class="actions"><button class="btn" type="button" data-act="export-mistakes">${t('exportBtn')}</button>`
+    + `<button class="btn" type="button" data-act="import-mistakes">${t('importBtn')}</button>`
+    + '<input type="file" id="import-file" accept=".json,application/json" hidden></div>';
+  if (!SYNC.supported) html += `<p class="note">${t('syncUnsupported')}</p>`;
+  else if (SYNC.state === 'on') {
+    const time = SYNC.last ? SYNC.last.toLocaleTimeString(lang === 'zh' ? 'zh-CN' : 'en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    html += `<p class="sync-on">${t('syncOn', { name: esc(SYNC.handle.name), time })}</p>`
+      + `<div class="actions"><button class="btn ghost" type="button" data-act="sync-now">${t('syncNowBtn')}</button>`
+      + `<button class="btn ghost" type="button" data-act="sync-disconnect">${t('syncOffBtn')}</button></div>`;
+  } else if (SYNC.state === 'ask' || SYNC.state === 'error') {
+    if (SYNC.state === 'error') html += `<p class="err">${t('syncError', { err: esc(SYNC.err) })}</p>`;
+    html += `<div class="actions"><button class="btn primary" type="button" data-act="sync-reconnect">${t('syncAgainBtn', { name: esc(SYNC.handle ? SYNC.handle.name : '') })}</button>`
+      + `<button class="btn ghost" type="button" data-act="sync-disconnect">${t('syncOffBtn')}</button></div>`;
+    if (SYNC.state === 'ask') html += `<p class="note">${t('syncAsk')}</p>`;
+  } else {
+    html += `<div class="actions"><button class="btn" type="button" data-act="sync-connect">${t('syncBtn')}</button></div>`
+      + `<p class="note">${t('syncHow')}</p>`;
+  }
+  if (S.syncMsg) html += `<p class="flash">${esc(S.syncMsg)}</p>`;
+  el.innerHTML = html;
+}
+
 function repoBase() {
   // On GitHub Pages (user.github.io/repo/), link to the rendered Markdown on github.com.
   const host = location.hostname;
@@ -779,6 +989,7 @@ function render() {
   const d = S.data[S.bot];
   if (!d) return;
   renderStats();
+  renderSync();
   if (!S.cur) {
     const empty = { mistakes: 'emptyMistakes', gto: 'emptyGto' }[S.mode] || (S.format === 'hand' ? 'emptyHands' : 'emptyPool');
     $('hand').innerHTML = `<p class="empty-state">${t(empty)}</p>`;
@@ -839,8 +1050,17 @@ function onClick(e) {
     render();
     return;
   }
+  const tools = {
+    'export-mistakes': exportMistakes,
+    'import-mistakes': () => $('import-file').click(),
+    'sync-connect': syncConnect,
+    'sync-reconnect': syncReconnect,
+    'sync-now': syncNow,
+    'sync-disconnect': syncDisconnect,
+  };
+  if (tools[act]) { tools[act](); return; }
   if (act === 'bet' || act === 'raise') { answer(act, parseFloat(el.dataset.to)); return; }
-  answer(act);
+  if (GROUP[act]) answer(act);
 }
 
 function onKey(e) {
@@ -869,6 +1089,12 @@ async function init() {
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
   document.addEventListener('submit', (e) => { if (e.target.id === 'custom') customSubmit(e); });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'import-file' && e.target.files[0]) importMistakes(e.target.files[0]);
+  });
+  // Coming back to the tab: pick up changes another tab or computer wrote to the synced file.
+  window.addEventListener('focus', () => { if (SYNC.state === 'on') syncNow(); });
+  syncInit();
   $('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
   $('bot').addEventListener('change', (e) => { S.bot = e.target.value; save('bot', S.bot); S.mode = 'random'; loadBot().catch(fail); });
   $('street').addEventListener('change', (e) => {
