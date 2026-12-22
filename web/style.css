@@ -1,44 +1,49 @@
+/* Colours follow the "Terracotta & Clay" palette of ziyang-arch.github.io (assets/css/extended/custom.css),
+   with a card surface on a clay page and warm versions of the usual action colours. */
 :root {
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --ink: #1c2026;
-  --muted: #5d6673;
-  --line: #e1e4e9;
-  --accent: #1f6fd1;
-  --hero-bg: #eef4fd;
-  --ok: #1d7a44;
-  --ok-bg: #e7f5ec;
-  --bad: #b3261e;
-  --bad-bg: #fbeceb;
-  /* action colours, the usual solver convention */
-  --raise: #e06c5f;
-  --call: #5fb67a;
-  --fold: #cfd8e3;
-  --cell-ink: #14171c;
-  --empty: #f0f2f5;
-  --spade: #1c2026;
-  --heart: #d0312d;
-  --diamond: #1f6fd1;
-  --club: #1e8e4a;
+  --bg: #f3eee8;
+  --surface: #fcfaf8;
+  --ink: #352f2a;
+  --muted: #7a7067;
+  --line: #dfd8d1;
+  --accent: #a6634b;
+  --hero-bg: #f6ebe4;
+  --ok: #4d7a35;
+  --ok-bg: #edf2e3;
+  --bad: #b0382b;
+  --bad-bg: #f9e7e2;
+  /* action colours (raise / call / fold); they also differ in lightness, for colour-blind readers */
+  --raise: #c4644a;
+  --call: #a3c48f;
+  --fold: #e2d8cc;
+  --cell-ink: #1f1813;
+  --empty: #efe9e4;
+  --spade: #2a2420;
+  --heart: #c0392b;
+  --diamond: #3d6a9e;
+  --club: #3f7d4a;
+  --card-back: repeating-linear-gradient(45deg, #c9a48f 0 3px, #d9bcaa 3px 6px);
+  --card-back-line: #b48b74;
   --radius: 10px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14171c;
-    --surface: #1d2128;
-    --ink: #e8eaee;
-    --muted: #9aa3af;
-    --line: #2f343d;
-    --accent: #6ea8f5;
-    --hero-bg: #1f2a3a;
-    --ok: #6fd39a;
-    --ok-bg: #18301f;
-    --bad: #f28b82;
-    --bad-bg: #3a1d1b;
-    --fold: #8796a8;
-    --empty: #262b33;
+    --bg: #1f1813;
+    --surface: #271e18;
+    --ink: #f3e9dc;
+    --muted: #c7b8a4;
+    --line: #3a2b21;
+    --accent: #c29b5a;
+    --hero-bg: #33271c;
+    --ok: #a5c98a;
+    --ok-bg: #26301c;
+    --bad: #e8907f;
+    --bad-bg: #3a201a;
+    --empty: #2e241d;
+    --card-back: repeating-linear-gradient(45deg, #8a6450 0 3px, #9c7560 3px 6px);
+    --card-back-line: #6e4f3f;
   }
-  .btn.primary { color: #0d1b2e; }
+  .btn.primary { color: #1f1813; }
 }
 
 * { box-sizing: border-box; }
@@ -114,12 +119,12 @@ select {
 .cards { display: inline-flex; gap: 3px; }
 .c {
   display: inline-flex; align-items: baseline; justify-content: center; min-width: 1.75em; padding: 0 3px;
-  border: 1px solid #c9ced6; border-radius: 4px; background: #fff; font-weight: 700; line-height: 1.45;
+  border: 1px solid #d6cdc3; border-radius: 4px; background: #fffdfb; font-weight: 700; line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
 .c.s { color: var(--spade); } .c.h { color: var(--heart); } .c.d { color: var(--diamond); } .c.c_ { color: var(--club); }
-@media (prefers-color-scheme: dark) { .c.s { color: #1c2026; } }
-.c.back { background: repeating-linear-gradient(45deg, #9fb3cc 0 3px, #b7c7da 3px 6px); color: transparent; border-color: #8aa0bb; }
+@media (prefers-color-scheme: dark) { .c.s { color: #2a2420; } }
+.c.back { background: var(--card-back); color: transparent; border-color: var(--card-back-line); }
 .board .c { font-size: 16px; }
 
 /* decision panel */
@@ -177,7 +182,7 @@ select {
   font-weight: 600; color: var(--cell-ink); background: var(--empty); overflow: hidden; position: relative;
 }
 .cell.empty { color: var(--muted); font-weight: 400; }
-.cell.me { outline: 3px solid var(--ink); outline-offset: -2px; z-index: 1; }
+.cell.me { outline: 3px solid var(--cell-ink); outline-offset: -2px; z-index: 1; }
 
 .followup { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .flash { font-size: 13px; color: var(--muted); }

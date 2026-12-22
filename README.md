@@ -13,7 +13,7 @@ This repo replays every hand, checks the replay against the recorded results, an
 each bot played differently from the pros at its table. It then turns that into a quiz: you sit in the
 bot's seat, choose, then see what it did, either one spot at a time or a whole hand from the first
 decision to the showdown. The quiz runs in the terminal and as a web page
-(`index.html`, Chinese and English): **practise online at <https://ziyang-arch.github.io/poker/>**,
+(`index.html`, Chinese and English): **practise online at <https://ziyang-arch.github.io/pokerlab/>**,
 on a computer or a phone. The online version has the Pluribus spots; DeepStack's hands have no stated
 licence, so its spots are built locally with `python3 scripts/build_web.py --deepstack`.
 Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.md](docs/ai-hand-datasets.md)).
