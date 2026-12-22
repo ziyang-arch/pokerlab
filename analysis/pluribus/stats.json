@@ -1,0 +1,9320 @@
+{
+ "source": "Brown & Sandholm (2019) Pluribus hands via uoftcprg/phh-dataset",
+ "hands": 10000,
+ "pluribus": {
+  "spots": {
+   "BB vs limp(s)": {
+    "check": 58,
+    "raise": 43
+   },
+   "PFR": {
+    "no": 8069,
+    "yes": 1766
+   },
+   "RFI BTN": {
+    "raise": 317,
+    "fold": 430
+   },
+   "RFI CO": {
+    "fold": 745,
+    "raise": 329
+   },
+   "RFI HJ": {
+    "fold": 1011,
+    "raise": 320
+   },
+   "RFI SB": {
+    "call": 122,
+    "fold": 161,
+    "raise": 137
+   },
+   "RFI UTG": {
+    "fold": 1356,
+    "raise": 305,
+    "call": 2
+   },
+   "VPIP": {
+    "no": 7194,
+    "yes": 2641
+   },
+   "W$SD": {
+    "yes": 281,
+    "no": 295
+   },
+   "WTSD": {
+    "no": 1304,
+    "yes": 576
+   },
+   "check-raise flop": {
+    "fold": 190,
+    "call": 161,
+    "raise": 36
+   },
+   "check-raise river": {
+    "call": 43,
+    "fold": 65,
+    "raise": 17
+   },
+   "check-raise turn": {
+    "call": 86,
+    "fold": 99,
+    "raise": 11
+   },
+   "donk flop": {
+    "check": 599,
+    "bet": 13
+   },
+   "donk river": {
+    "check": 86,
+    "bet": 2
+   },
+   "donk turn": {
+    "check": 144,
+    "bet": 18
+   },
+   "flop c-bet": {
+    "bet": 448,
+    "check": 387
+   },
+   "flop c-bet IP HU": {
+    "bet": 320,
+    "check": 221
+   },
+   "flop c-bet IP MW": {
+    "check": 19,
+    "bet": 11
+   },
+   "flop c-bet OOP HU": {
+    "check": 100,
+    "bet": 105
+   },
+   "flop c-bet OOP MW": {
+    "bet": 12,
+    "check": 47
+   },
+   "postflop AFq": {
+    "agg": 1318,
+    "check": 2356,
+    "pass": 1196
+   },
+   "saw flop": {
+    "no": 8120,
+    "yes": 1880
+   },
+   "stab IP flop": {
+    "bet": 398,
+    "check": 366
+   },
+   "stab IP river": {
+    "bet": 121,
+    "check": 154
+   },
+   "stab IP turn": {
+    "check": 259,
+    "bet": 195
+   },
+   "turn barrel": {
+    "check": 109,
+    "bet": 87
+   },
+   "vs 3-bet: as opener": {
+    "call": 113,
+    "fold": 151,
+    "raise": 40
+   },
+   "vs 3-bet: cold": {
+    "fold": 405,
+    "raise": 12,
+    "call": 1
+   },
+   "vs 4-bet": {
+    "fold": 46,
+    "call": 23,
+    "raise": 3
+   },
+   "vs bet <=pot flop": {
+    "fold": 236,
+    "call": 231,
+    "raise": 53
+   },
+   "vs bet <=pot river": {
+    "fold": 112,
+    "call": 91,
+    "raise": 33
+   },
+   "vs bet <=pot turn": {
+    "call": 161,
+    "fold": 158,
+    "raise": 20
+   },
+   "vs bet flop": {
+    "fold": 240,
+    "call": 234,
+    "raise": 54
+   },
+   "vs bet river": {
+    "fold": 143,
+    "call": 105,
+    "raise": 36
+   },
+   "vs bet turn": {
+    "call": 178,
+    "fold": 184,
+    "raise": 21
+   },
+   "vs flop c-bet": {
+    "fold": 185,
+    "call": 183,
+    "raise": 43
+   },
+   "vs limp(s)": {
+    "fold": 11,
+    "raise": 4,
+    "call": 2
+   },
+   "vs open + caller(s)": {
+    "fold": 248,
+    "call": 78,
+    "raise": 19
+   },
+   "vs open: BB": {
+    "call": 415,
+    "fold": 461,
+    "raise": 86
+   },
+   "vs open: IP cold": {
+    "fold": 1506,
+    "call": 133,
+    "raise": 111
+   },
+   "vs open: SB": {
+    "fold": 795,
+    "call": 127,
+    "raise": 78
+   },
+   "vs open: all": {
+    "fold": 2762,
+    "call": 675,
+    "raise": 275
+   },
+   "vs overbet flop": {
+    "fold": 4,
+    "call": 3,
+    "raise": 1
+   },
+   "vs overbet river": {
+    "fold": 31,
+    "raise": 3,
+    "call": 14
+   },
+   "vs overbet turn": {
+    "call": 17,
+    "fold": 26,
+    "raise": 1
+   },
+   "vs raise flop": {
+    "fold": 28,
+    "call": 31,
+    "raise": 4
+   },
+   "vs raise river": {
+    "fold": 21,
+    "raise": 3,
+    "call": 10
+   },
+   "vs raise turn": {
+    "fold": 15,
+    "raise": 3,
+    "call": 7
+   }
+  },
+  "grids": {
+   "RFI BTN": {
+    "22": {
+     "raise": 3
+    },
+    "32o": {
+     "fold": 5
+    },
+    "32s": {
+     "fold": 1
+    },
+    "33": {
+     "raise": 8
+    },
+    "42o": {
+     "fold": 4
+    },
+    "42s": {
+     "fold": 2
+    },
+    "43o": {
+     "fold": 4
+    },
+    "43s": {
+     "fold": 5
+    },
+    "44": {
+     "raise": 5
+    },
+    "52o": {
+     "fold": 2
+    },
+    "52s": {
+     "fold": 3
+    },
+    "53o": {
+     "fold": 2
+    },
+    "53s": {
+     "fold": 3
+    },
+    "54o": {
+     "fold": 4
+    },
+    "54s": {
+     "raise": 4
+    },
+    "55": {
+     "raise": 3
+    },
+    "62o": {
+     "fold": 5
+    },
+    "62s": {
+     "fold": 2
+    },
+    "63o": {
+     "fold": 9
+    },
+    "63s": {
+     "fold": 4
+    },
+    "64o": {
+     "fold": 6
+    },
+    "64s": {
+     "raise": 1
+    },
+    "65o": {
+     "fold": 6
+    },
+    "65s": {
+     "raise": 2
+    },
+    "66": {
+     "raise": 8
+    },
+    "72o": {
+     "fold": 6
+    },
+    "72s": {
+     "fold": 6
+    },
+    "73o": {
+     "fold": 6
+    },
+    "73s": {
+     "fold": 3
+    },
+    "74o": {
+     "fold": 3
+    },
+    "74s": {
+     "fold": 1
+    },
+    "75o": {
+     "fold": 7
+    },
+    "75s": {
+     "raise": 3
+    },
+    "76o": {
+     "fold": 7
+    },
+    "76s": {
+     "raise": 3
+    },
+    "77": {
+     "raise": 4
+    },
+    "82o": {
+     "fold": 12
+    },
+    "82s": {
+     "fold": 2
+    },
+    "83o": {
+     "fold": 5
+    },
+    "83s": {
+     "fold": 8
+    },
+    "84o": {
+     "fold": 10
+    },
+    "84s": {
+     "fold": 3
+    },
+    "85o": {
+     "fold": 9
+    },
+    "85s": {
+     "raise": 3
+    },
+    "86o": {
+     "fold": 10
+    },
+    "86s": {
+     "raise": 3
+    },
+    "87o": {
+     "fold": 5
+    },
+    "87s": {
+     "raise": 1
+    },
+    "88": {
+     "raise": 4
+    },
+    "92o": {
+     "fold": 6
+    },
+    "92s": {
+     "fold": 2
+    },
+    "93o": {
+     "fold": 10
+    },
+    "93s": {
+     "fold": 1
+    },
+    "94o": {
+     "fold": 7
+    },
+    "94s": {
+     "fold": 2
+    },
+    "95o": {
+     "fold": 6
+    },
+    "95s": {
+     "fold": 4
+    },
+    "96o": {
+     "fold": 4
+    },
+    "96s": {
+     "raise": 1
+    },
+    "97o": {
+     "fold": 12
+    },
+    "97s": {
+     "raise": 3
+    },
+    "98o": {
+     "raise": 5,
+     "fold": 1
+    },
+    "98s": {
+     "raise": 1
+    },
+    "99": {
+     "raise": 2
+    },
+    "A2o": {
+     "fold": 8
+    },
+    "A2s": {
+     "raise": 2
+    },
+    "A3o": {
+     "raise": 7,
+     "fold": 1
+    },
+    "A3s": {
+     "raise": 2
+    },
+    "A4o": {
+     "raise": 6
+    },
+    "A4s": {
+     "raise": 3
+    },
+    "A5o": {
+     "raise": 4
+    },
+    "A5s": {
+     "raise": 3
+    },
+    "A6o": {
+     "raise": 7
+    },
+    "A6s": {
+     "raise": 1
+    },
+    "A7o": {
+     "raise": 8
+    },
+    "A7s": {
+     "raise": 2
+    },
+    "A8o": {
+     "raise": 7
+    },
+    "A8s": {
+     "raise": 1
+    },
+    "A9o": {
+     "raise": 4
+    },
+    "A9s": {
+     "raise": 2
+    },
+    "AA": {
+     "raise": 4
+    },
+    "AJo": {
+     "raise": 6
+    },
+    "AJs": {
+     "raise": 1
+    },
+    "AKo": {
+     "raise": 8
+    },
+    "AKs": {
+     "raise": 2
+    },
+    "AQo": {
+     "raise": 4
+    },
+    "AQs": {
+     "raise": 4
+    },
+    "ATo": {
+     "raise": 6
+    },
+    "ATs": {
+     "raise": 1
+    },
+    "J2o": {
+     "fold": 8
+    },
+    "J2s": {
+     "fold": 3
+    },
+    "J3o": {
+     "fold": 2
+    },
+    "J3s": {
+     "fold": 2
+    },
+    "J4o": {
+     "fold": 7
+    },
+    "J4s": {
+     "raise": 1
+    },
+    "J5o": {
+     "fold": 5
+    },
+    "J5s": {
+     "raise": 6
+    },
+    "J6o": {
+     "fold": 12
+    },
+    "J6s": {
+     "raise": 1
+    },
+    "J7o": {
+     "fold": 3
+    },
+    "J7s": {
+     "raise": 2
+    },
+    "J8o": {
+     "fold": 5
+    },
+    "J8s": {
+     "raise": 1
+    },
+    "J9o": {
+     "raise": 1
+    },
+    "J9s": {
+     "raise": 3
+    },
+    "JJ": {
+     "raise": 2
+    },
+    "JTo": {
+     "raise": 10
+    },
+    "JTs": {
+     "raise": 2
+    },
+    "K2o": {
+     "fold": 8
+    },
+    "K2s": {
+     "raise": 2
+    },
+    "K3o": {
+     "fold": 12
+    },
+    "K3s": {
+     "raise": 2
+    },
+    "K4o": {
+     "fold": 7
+    },
+    "K4s": {
+     "raise": 3
+    },
+    "K5o": {
+     "fold": 11
+    },
+    "K5s": {
+     "raise": 1
+    },
+    "K6o": {
+     "fold": 6
+    },
+    "K6s": {
+     "raise": 1
+    },
+    "K7o": {
+     "fold": 5
+    },
+    "K7s": {
+     "raise": 5
+    },
+    "K8o": {
+     "raise": 5
+    },
+    "K8s": {
+     "raise": 2
+    },
+    "K9o": {
+     "raise": 9
+    },
+    "K9s": {
+     "raise": 2
+    },
+    "KJo": {
+     "raise": 7
+    },
+    "KJs": {
+     "raise": 2
+    },
+    "KK": {
+     "raise": 2
+    },
+    "KQo": {
+     "raise": 6
+    },
+    "KTo": {
+     "raise": 10
+    },
+    "KTs": {
+     "raise": 1
+    },
+    "Q2o": {
+     "fold": 5
+    },
+    "Q2s": {
+     "raise": 1
+    },
+    "Q3o": {
+     "fold": 7
+    },
+    "Q3s": {
+     "raise": 1
+    },
+    "Q4o": {
+     "fold": 7
+    },
+    "Q4s": {
+     "raise": 2
+    },
+    "Q5o": {
+     "fold": 6
+    },
+    "Q6o": {
+     "fold": 6
+    },
+    "Q6s": {
+     "raise": 5
+    },
+    "Q7o": {
+     "fold": 8
+    },
+    "Q7s": {
+     "raise": 2
+    },
+    "Q8o": {
+     "fold": 12
+    },
+    "Q8s": {
+     "raise": 2
+    },
+    "Q9o": {
+     "raise": 4
+    },
+    "QJo": {
+     "raise": 5
+    },
+    "QJs": {
+     "raise": 2
+    },
+    "QQ": {
+     "raise": 3
+    },
+    "QTo": {
+     "raise": 6
+    },
+    "QTs": {
+     "raise": 3
+    },
+    "T2o": {
+     "fold": 4
+    },
+    "T2s": {
+     "fold": 2
+    },
+    "T3o": {
+     "fold": 14
+    },
+    "T3s": {
+     "fold": 2
+    },
+    "T4o": {
+     "fold": 9
+    },
+    "T4s": {
+     "fold": 2
+    },
+    "T5o": {
+     "fold": 8
+    },
+    "T5s": {
+     "raise": 2
+    },
+    "T6o": {
+     "fold": 4
+    },
+    "T6s": {
+     "raise": 6
+    },
+    "T7o": {
+     "fold": 4
+    },
+    "T8o": {
+     "raise": 9
+    },
+    "T8s": {
+     "raise": 3
+    },
+    "T9o": {
+     "raise": 7
+    },
+    "TT": {
+     "raise": 3
+    }
+   },
+   "RFI CO": {
+    "22": {
+     "raise": 6
+    },
+    "32o": {
+     "fold": 6
+    },
+    "32s": {
+     "fold": 5
+    },
+    "33": {
+     "raise": 7
+    },
+    "42o": {
+     "fold": 9
+    },
+    "42s": {
+     "fold": 3
+    },
+    "43o": {
+     "fold": 9
+    },
+    "43s": {
+     "fold": 5
+    },
+    "44": {
+     "raise": 5
+    },
+    "52o": {
+     "fold": 13
+    },
+    "52s": {
+     "fold": 2
+    },
+    "53o": {
+     "fold": 9
+    },
+    "53s": {
+     "fold": 1
+    },
+    "54o": {
+     "fold": 14
+    },
+    "54s": {
+     "raise": 1
+    },
+    "55": {
+     "raise": 2
+    },
+    "62o": {
+     "fold": 7
+    },
+    "62s": {
+     "fold": 3
+    },
+    "63o": {
+     "fold": 7
+    },
+    "63s": {
+     "fold": 2
+    },
+    "64o": {
+     "fold": 5
+    },
+    "64s": {
+     "fold": 7
+    },
+    "65o": {
+     "fold": 12
+    },
+    "65s": {
+     "raise": 3
+    },
+    "66": {
+     "raise": 2
+    },
+    "72o": {
+     "fold": 10
+    },
+    "72s": {
+     "fold": 6
+    },
+    "73o": {
+     "fold": 6
+    },
+    "73s": {
+     "fold": 5
+    },
+    "74o": {
+     "fold": 9
+    },
+    "74s": {
+     "fold": 4
+    },
+    "75o": {
+     "fold": 6
+    },
+    "75s": {
+     "fold": 3
+    },
+    "76o": {
+     "fold": 10
+    },
+    "76s": {
+     "raise": 3
+    },
+    "77": {
+     "raise": 4
+    },
+    "82o": {
+     "fold": 8
+    },
+    "82s": {
+     "fold": 2
+    },
+    "83o": {
+     "fold": 10
+    },
+    "83s": {
+     "fold": 3
+    },
+    "84o": {
+     "fold": 8
+    },
+    "84s": {
+     "fold": 2
+    },
+    "85o": {
+     "fold": 9
+    },
+    "85s": {
+     "fold": 2
+    },
+    "86o": {
+     "fold": 9
+    },
+    "86s": {
+     "raise": 2
+    },
+    "87o": {
+     "fold": 9
+    },
+    "87s": {
+     "raise": 4
+    },
+    "88": {
+     "raise": 3
+    },
+    "92o": {
+     "fold": 10
+    },
+    "93o": {
+     "fold": 10
+    },
+    "93s": {
+     "fold": 3
+    },
+    "94o": {
+     "fold": 12
+    },
+    "94s": {
+     "fold": 5
+    },
+    "95o": {
+     "fold": 6
+    },
+    "95s": {
+     "fold": 1
+    },
+    "96o": {
+     "fold": 6
+    },
+    "96s": {
+     "fold": 5
+    },
+    "97o": {
+     "fold": 12
+    },
+    "97s": {
+     "raise": 3
+    },
+    "98o": {
+     "fold": 10
+    },
+    "98s": {
+     "raise": 4
+    },
+    "99": {
+     "raise": 4
+    },
+    "A2o": {
+     "fold": 8
+    },
+    "A2s": {
+     "raise": 3
+    },
+    "A3o": {
+     "fold": 10
+    },
+    "A3s": {
+     "raise": 2
+    },
+    "A4o": {
+     "fold": 4
+    },
+    "A4s": {
+     "raise": 5
+    },
+    "A5o": {
+     "fold": 7,
+     "raise": 1
+    },
+    "A5s": {
+     "raise": 3
+    },
+    "A6o": {
+     "fold": 9
+    },
+    "A6s": {
+     "raise": 4
+    },
+    "A7o": {
+     "fold": 7
+    },
+    "A7s": {
+     "raise": 5
+    },
+    "A8o": {
+     "raise": 13
+    },
+    "A8s": {
+     "raise": 2
+    },
+    "A9o": {
+     "raise": 10
+    },
+    "A9s": {
+     "raise": 4
+    },
+    "AA": {
+     "raise": 7
+    },
+    "AJo": {
+     "raise": 5
+    },
+    "AJs": {
+     "raise": 4
+    },
+    "AKo": {
+     "raise": 11
+    },
+    "AKs": {
+     "raise": 6
+    },
+    "AQo": {
+     "raise": 12
+    },
+    "AQs": {
+     "raise": 3
+    },
+    "ATo": {
+     "raise": 12
+    },
+    "ATs": {
+     "raise": 3
+    },
+    "J2o": {
+     "fold": 10
+    },
+    "J2s": {
+     "fold": 3
+    },
+    "J3o": {
+     "fold": 5
+    },
+    "J3s": {
+     "fold": 2
+    },
+    "J4o": {
+     "fold": 17
+    },
+    "J4s": {
+     "fold": 3
+    },
+    "J5o": {
+     "fold": 13
+    },
+    "J5s": {
+     "fold": 4
+    },
+    "J6o": {
+     "fold": 16
+    },
+    "J6s": {
+     "fold": 4
+    },
+    "J7o": {
+     "fold": 11
+    },
+    "J7s": {
+     "raise": 4
+    },
+    "J8o": {
+     "fold": 8
+    },
+    "J8s": {
+     "raise": 6
+    },
+    "J9o": {
+     "fold": 12
+    },
+    "J9s": {
+     "raise": 3
+    },
+    "JJ": {
+     "raise": 4
+    },
+    "JTo": {
+     "raise": 13
+    },
+    "JTs": {
+     "raise": 6
+    },
+    "K2o": {
+     "fold": 9
+    },
+    "K2s": {
+     "fold": 3
+    },
+    "K3o": {
+     "fold": 13
+    },
+    "K3s": {
+     "raise": 2
+    },
+    "K4o": {
+     "fold": 8
+    },
+    "K4s": {
+     "raise": 2
+    },
+    "K5o": {
+     "fold": 9
+    },
+    "K6o": {
+     "fold": 9
+    },
+    "K6s": {
+     "raise": 3
+    },
+    "K7o": {
+     "fold": 10
+    },
+    "K7s": {
+     "raise": 4
+    },
+    "K8o": {
+     "fold": 7
+    },
+    "K8s": {
+     "raise": 1
+    },
+    "K9o": {
+     "fold": 12
+    },
+    "K9s": {
+     "raise": 5
+    },
+    "KJo": {
+     "raise": 6
+    },
+    "KJs": {
+     "raise": 3
+    },
+    "KK": {
+     "raise": 5
+    },
+    "KQo": {
+     "raise": 13
+    },
+    "KQs": {
+     "raise": 2
+    },
+    "KTo": {
+     "raise": 7
+    },
+    "KTs": {
+     "raise": 5
+    },
+    "Q2o": {
+     "fold": 12
+    },
+    "Q2s": {
+     "fold": 3
+    },
+    "Q3o": {
+     "fold": 9
+    },
+    "Q3s": {
+     "fold": 2
+    },
+    "Q4o": {
+     "fold": 11
+    },
+    "Q4s": {
+     "fold": 2
+    },
+    "Q5o": {
+     "fold": 12
+    },
+    "Q5s": {
+     "raise": 2
+    },
+    "Q6o": {
+     "fold": 15
+    },
+    "Q6s": {
+     "raise": 5
+    },
+    "Q7o": {
+     "fold": 9
+    },
+    "Q7s": {
+     "raise": 2
+    },
+    "Q8o": {
+     "fold": 8
+    },
+    "Q8s": {
+     "raise": 3
+    },
+    "Q9o": {
+     "fold": 16
+    },
+    "Q9s": {
+     "raise": 7
+    },
+    "QJo": {
+     "raise": 14
+    },
+    "QJs": {
+     "raise": 2
+    },
+    "QQ": {
+     "raise": 1
+    },
+    "QTo": {
+     "raise": 8
+    },
+    "QTs": {
+     "raise": 12
+    },
+    "T2o": {
+     "fold": 8
+    },
+    "T2s": {
+     "fold": 1
+    },
+    "T3o": {
+     "fold": 9
+    },
+    "T3s": {
+     "fold": 3
+    },
+    "T4o": {
+     "fold": 11
+    },
+    "T4s": {
+     "fold": 3
+    },
+    "T5o": {
+     "fold": 14
+    },
+    "T5s": {
+     "fold": 3
+    },
+    "T6o": {
+     "fold": 8
+    },
+    "T6s": {
+     "fold": 5
+    },
+    "T7o": {
+     "fold": 14
+    },
+    "T7s": {
+     "raise": 4
+    },
+    "T8o": {
+     "fold": 8
+    },
+    "T8s": {
+     "raise": 1
+    },
+    "T9o": {
+     "fold": 6,
+     "raise": 1
+    },
+    "T9s": {
+     "raise": 2
+    },
+    "TT": {
+     "raise": 3
+    }
+   },
+   "RFI HJ": {
+    "22": {
+     "fold": 8
+    },
+    "32o": {
+     "fold": 10
+    },
+    "32s": {
+     "fold": 2
+    },
+    "33": {
+     "raise": 4
+    },
+    "42o": {
+     "fold": 11
+    },
+    "42s": {
+     "fold": 1
+    },
+    "43o": {
+     "fold": 6
+    },
+    "43s": {
+     "fold": 7
+    },
+    "44": {
+     "raise": 9
+    },
+    "52o": {
+     "fold": 12
+    },
+    "52s": {
+     "fold": 3
+    },
+    "53o": {
+     "fold": 15
+    },
+    "53s": {
+     "fold": 7
+    },
+    "54o": {
+     "fold": 9
+    },
+    "54s": {
+     "fold": 2
+    },
+    "55": {
+     "raise": 10
+    },
+    "62o": {
+     "fold": 18
+    },
+    "62s": {
+     "fold": 6
+    },
+    "63o": {
+     "fold": 8
+    },
+    "63s": {
+     "fold": 3
+    },
+    "64o": {
+     "fold": 16
+    },
+    "64s": {
+     "fold": 3
+    },
+    "65o": {
+     "fold": 11
+    },
+    "65s": {
+     "raise": 1,
+     "fold": 3
+    },
+    "66": {
+     "raise": 9
+    },
+    "72o": {
+     "fold": 12
+    },
+    "72s": {
+     "fold": 3
+    },
+    "73o": {
+     "fold": 8
+    },
+    "73s": {
+     "fold": 7
+    },
+    "74o": {
+     "fold": 12
+    },
+    "74s": {
+     "fold": 5
+    },
+    "75o": {
+     "fold": 13
+    },
+    "75s": {
+     "fold": 5
+    },
+    "76o": {
+     "fold": 14
+    },
+    "76s": {
+     "raise": 5
+    },
+    "77": {
+     "raise": 6
+    },
+    "82o": {
+     "fold": 13
+    },
+    "82s": {
+     "fold": 4
+    },
+    "83o": {
+     "fold": 12
+    },
+    "83s": {
+     "fold": 4
+    },
+    "84o": {
+     "fold": 11
+    },
+    "84s": {
+     "fold": 1
+    },
+    "85o": {
+     "fold": 12
+    },
+    "85s": {
+     "fold": 3
+    },
+    "86o": {
+     "fold": 11
+    },
+    "86s": {
+     "fold": 4
+    },
+    "87o": {
+     "fold": 11
+    },
+    "87s": {
+     "raise": 5
+    },
+    "88": {
+     "raise": 4
+    },
+    "92o": {
+     "fold": 17
+    },
+    "92s": {
+     "fold": 3
+    },
+    "93o": {
+     "fold": 5
+    },
+    "93s": {
+     "fold": 1
+    },
+    "94o": {
+     "fold": 13
+    },
+    "94s": {
+     "fold": 2
+    },
+    "95o": {
+     "fold": 19
+    },
+    "95s": {
+     "fold": 3
+    },
+    "96o": {
+     "fold": 9
+    },
+    "96s": {
+     "fold": 4
+    },
+    "97o": {
+     "fold": 11
+    },
+    "97s": {
+     "fold": 4
+    },
+    "98o": {
+     "fold": 11
+    },
+    "98s": {
+     "raise": 7
+    },
+    "99": {
+     "raise": 7
+    },
+    "A2o": {
+     "fold": 6
+    },
+    "A2s": {
+     "raise": 7
+    },
+    "A3o": {
+     "fold": 10
+    },
+    "A3s": {
+     "raise": 4
+    },
+    "A4o": {
+     "fold": 13
+    },
+    "A4s": {
+     "raise": 3
+    },
+    "A5o": {
+     "fold": 14
+    },
+    "A5s": {
+     "raise": 4
+    },
+    "A6o": {
+     "fold": 13
+    },
+    "A6s": {
+     "raise": 2
+    },
+    "A7o": {
+     "fold": 10
+    },
+    "A7s": {
+     "raise": 4
+    },
+    "A8o": {
+     "fold": 20
+    },
+    "A8s": {
+     "raise": 6
+    },
+    "A9o": {
+     "fold": 7,
+     "raise": 2
+    },
+    "A9s": {
+     "raise": 5
+    },
+    "AA": {
+     "raise": 8
+    },
+    "AJo": {
+     "raise": 11
+    },
+    "AJs": {
+     "raise": 3
+    },
+    "AKo": {
+     "raise": 12
+    },
+    "AKs": {
+     "raise": 3
+    },
+    "AQo": {
+     "raise": 12
+    },
+    "AQs": {
+     "raise": 8
+    },
+    "ATo": {
+     "raise": 8
+    },
+    "ATs": {
+     "raise": 7
+    },
+    "J2o": {
+     "fold": 13
+    },
+    "J3o": {
+     "fold": 8
+    },
+    "J4o": {
+     "fold": 21
+    },
+    "J4s": {
+     "fold": 1
+    },
+    "J5o": {
+     "fold": 12
+    },
+    "J5s": {
+     "fold": 6
+    },
+    "J6o": {
+     "fold": 15
+    },
+    "J6s": {
+     "fold": 8
+    },
+    "J7o": {
+     "fold": 11
+    },
+    "J7s": {
+     "fold": 3
+    },
+    "J8o": {
+     "fold": 19
+    },
+    "J8s": {
+     "fold": 2
+    },
+    "J9o": {
+     "fold": 11
+    },
+    "J9s": {
+     "raise": 3
+    },
+    "JJ": {
+     "raise": 7
+    },
+    "JTo": {
+     "raise": 10,
+     "fold": 9
+    },
+    "JTs": {
+     "raise": 4
+    },
+    "K2o": {
+     "fold": 10
+    },
+    "K2s": {
+     "fold": 4
+    },
+    "K3o": {
+     "fold": 12
+    },
+    "K3s": {
+     "fold": 4
+    },
+    "K4o": {
+     "fold": 15
+    },
+    "K4s": {
+     "fold": 6
+    },
+    "K5o": {
+     "fold": 16
+    },
+    "K5s": {
+     "raise": 2
+    },
+    "K6o": {
+     "fold": 7
+    },
+    "K6s": {
+     "raise": 4
+    },
+    "K7o": {
+     "fold": 12
+    },
+    "K7s": {
+     "raise": 5
+    },
+    "K8o": {
+     "fold": 17
+    },
+    "K8s": {
+     "raise": 2
+    },
+    "K9o": {
+     "fold": 13
+    },
+    "K9s": {
+     "raise": 9
+    },
+    "KJo": {
+     "raise": 16
+    },
+    "KJs": {
+     "raise": 7
+    },
+    "KK": {
+     "raise": 6
+    },
+    "KQo": {
+     "raise": 10
+    },
+    "KQs": {
+     "raise": 3
+    },
+    "KTo": {
+     "fold": 8,
+     "raise": 4
+    },
+    "KTs": {
+     "raise": 4
+    },
+    "Q2o": {
+     "fold": 9
+    },
+    "Q2s": {
+     "fold": 2
+    },
+    "Q3o": {
+     "fold": 16
+    },
+    "Q3s": {
+     "fold": 4
+    },
+    "Q4o": {
+     "fold": 12
+    },
+    "Q4s": {
+     "fold": 5
+    },
+    "Q5o": {
+     "fold": 11
+    },
+    "Q5s": {
+     "fold": 3
+    },
+    "Q6o": {
+     "fold": 12
+    },
+    "Q6s": {
+     "fold": 6
+    },
+    "Q7o": {
+     "fold": 8
+    },
+    "Q7s": {
+     "fold": 4
+    },
+    "Q8o": {
+     "fold": 12
+    },
+    "Q8s": {
+     "raise": 3
+    },
+    "Q9o": {
+     "fold": 16
+    },
+    "Q9s": {
+     "raise": 5
+    },
+    "QJo": {
+     "raise": 12
+    },
+    "QJs": {
+     "raise": 2
+    },
+    "QQ": {
+     "raise": 6
+    },
+    "QTo": {
+     "fold": 10,
+     "raise": 4
+    },
+    "QTs": {
+     "raise": 7
+    },
+    "T2o": {
+     "fold": 11
+    },
+    "T2s": {
+     "fold": 2
+    },
+    "T3o": {
+     "fold": 7
+    },
+    "T3s": {
+     "fold": 8
+    },
+    "T4o": {
+     "fold": 9
+    },
+    "T4s": {
+     "fold": 4
+    },
+    "T5o": {
+     "fold": 9
+    },
+    "T5s": {
+     "fold": 4
+    },
+    "T6o": {
+     "fold": 8
+    },
+    "T6s": {
+     "fold": 3
+    },
+    "T7o": {
+     "fold": 13
+    },
+    "T7s": {
+     "fold": 5
+    },
+    "T8o": {
+     "fold": 8
+    },
+    "T8s": {
+     "raise": 5
+    },
+    "T9o": {
+     "fold": 6
+    },
+    "T9s": {
+     "raise": 2
+    },
+    "TT": {
+     "raise": 2
+    }
+   },
+   "RFI SB": {
+    "22": {
+     "raise": 1,
+     "call": 1
+    },
+    "32o": {
+     "fold": 4
+    },
+    "33": {
+     "call": 5
+    },
+    "42o": {
+     "fold": 3
+    },
+    "42s": {
+     "fold": 1
+    },
+    "43o": {
+     "fold": 3
+    },
+    "43s": {
+     "call": 1
+    },
+    "44": {
+     "raise": 2,
+     "call": 1
+    },
+    "52o": {
+     "fold": 9
+    },
+    "53o": {
+     "fold": 1
+    },
+    "53s": {
+     "call": 1
+    },
+    "54o": {
+     "fold": 3
+    },
+    "55": {
+     "raise": 4,
+     "call": 1
+    },
+    "62o": {
+     "fold": 5
+    },
+    "62s": {
+     "fold": 1
+    },
+    "63o": {
+     "fold": 1
+    },
+    "63s": {
+     "call": 2,
+     "raise": 1
+    },
+    "64o": {
+     "fold": 4
+    },
+    "65o": {
+     "call": 4
+    },
+    "66": {
+     "raise": 2,
+     "call": 2
+    },
+    "72o": {
+     "fold": 5
+    },
+    "72s": {
+     "fold": 3
+    },
+    "73o": {
+     "fold": 3
+    },
+    "73s": {
+     "fold": 1
+    },
+    "74o": {
+     "fold": 5
+    },
+    "74s": {
+     "raise": 2
+    },
+    "75o": {
+     "fold": 7
+    },
+    "75s": {
+     "raise": 1,
+     "call": 1
+    },
+    "76o": {
+     "raise": 1,
+     "call": 1
+    },
+    "82o": {
+     "fold": 6
+    },
+    "82s": {
+     "fold": 2
+    },
+    "83o": {
+     "fold": 7
+    },
+    "83s": {
+     "fold": 2
+    },
+    "84o": {
+     "fold": 3
+    },
+    "84s": {
+     "call": 1
+    },
+    "85o": {
+     "fold": 8
+    },
+    "85s": {
+     "call": 1,
+     "raise": 1
+    },
+    "86o": {
+     "fold": 4
+    },
+    "86s": {
+     "raise": 1
+    },
+    "87o": {
+     "call": 2,
+     "raise": 1
+    },
+    "87s": {
+     "raise": 1
+    },
+    "88": {
+     "raise": 1
+    },
+    "92o": {
+     "fold": 3
+    },
+    "93o": {
+     "fold": 1
+    },
+    "93s": {
+     "call": 2
+    },
+    "94o": {
+     "fold": 3
+    },
+    "94s": {
+     "call": 2
+    },
+    "95o": {
+     "fold": 6
+    },
+    "95s": {
+     "raise": 3
+    },
+    "96o": {
+     "fold": 5
+    },
+    "97o": {
+     "call": 2
+    },
+    "98o": {
+     "call": 2,
+     "raise": 5
+    },
+    "98s": {
+     "raise": 1
+    },
+    "99": {
+     "raise": 4,
+     "call": 1
+    },
+    "A2o": {
+     "call": 5
+    },
+    "A2s": {
+     "call": 2
+    },
+    "A3o": {
+     "raise": 2,
+     "call": 1
+    },
+    "A3s": {
+     "raise": 3
+    },
+    "A4o": {
+     "call": 2
+    },
+    "A5o": {
+     "call": 1,
+     "raise": 3
+    },
+    "A5s": {
+     "raise": 1
+    },
+    "A6o": {
+     "raise": 8
+    },
+    "A6s": {
+     "call": 2
+    },
+    "A7o": {
+     "raise": 4
+    },
+    "A7s": {
+     "raise": 1
+    },
+    "A8o": {
+     "raise": 4,
+     "call": 3
+    },
+    "A8s": {
+     "raise": 2
+    },
+    "A9o": {
+     "call": 3
+    },
+    "A9s": {
+     "raise": 2
+    },
+    "AA": {
+     "raise": 1
+    },
+    "AJo": {
+     "raise": 2,
+     "call": 1
+    },
+    "AJs": {
+     "raise": 1
+    },
+    "AKo": {
+     "raise": 3,
+     "call": 1
+    },
+    "AQo": {
+     "call": 2,
+     "raise": 3
+    },
+    "AQs": {
+     "raise": 1
+    },
+    "ATo": {
+     "call": 1,
+     "raise": 1
+    },
+    "ATs": {
+     "raise": 1
+    },
+    "J2o": {
+     "fold": 6
+    },
+    "J3o": {
+     "fold": 2
+    },
+    "J4o": {
+     "fold": 5
+    },
+    "J4s": {
+     "raise": 4,
+     "call": 1
+    },
+    "J5o": {
+     "fold": 2
+    },
+    "J6o": {
+     "fold": 3
+    },
+    "J7o": {
+     "call": 3
+    },
+    "J7s": {
+     "call": 1
+    },
+    "J8o": {
+     "call": 1
+    },
+    "J8s": {
+     "raise": 1
+    },
+    "J9o": {
+     "call": 2,
+     "raise": 1
+    },
+    "JJ": {
+     "raise": 2
+    },
+    "JTo": {
+     "call": 1,
+     "raise": 1
+    },
+    "JTs": {
+     "raise": 1
+    },
+    "K2o": {
+     "fold": 4
+    },
+    "K2s": {
+     "call": 1
+    },
+    "K3o": {
+     "fold": 2
+    },
+    "K4o": {
+     "call": 5
+    },
+    "K5o": {
+     "call": 3
+    },
+    "K6o": {
+     "call": 3,
+     "raise": 1
+    },
+    "K7o": {
+     "call": 1,
+     "raise": 2
+    },
+    "K7s": {
+     "raise": 1
+    },
+    "K8o": {
+     "raise": 1
+    },
+    "K8s": {
+     "raise": 1
+    },
+    "K9o": {
+     "raise": 4,
+     "call": 1
+    },
+    "K9s": {
+     "raise": 1
+    },
+    "KJo": {
+     "call": 3
+    },
+    "KJs": {
+     "raise": 1
+    },
+    "KK": {
+     "call": 1,
+     "raise": 1
+    },
+    "KQo": {
+     "call": 1,
+     "raise": 3
+    },
+    "KQs": {
+     "raise": 1
+    },
+    "KTo": {
+     "call": 3,
+     "raise": 2
+    },
+    "KTs": {
+     "raise": 2
+    },
+    "Q2o": {
+     "fold": 3
+    },
+    "Q3o": {
+     "fold": 3
+    },
+    "Q3s": {
+     "raise": 6
+    },
+    "Q4o": {
+     "fold": 4
+    },
+    "Q4s": {
+     "call": 1,
+     "raise": 1
+    },
+    "Q5o": {
+     "call": 4
+    },
+    "Q6o": {
+     "fold": 3,
+     "call": 3
+    },
+    "Q7o": {
+     "call": 2
+    },
+    "Q7s": {
+     "call": 2
+    },
+    "Q8o": {
+     "raise": 4,
+     "call": 3
+    },
+    "Q8s": {
+     "call": 1
+    },
+    "Q9o": {
+     "raise": 6
+    },
+    "Q9s": {
+     "call": 1
+    },
+    "QJo": {
+     "call": 2,
+     "raise": 1
+    },
+    "QJs": {
+     "raise": 3
+    },
+    "QQ": {
+     "call": 1,
+     "raise": 1
+    },
+    "QTo": {
+     "call": 1,
+     "raise": 1
+    },
+    "T2o": {
+     "fold": 1
+    },
+    "T2s": {
+     "call": 4
+    },
+    "T3o": {
+     "fold": 4
+    },
+    "T3s": {
+     "call": 2
+    },
+    "T4o": {
+     "fold": 4
+    },
+    "T5o": {
+     "fold": 3
+    },
+    "T5s": {
+     "raise": 1
+    },
+    "T6o": {
+     "fold": 3
+    },
+    "T7o": {
+     "call": 3
+    },
+    "T7s": {
+     "call": 1
+    },
+    "T8o": {
+     "raise": 1
+    },
+    "T8s": {
+     "call": 1
+    },
+    "T9o": {
+     "raise": 5,
+     "call": 2
+    },
+    "TT": {
+     "raise": 1
+    }
+   },
+   "RFI UTG": {
+    "22": {
+     "fold": 11
+    },
+    "32o": {
+     "fold": 14
+    },
+    "32s": {
+     "fold": 4
+    },
+    "33": {
+     "fold": 4
+    },
+    "42o": {
+     "fold": 11
+    },
+    "42s": {
+     "fold": 2
+    },
+    "43o": {
+     "fold": 10
+    },
+    "43s": {
+     "fold": 9
+    },
+    "44": {
+     "raise": 10
+    },
+    "52o": {
+     "fold": 12
+    },
+    "52s": {
+     "fold": 4
+    },
+    "53o": {
+     "fold": 20
+    },
+    "53s": {
+     "fold": 5
+    },
+    "54o": {
+     "fold": 13
+    },
+    "54s": {
+     "fold": 2
+    },
+    "55": {
+     "raise": 8
+    },
+    "62o": {
+     "fold": 12
+    },
+    "62s": {
+     "fold": 4
+    },
+    "63o": {
+     "fold": 14
+    },
+    "63s": {
+     "fold": 6
+    },
+    "64o": {
+     "fold": 11
+    },
+    "64s": {
+     "fold": 3
+    },
+    "65o": {
+     "fold": 18
+    },
+    "65s": {
+     "raise": 3,
+     "fold": 3
+    },
+    "66": {
+     "raise": 5
+    },
+    "72o": {
+     "fold": 15
+    },
+    "72s": {
+     "fold": 9
+    },
+    "73o": {
+     "fold": 12
+    },
+    "73s": {
+     "fold": 4
+    },
+    "74o": {
+     "fold": 13
+    },
+    "74s": {
+     "fold": 1
+    },
+    "75o": {
+     "fold": 20
+    },
+    "75s": {
+     "fold": 7
+    },
+    "76o": {
+     "fold": 14
+    },
+    "76s": {
+     "fold": 4,
+     "raise": 6
+    },
+    "77": {
+     "raise": 7
+    },
+    "82o": {
+     "fold": 19
+    },
+    "82s": {
+     "fold": 2
+    },
+    "83o": {
+     "fold": 17
+    },
+    "83s": {
+     "fold": 5
+    },
+    "84o": {
+     "fold": 15
+    },
+    "84s": {
+     "fold": 6
+    },
+    "85o": {
+     "fold": 17
+    },
+    "85s": {
+     "fold": 2
+    },
+    "86o": {
+     "fold": 16
+    },
+    "86s": {
+     "fold": 7
+    },
+    "87o": {
+     "fold": 20
+    },
+    "87s": {
+     "fold": 6
+    },
+    "88": {
+     "raise": 4
+    },
+    "92o": {
+     "fold": 19
+    },
+    "92s": {
+     "fold": 4
+    },
+    "93o": {
+     "fold": 11
+    },
+    "93s": {
+     "fold": 4
+    },
+    "94o": {
+     "fold": 14
+    },
+    "94s": {
+     "fold": 5
+    },
+    "95o": {
+     "fold": 19
+    },
+    "95s": {
+     "fold": 6
+    },
+    "96o": {
+     "fold": 24
+    },
+    "96s": {
+     "fold": 5
+    },
+    "97o": {
+     "fold": 16
+    },
+    "97s": {
+     "fold": 4
+    },
+    "98o": {
+     "fold": 11
+    },
+    "98s": {
+     "raise": 2,
+     "fold": 3
+    },
+    "99": {
+     "raise": 6
+    },
+    "A2o": {
+     "fold": 16
+    },
+    "A2s": {
+     "raise": 3
+    },
+    "A3o": {
+     "fold": 8
+    },
+    "A3s": {
+     "raise": 5
+    },
+    "A4o": {
+     "fold": 10
+    },
+    "A4s": {
+     "raise": 7
+    },
+    "A5o": {
+     "fold": 17
+    },
+    "A5s": {
+     "raise": 1
+    },
+    "A6o": {
+     "fold": 13
+    },
+    "A6s": {
+     "raise": 8
+    },
+    "A7o": {
+     "fold": 21
+    },
+    "A7s": {
+     "raise": 5
+    },
+    "A8o": {
+     "fold": 14
+    },
+    "A8s": {
+     "raise": 8
+    },
+    "A9o": {
+     "fold": 21
+    },
+    "A9s": {
+     "raise": 8
+    },
+    "AA": {
+     "raise": 10
+    },
+    "AJo": {
+     "raise": 17
+    },
+    "AJs": {
+     "raise": 7
+    },
+    "AKo": {
+     "raise": 17,
+     "call": 1
+    },
+    "AKs": {
+     "raise": 7
+    },
+    "AQo": {
+     "raise": 10
+    },
+    "AQs": {
+     "raise": 4
+    },
+    "ATo": {
+     "raise": 16
+    },
+    "ATs": {
+     "raise": 3
+    },
+    "J2o": {
+     "fold": 13
+    },
+    "J2s": {
+     "fold": 3
+    },
+    "J3o": {
+     "fold": 17
+    },
+    "J3s": {
+     "fold": 4
+    },
+    "J4o": {
+     "fold": 17
+    },
+    "J4s": {
+     "fold": 5
+    },
+    "J5o": {
+     "fold": 15
+    },
+    "J5s": {
+     "fold": 7
+    },
+    "J6o": {
+     "fold": 22
+    },
+    "J6s": {
+     "fold": 4
+    },
+    "J7o": {
+     "fold": 14
+    },
+    "J7s": {
+     "fold": 6
+    },
+    "J8o": {
+     "fold": 13
+    },
+    "J8s": {
+     "fold": 2
+    },
+    "J9o": {
+     "fold": 12
+    },
+    "J9s": {
+     "raise": 5
+    },
+    "JJ": {
+     "raise": 4,
+     "call": 1
+    },
+    "JTo": {
+     "fold": 9,
+     "raise": 2
+    },
+    "JTs": {
+     "raise": 4
+    },
+    "K2o": {
+     "fold": 16
+    },
+    "K2s": {
+     "fold": 9
+    },
+    "K3o": {
+     "fold": 7
+    },
+    "K3s": {
+     "fold": 6
+    },
+    "K4o": {
+     "fold": 12
+    },
+    "K4s": {
+     "fold": 6
+    },
+    "K5o": {
+     "fold": 9
+    },
+    "K5s": {
+     "fold": 5
+    },
+    "K6o": {
+     "fold": 21
+    },
+    "K6s": {
+     "raise": 4,
+     "fold": 2
+    },
+    "K7o": {
+     "fold": 13
+    },
+    "K7s": {
+     "raise": 2
+    },
+    "K8o": {
+     "fold": 20
+    },
+    "K8s": {
+     "raise": 9
+    },
+    "K9o": {
+     "fold": 13
+    },
+    "K9s": {
+     "raise": 5
+    },
+    "KJo": {
+     "raise": 12,
+     "fold": 10
+    },
+    "KJs": {
+     "raise": 9
+    },
+    "KK": {
+     "raise": 6
+    },
+    "KQo": {
+     "raise": 11
+    },
+    "KQs": {
+     "raise": 6
+    },
+    "KTo": {
+     "fold": 11,
+     "raise": 3
+    },
+    "KTs": {
+     "raise": 4
+    },
+    "Q2o": {
+     "fold": 18
+    },
+    "Q2s": {
+     "fold": 9
+    },
+    "Q3o": {
+     "fold": 24
+    },
+    "Q3s": {
+     "fold": 7
+    },
+    "Q4o": {
+     "fold": 18
+    },
+    "Q4s": {
+     "fold": 5
+    },
+    "Q5o": {
+     "fold": 11
+    },
+    "Q5s": {
+     "fold": 6
+    },
+    "Q6o": {
+     "fold": 14
+    },
+    "Q6s": {
+     "fold": 6
+    },
+    "Q7o": {
+     "fold": 20
+    },
+    "Q7s": {
+     "fold": 4
+    },
+    "Q8o": {
+     "fold": 14
+    },
+    "Q8s": {
+     "fold": 5
+    },
+    "Q9o": {
+     "fold": 13
+    },
+    "Q9s": {
+     "raise": 3
+    },
+    "QJo": {
+     "fold": 9,
+     "raise": 4
+    },
+    "QJs": {
+     "raise": 5
+    },
+    "QQ": {
+     "raise": 5
+    },
+    "QTo": {
+     "fold": 20
+    },
+    "QTs": {
+     "raise": 3
+    },
+    "T2o": {
+     "fold": 14
+    },
+    "T2s": {
+     "fold": 2
+    },
+    "T3o": {
+     "fold": 21
+    },
+    "T3s": {
+     "fold": 5
+    },
+    "T4o": {
+     "fold": 14
+    },
+    "T4s": {
+     "fold": 4
+    },
+    "T5o": {
+     "fold": 14
+    },
+    "T5s": {
+     "fold": 4
+    },
+    "T6o": {
+     "fold": 9
+    },
+    "T6s": {
+     "fold": 5
+    },
+    "T7o": {
+     "fold": 16
+    },
+    "T7s": {
+     "fold": 3
+    },
+    "T8o": {
+     "fold": 20
+    },
+    "T8s": {
+     "fold": 3,
+     "raise": 1
+    },
+    "T9o": {
+     "fold": 8
+    },
+    "T9s": {
+     "raise": 4
+    },
+    "TT": {
+     "raise": 7
+    }
+   },
+   "vs 3-bet: as opener": {
+    "22": {
+     "call": 2,
+     "fold": 1
+    },
+    "33": {
+     "fold": 3,
+     "call": 4
+    },
+    "44": {
+     "call": 10
+    },
+    "54s": {
+     "call": 2
+    },
+    "55": {
+     "call": 4
+    },
+    "63s": {
+     "fold": 1
+    },
+    "65s": {
+     "fold": 1
+    },
+    "66": {
+     "fold": 1,
+     "call": 4
+    },
+    "74o": {
+     "fold": 1
+    },
+    "74s": {
+     "fold": 1
+    },
+    "76o": {
+     "fold": 1
+    },
+    "76s": {
+     "call": 5
+    },
+    "77": {
+     "raise": 1,
+     "call": 6
+    },
+    "86s": {
+     "fold": 2
+    },
+    "87o": {
+     "fold": 1
+    },
+    "87s": {
+     "raise": 1,
+     "fold": 1,
+     "call": 1
+    },
+    "88": {
+     "call": 2
+    },
+    "97s": {
+     "fold": 1
+    },
+    "98o": {
+     "fold": 1
+    },
+    "98s": {
+     "fold": 1,
+     "call": 1
+    },
+    "99": {
+     "fold": 1,
+     "call": 2
+    },
+    "A3o": {
+     "fold": 1
+    },
+    "A3s": {
+     "fold": 1,
+     "call": 1
+    },
+    "A4o": {
+     "fold": 3
+    },
+    "A4s": {
+     "raise": 2,
+     "call": 1
+    },
+    "A5o": {
+     "fold": 1
+    },
+    "A5s": {
+     "call": 3
+    },
+    "A6o": {
+     "fold": 3
+    },
+    "A6s": {
+     "fold": 5
+    },
+    "A7o": {
+     "fold": 2
+    },
+    "A7s": {
+     "raise": 1,
+     "fold": 1
+    },
+    "A8o": {
+     "fold": 3
+    },
+    "A8s": {
+     "call": 3,
+     "fold": 1
+    },
+    "A9o": {
+     "fold": 4
+    },
+    "A9s": {
+     "call": 4,
+     "fold": 2
+    },
+    "AA": {
+     "call": 1,
+     "raise": 8
+    },
+    "AJo": {
+     "fold": 7
+    },
+    "AJs": {
+     "call": 3,
+     "raise": 1
+    },
+    "AKo": {
+     "call": 3,
+     "raise": 12
+    },
+    "AKs": {
+     "call": 4,
+     "raise": 1
+    },
+    "AQo": {
+     "raise": 1,
+     "call": 3,
+     "fold": 1
+    },
+    "AQs": {
+     "call": 5
+    },
+    "ATo": {
+     "fold": 10
+    },
+    "ATs": {
+     "call": 2
+    },
+    "J4s": {
+     "fold": 1
+    },
+    "J5s": {
+     "fold": 3
+    },
+    "J6o": {
+     "fold": 1
+    },
+    "J7s": {
+     "fold": 2
+    },
+    "J8s": {
+     "call": 2,
+     "fold": 1
+    },
+    "J9o": {
+     "fold": 1
+    },
+    "J9s": {
+     "fold": 2,
+     "call": 2
+    },
+    "JJ": {
+     "raise": 1,
+     "call": 3
+    },
+    "JTo": {
+     "fold": 8
+    },
+    "JTs": {
+     "fold": 1,
+     "raise": 1,
+     "call": 2
+    },
+    "K4s": {
+     "fold": 1
+    },
+    "K5s": {
+     "fold": 1
+    },
+    "K6s": {
+     "fold": 4
+    },
+    "K7s": {
+     "fold": 3,
+     "call": 1,
+     "raise": 1
+    },
+    "K8o": {
+     "fold": 2
+    },
+    "K8s": {
+     "call": 1,
+     "fold": 1
+    },
+    "K9o": {
+     "fold": 1
+    },
+    "K9s": {
+     "call": 1,
+     "fold": 1
+    },
+    "KJo": {
+     "fold": 13,
+     "call": 1
+    },
+    "KJs": {
+     "raise": 2,
+     "call": 3
+    },
+    "KK": {
+     "raise": 2
+    },
+    "KQo": {
+     "fold": 5,
+     "raise": 1,
+     "call": 3
+    },
+    "KTo": {
+     "fold": 6,
+     "raise": 1
+    },
+    "KTs": {
+     "call": 3
+    },
+    "Q2s": {
+     "fold": 1
+    },
+    "Q5s": {
+     "fold": 1
+    },
+    "Q6s": {
+     "fold": 2
+    },
+    "Q8o": {
+     "fold": 1
+    },
+    "Q8s": {
+     "fold": 1
+    },
+    "Q9o": {
+     "fold": 1
+    },
+    "Q9s": {
+     "fold": 4
+    },
+    "QJo": {
+     "fold": 8
+    },
+    "QJs": {
+     "call": 2
+    },
+    "QQ": {
+     "raise": 2,
+     "call": 2
+    },
+    "QTo": {
+     "fold": 3,
+     "raise": 1
+    },
+    "QTs": {
+     "call": 5
+    },
+    "T5s": {
+     "fold": 1
+    },
+    "T6s": {
+     "fold": 1
+    },
+    "T8o": {
+     "fold": 4
+    },
+    "T8s": {
+     "call": 1
+    },
+    "T9o": {
+     "fold": 2
+    },
+    "T9s": {
+     "call": 2
+    },
+    "TT": {
+     "call": 3
+    }
+   },
+   "vs open: BB": {
+    "22": {
+     "call": 5
+    },
+    "32o": {
+     "fold": 5
+    },
+    "32s": {
+     "call": 1
+    },
+    "33": {
+     "call": 6
+    },
+    "42o": {
+     "fold": 7
+    },
+    "42s": {
+     "call": 5
+    },
+    "43o": {
+     "fold": 10
+    },
+    "43s": {
+     "call": 5,
+     "raise": 1
+    },
+    "44": {
+     "call": 3
+    },
+    "52o": {
+     "fold": 6
+    },
+    "52s": {
+     "call": 2
+    },
+    "53o": {
+     "fold": 3,
+     "call": 2
+    },
+    "53s": {
+     "call": 1
+    },
+    "54o": {
+     "call": 9,
+     "fold": 1
+    },
+    "54s": {
+     "raise": 2,
+     "call": 2
+    },
+    "55": {
+     "call": 6
+    },
+    "62o": {
+     "fold": 10
+    },
+    "62s": {
+     "fold": 2,
+     "call": 3
+    },
+    "63o": {
+     "fold": 11
+    },
+    "63s": {
+     "call": 1
+    },
+    "64o": {
+     "fold": 7,
+     "call": 3
+    },
+    "64s": {
+     "call": 4
+    },
+    "65o": {
+     "call": 8
+    },
+    "65s": {
+     "raise": 4
+    },
+    "66": {
+     "call": 1,
+     "raise": 1
+    },
+    "72o": {
+     "fold": 8
+    },
+    "72s": {
+     "fold": 1
+    },
+    "73o": {
+     "fold": 12
+    },
+    "74o": {
+     "fold": 10
+    },
+    "74s": {
+     "call": 1
+    },
+    "75o": {
+     "fold": 3,
+     "call": 2
+    },
+    "75s": {
+     "call": 2
+    },
+    "76o": {
+     "call": 5
+    },
+    "76s": {
+     "raise": 3,
+     "call": 1
+    },
+    "77": {
+     "call": 8
+    },
+    "82o": {
+     "fold": 11
+    },
+    "82s": {
+     "call": 2
+    },
+    "83o": {
+     "fold": 11
+    },
+    "84o": {
+     "fold": 6
+    },
+    "84s": {
+     "call": 2
+    },
+    "85o": {
+     "fold": 9
+    },
+    "85s": {
+     "call": 4
+    },
+    "86o": {
+     "fold": 10,
+     "call": 2
+    },
+    "87o": {
+     "call": 3,
+     "fold": 2
+    },
+    "87s": {
+     "raise": 2,
+     "call": 1
+    },
+    "88": {
+     "call": 1
+    },
+    "92o": {
+     "fold": 11
+    },
+    "92s": {
+     "call": 1,
+     "fold": 2
+    },
+    "93o": {
+     "fold": 5
+    },
+    "93s": {
+     "call": 4,
+     "fold": 3
+    },
+    "94o": {
+     "fold": 10
+    },
+    "94s": {
+     "call": 2
+    },
+    "95o": {
+     "fold": 12
+    },
+    "95s": {
+     "call": 4
+    },
+    "96o": {
+     "fold": 5
+    },
+    "96s": {
+     "call": 4
+    },
+    "97o": {
+     "call": 1,
+     "fold": 4
+    },
+    "97s": {
+     "call": 2
+    },
+    "98o": {
+     "call": 5,
+     "fold": 3
+    },
+    "98s": {
+     "call": 4
+    },
+    "99": {
+     "call": 3
+    },
+    "A2o": {
+     "fold": 5,
+     "raise": 2,
+     "call": 2
+    },
+    "A2s": {
+     "call": 1
+    },
+    "A3o": {
+     "fold": 5,
+     "call": 5
+    },
+    "A3s": {
+     "call": 2
+    },
+    "A4o": {
+     "call": 6,
+     "raise": 1,
+     "fold": 1
+    },
+    "A4s": {
+     "call": 7
+    },
+    "A5o": {
+     "call": 3,
+     "fold": 1,
+     "raise": 2
+    },
+    "A5s": {
+     "call": 2
+    },
+    "A6o": {
+     "raise": 1,
+     "fold": 1,
+     "call": 7
+    },
+    "A6s": {
+     "call": 2
+    },
+    "A7o": {
+     "call": 7,
+     "fold": 1
+    },
+    "A7s": {
+     "call": 3
+    },
+    "A8o": {
+     "call": 6
+    },
+    "A8s": {
+     "call": 2
+    },
+    "A9o": {
+     "call": 12
+    },
+    "A9s": {
+     "call": 3
+    },
+    "AA": {
+     "raise": 5
+    },
+    "AJo": {
+     "call": 3
+    },
+    "AJs": {
+     "raise": 2,
+     "call": 2
+    },
+    "AKo": {
+     "raise": 10,
+     "call": 1
+    },
+    "AKs": {
+     "raise": 3
+    },
+    "AQo": {
+     "raise": 7,
+     "call": 1
+    },
+    "AQs": {
+     "call": 1
+    },
+    "ATo": {
+     "call": 11
+    },
+    "ATs": {
+     "call": 1
+    },
+    "J2o": {
+     "fold": 14
+    },
+    "J2s": {
+     "call": 2
+    },
+    "J3o": {
+     "fold": 8
+    },
+    "J3s": {
+     "fold": 2,
+     "call": 4
+    },
+    "J4o": {
+     "fold": 10
+    },
+    "J4s": {
+     "call": 2
+    },
+    "J5o": {
+     "fold": 9
+    },
+    "J6o": {
+     "fold": 13
+    },
+    "J6s": {
+     "call": 1
+    },
+    "J7o": {
+     "fold": 7,
+     "raise": 1
+    },
+    "J7s": {
+     "call": 3
+    },
+    "J8o": {
+     "raise": 1,
+     "fold": 5,
+     "call": 2
+    },
+    "J8s": {
+     "call": 4
+    },
+    "J9o": {
+     "call": 6,
+     "raise": 2
+    },
+    "J9s": {
+     "raise": 1,
+     "call": 1
+    },
+    "JJ": {
+     "call": 2,
+     "raise": 3
+    },
+    "JTo": {
+     "call": 10
+    },
+    "JTs": {
+     "call": 1,
+     "raise": 2
+    },
+    "K2o": {
+     "fold": 11
+    },
+    "K2s": {
+     "call": 2
+    },
+    "K3o": {
+     "fold": 10
+    },
+    "K3s": {
+     "call": 6
+    },
+    "K4o": {
+     "fold": 6,
+     "raise": 1
+    },
+    "K4s": {
+     "call": 3
+    },
+    "K5o": {
+     "raise": 1,
+     "fold": 4,
+     "call": 4
+    },
+    "K5s": {
+     "call": 2
+    },
+    "K6o": {
+     "fold": 8
+    },
+    "K6s": {
+     "call": 1
+    },
+    "K7o": {
+     "call": 4,
+     "fold": 5,
+     "raise": 1
+    },
+    "K7s": {
+     "call": 4
+    },
+    "K8o": {
+     "call": 8,
+     "fold": 4
+    },
+    "K8s": {
+     "call": 1
+    },
+    "K9o": {
+     "raise": 2,
+     "fold": 1,
+     "call": 1
+    },
+    "K9s": {
+     "call": 2
+    },
+    "KJo": {
+     "call": 17
+    },
+    "KJs": {
+     "call": 3
+    },
+    "KK": {
+     "raise": 3
+    },
+    "KQo": {
+     "call": 4,
+     "raise": 3
+    },
+    "KQs": {
+     "raise": 1
+    },
+    "KTo": {
+     "raise": 1,
+     "call": 1
+    },
+    "KTs": {
+     "call": 2,
+     "raise": 1,
+     "fold": 1
+    },
+    "Q2o": {
+     "fold": 12
+    },
+    "Q2s": {
+     "call": 1
+    },
+    "Q3o": {
+     "fold": 16
+    },
+    "Q3s": {
+     "call": 5
+    },
+    "Q4o": {
+     "fold": 5
+    },
+    "Q4s": {
+     "call": 1
+    },
+    "Q5o": {
+     "fold": 13
+    },
+    "Q5s": {
+     "call": 3
+    },
+    "Q6o": {
+     "fold": 9,
+     "call": 1
+    },
+    "Q6s": {
+     "call": 3
+    },
+    "Q7o": {
+     "fold": 6,
+     "call": 2
+    },
+    "Q7s": {
+     "call": 5
+    },
+    "Q8o": {
+     "call": 3,
+     "fold": 2,
+     "raise": 1
+    },
+    "Q8s": {
+     "call": 4
+    },
+    "Q9o": {
+     "fold": 3,
+     "call": 6
+    },
+    "Q9s": {
+     "call": 4
+    },
+    "QJo": {
+     "call": 6,
+     "raise": 2
+    },
+    "QJs": {
+     "raise": 2,
+     "call": 2
+    },
+    "QQ": {
+     "raise": 6
+    },
+    "QTo": {
+     "call": 7
+    },
+    "QTs": {
+     "call": 1
+    },
+    "T2o": {
+     "fold": 11
+    },
+    "T2s": {
+     "fold": 2,
+     "call": 1
+    },
+    "T3o": {
+     "fold": 5
+    },
+    "T3s": {
+     "call": 2,
+     "fold": 3
+    },
+    "T4o": {
+     "fold": 6
+    },
+    "T4s": {
+     "call": 2
+    },
+    "T5o": {
+     "fold": 4
+    },
+    "T5s": {
+     "call": 2
+    },
+    "T6o": {
+     "fold": 15
+    },
+    "T6s": {
+     "call": 1
+    },
+    "T7o": {
+     "fold": 10,
+     "call": 3
+    },
+    "T7s": {
+     "call": 3
+    },
+    "T8o": {
+     "fold": 6,
+     "call": 9
+    },
+    "T8s": {
+     "call": 1
+    },
+    "T9o": {
+     "fold": 1,
+     "call": 10,
+     "raise": 2
+    },
+    "T9s": {
+     "raise": 1,
+     "call": 1
+    },
+    "TT": {
+     "call": 2,
+     "raise": 2
+    }
+   },
+   "vs open: all": {
+    "22": {
+     "call": 9,
+     "fold": 7
+    },
+    "32o": {
+     "fold": 41
+    },
+    "32s": {
+     "fold": 8,
+     "call": 1
+    },
+    "33": {
+     "fold": 7,
+     "call": 13
+    },
+    "42o": {
+     "fold": 37
+    },
+    "42s": {
+     "fold": 7,
+     "call": 5
+    },
+    "43o": {
+     "fold": 39
+    },
+    "43s": {
+     "fold": 9,
+     "call": 5,
+     "raise": 1
+    },
+    "44": {
+     "call": 12,
+     "fold": 4
+    },
+    "52o": {
+     "fold": 22
+    },
+    "52s": {
+     "call": 2,
+     "fold": 6
+    },
+    "53o": {
+     "fold": 27,
+     "call": 2
+    },
+    "53s": {
+     "fold": 8,
+     "call": 1
+    },
+    "54o": {
+     "fold": 30,
+     "call": 9
+    },
+    "54s": {
+     "raise": 4,
+     "fold": 2,
+     "call": 6
+    },
+    "55": {
+     "call": 15,
+     "raise": 3,
+     "fold": 1
+    },
+    "62o": {
+     "fold": 29
+    },
+    "62s": {
+     "fold": 10,
+     "call": 3
+    },
+    "63o": {
+     "fold": 30
+    },
+    "63s": {
+     "fold": 8,
+     "call": 1
+    },
+    "64o": {
+     "fold": 37,
+     "call": 3
+    },
+    "64s": {
+     "call": 4,
+     "fold": 3
+    },
+    "65o": {
+     "call": 8,
+     "fold": 26
+    },
+    "65s": {
+     "raise": 9,
+     "call": 2
+    },
+    "66": {
+     "call": 8,
+     "raise": 5
+    },
+    "72o": {
+     "fold": 30
+    },
+    "72s": {
+     "fold": 11
+    },
+    "73o": {
+     "fold": 44
+    },
+    "73s": {
+     "fold": 15
+    },
+    "74o": {
+     "fold": 35
+    },
+    "74s": {
+     "fold": 11,
+     "call": 1
+    },
+    "75o": {
+     "fold": 32,
+     "call": 2
+    },
+    "75s": {
+     "fold": 6,
+     "call": 2
+    },
+    "76o": {
+     "fold": 33,
+     "call": 5
+    },
+    "76s": {
+     "raise": 10,
+     "call": 2,
+     "fold": 1
+    },
+    "77": {
+     "call": 17,
+     "raise": 1
+    },
+    "82o": {
+     "fold": 29
+    },
+    "82s": {
+     "fold": 5,
+     "call": 2
+    },
+    "83o": {
+     "fold": 36
+    },
+    "83s": {
+     "fold": 5
+    },
+    "84o": {
+     "fold": 37
+    },
+    "84s": {
+     "fold": 9,
+     "call": 2
+    },
+    "85o": {
+     "fold": 28
+    },
+    "85s": {
+     "fold": 11,
+     "call": 4
+    },
+    "86o": {
+     "fold": 37,
+     "call": 2
+    },
+    "86s": {
+     "fold": 5
+    },
+    "87o": {
+     "fold": 29,
+     "call": 3
+    },
+    "87s": {
+     "fold": 5,
+     "raise": 5,
+     "call": 1
+    },
+    "88": {
+     "raise": 3,
+     "call": 10
+    },
+    "92o": {
+     "fold": 37
+    },
+    "92s": {
+     "fold": 9,
+     "call": 1
+    },
+    "93o": {
+     "fold": 26
+    },
+    "93s": {
+     "call": 4,
+     "fold": 16
+    },
+    "94o": {
+     "fold": 30
+    },
+    "94s": {
+     "fold": 10,
+     "call": 2
+    },
+    "95o": {
+     "fold": 39
+    },
+    "95s": {
+     "call": 4,
+     "fold": 4
+    },
+    "96o": {
+     "fold": 35
+    },
+    "96s": {
+     "call": 4,
+     "fold": 11
+    },
+    "97o": {
+     "fold": 23,
+     "call": 1
+    },
+    "97s": {
+     "fold": 11,
+     "call": 2
+    },
+    "98o": {
+     "fold": 20,
+     "call": 5
+    },
+    "98s": {
+     "call": 9,
+     "fold": 2
+    },
+    "99": {
+     "raise": 8,
+     "call": 11
+    },
+    "A2o": {
+     "fold": 28,
+     "raise": 2,
+     "call": 2
+    },
+    "A2s": {
+     "fold": 4,
+     "raise": 1,
+     "call": 4
+    },
+    "A3o": {
+     "fold": 42,
+     "call": 5
+    },
+    "A3s": {
+     "call": 8,
+     "raise": 1
+    },
+    "A4o": {
+     "fold": 27,
+     "call": 6,
+     "raise": 1
+    },
+    "A4s": {
+     "call": 15,
+     "raise": 3
+    },
+    "A5o": {
+     "call": 3,
+     "fold": 24,
+     "raise": 2
+    },
+    "A5s": {
+     "raise": 3,
+     "call": 3
+    },
+    "A6o": {
+     "raise": 1,
+     "fold": 27,
+     "call": 7
+    },
+    "A6s": {
+     "fold": 5,
+     "call": 14
+    },
+    "A7o": {
+     "fold": 27,
+     "call": 7
+    },
+    "A7s": {
+     "call": 12,
+     "raise": 2,
+     "fold": 1
+    },
+    "A8o": {
+     "fold": 25,
+     "call": 6
+    },
+    "A8s": {
+     "call": 8,
+     "raise": 1
+    },
+    "A9o": {
+     "call": 12,
+     "fold": 26
+    },
+    "A9s": {
+     "raise": 2,
+     "call": 12
+    },
+    "AA": {
+     "raise": 11
+    },
+    "AJo": {
+     "call": 10,
+     "raise": 4,
+     "fold": 6
+    },
+    "AJs": {
+     "call": 9,
+     "raise": 3
+    },
+    "AKo": {
+     "call": 3,
+     "raise": 24
+    },
+    "AKs": {
+     "raise": 10
+    },
+    "AQo": {
+     "call": 10,
+     "raise": 18
+    },
+    "AQs": {
+     "call": 6,
+     "raise": 2
+    },
+    "ATo": {
+     "raise": 9,
+     "call": 22,
+     "fold": 16
+    },
+    "ATs": {
+     "call": 5,
+     "raise": 3
+    },
+    "J2o": {
+     "fold": 39
+    },
+    "J2s": {
+     "call": 2,
+     "fold": 7
+    },
+    "J3o": {
+     "fold": 31
+    },
+    "J3s": {
+     "fold": 5,
+     "call": 4
+    },
+    "J4o": {
+     "fold": 45
+    },
+    "J4s": {
+     "call": 2,
+     "fold": 14
+    },
+    "J5o": {
+     "fold": 35
+    },
+    "J5s": {
+     "fold": 9
+    },
+    "J6o": {
+     "fold": 30
+    },
+    "J6s": {
+     "fold": 9,
+     "call": 1
+    },
+    "J7o": {
+     "fold": 30,
+     "raise": 1
+    },
+    "J7s": {
+     "fold": 9,
+     "call": 3
+    },
+    "J8o": {
+     "fold": 25,
+     "raise": 1,
+     "call": 2
+    },
+    "J8s": {
+     "fold": 10,
+     "call": 4
+    },
+    "J9o": {
+     "fold": 18,
+     "call": 6,
+     "raise": 2
+    },
+    "J9s": {
+     "call": 8,
+     "fold": 2,
+     "raise": 1
+    },
+    "JJ": {
+     "call": 5,
+     "raise": 12
+    },
+    "JTo": {
+     "fold": 27,
+     "call": 14,
+     "raise": 2
+    },
+    "JTs": {
+     "call": 8,
+     "raise": 5
+    },
+    "K2o": {
+     "fold": 30
+    },
+    "K2s": {
+     "fold": 9,
+     "call": 2
+    },
+    "K3o": {
+     "fold": 39
+    },
+    "K3s": {
+     "call": 6,
+     "fold": 11
+    },
+    "K4o": {
+     "fold": 29,
+     "raise": 1
+    },
+    "K4s": {
+     "fold": 10,
+     "call": 3
+    },
+    "K5o": {
+     "fold": 41,
+     "raise": 1,
+     "call": 4
+    },
+    "K5s": {
+     "call": 3,
+     "fold": 5
+    },
+    "K6o": {
+     "fold": 30
+    },
+    "K6s": {
+     "fold": 3,
+     "call": 2
+    },
+    "K7o": {
+     "fold": 27,
+     "call": 4,
+     "raise": 1
+    },
+    "K7s": {
+     "fold": 6,
+     "call": 5,
+     "raise": 4
+    },
+    "K8o": {
+     "fold": 25,
+     "call": 8
+    },
+    "K8s": {
+     "fold": 4,
+     "raise": 1,
+     "call": 4
+    },
+    "K9o": {
+     "fold": 26,
+     "raise": 2,
+     "call": 1
+    },
+    "K9s": {
+     "raise": 4,
+     "fold": 3,
+     "call": 2
+    },
+    "KJo": {
+     "call": 19,
+     "fold": 11,
+     "raise": 2
+    },
+    "KJs": {
+     "raise": 4,
+     "call": 7
+    },
+    "KK": {
+     "raise": 13
+    },
+    "KQo": {
+     "call": 8,
+     "fold": 4,
+     "raise": 12
+    },
+    "KQs": {
+     "raise": 5,
+     "call": 9
+    },
+    "KTo": {
+     "fold": 18,
+     "raise": 1,
+     "call": 1
+    },
+    "KTs": {
+     "call": 9,
+     "raise": 6,
+     "fold": 1
+    },
+    "Q2o": {
+     "fold": 33
+    },
+    "Q2s": {
+     "fold": 11,
+     "call": 1
+    },
+    "Q3o": {
+     "fold": 37
+    },
+    "Q3s": {
+     "call": 5,
+     "fold": 12
+    },
+    "Q4o": {
+     "fold": 26
+    },
+    "Q4s": {
+     "call": 1,
+     "fold": 8
+    },
+    "Q5o": {
+     "fold": 34
+    },
+    "Q5s": {
+     "fold": 11,
+     "call": 3
+    },
+    "Q6o": {
+     "fold": 41,
+     "call": 1
+    },
+    "Q6s": {
+     "fold": 10,
+     "call": 3
+    },
+    "Q7o": {
+     "fold": 26,
+     "call": 2
+    },
+    "Q7s": {
+     "call": 5,
+     "fold": 9
+    },
+    "Q8o": {
+     "fold": 28,
+     "call": 3,
+     "raise": 1
+    },
+    "Q8s": {
+     "call": 6,
+     "fold": 3
+    },
+    "Q9o": {
+     "fold": 35,
+     "call": 6
+    },
+    "Q9s": {
+     "fold": 3,
+     "call": 9,
+     "raise": 1
+    },
+    "QJo": {
+     "fold": 16,
+     "call": 7,
+     "raise": 6
+    },
+    "QJs": {
+     "raise": 8,
+     "call": 6
+    },
+    "QQ": {
+     "raise": 11,
+     "call": 3
+    },
+    "QTo": {
+     "fold": 28,
+     "call": 8
+    },
+    "QTs": {
+     "call": 3,
+     "raise": 2
+    },
+    "T2o": {
+     "fold": 48
+    },
+    "T2s": {
+     "fold": 8,
+     "call": 1
+    },
+    "T3o": {
+     "fold": 30
+    },
+    "T3s": {
+     "call": 2,
+     "fold": 10
+    },
+    "T4o": {
+     "fold": 26
+    },
+    "T4s": {
+     "call": 2,
+     "fold": 7
+    },
+    "T5o": {
+     "fold": 29
+    },
+    "T5s": {
+     "fold": 7,
+     "call": 2
+    },
+    "T6o": {
+     "fold": 37
+    },
+    "T6s": {
+     "fold": 5,
+     "call": 1
+    },
+    "T7o": {
+     "fold": 53,
+     "call": 3
+    },
+    "T7s": {
+     "fold": 8,
+     "call": 3
+    },
+    "T8o": {
+     "fold": 27,
+     "call": 9
+    },
+    "T8s": {
+     "fold": 3,
+     "call": 8
+    },
+    "T9o": {
+     "fold": 31,
+     "call": 10,
+     "raise": 2
+    },
+    "T9s": {
+     "call": 5,
+     "fold": 2,
+     "raise": 5
+    },
+    "TT": {
+     "call": 7,
+     "raise": 6
+    }
+   }
+  },
+  "winrate_bb100": [
+   -7.086399999999999,
+   17.27685674431357,
+   10000
+  ]
+ },
+ "humans": {
+  "spots": {
+   "BB vs limp(s)": {
+    "check": 347,
+    "raise": 226
+   },
+   "PFR": {
+    "no": 40342,
+    "yes": 8765
+   },
+   "RFI BTN": {
+    "raise": 1616,
+    "fold": 2108
+   },
+   "RFI CO": {
+    "fold": 3726,
+    "raise": 1618,
+    "call": 3
+   },
+   "RFI HJ": {
+    "raise": 1427,
+    "fold": 5410,
+    "call": 17
+   },
+   "RFI SB": {
+    "call": 528,
+    "raise": 693,
+    "fold": 897
+   },
+   "RFI UTG": {
+    "fold": 6829,
+    "raise": 1487,
+    "call": 21
+   },
+   "VPIP": {
+    "yes": 13149,
+    "no": 35958
+   },
+   "W$SD": {
+    "yes": 1477,
+    "no": 1349
+   },
+   "WTSD": {
+    "no": 6555,
+    "yes": 2826
+   },
+   "check-raise flop": {
+    "call": 884,
+    "fold": 1049,
+    "raise": 225
+   },
+   "check-raise river": {
+    "fold": 411,
+    "call": 188,
+    "raise": 51
+   },
+   "check-raise turn": {
+    "fold": 564,
+    "raise": 65,
+    "call": 378
+   },
+   "donk flop": {
+    "check": 3172,
+    "bet": 31
+   },
+   "donk river": {
+    "check": 374,
+    "bet": 15
+   },
+   "donk turn": {
+    "check": 872,
+    "bet": 28
+   },
+   "flop c-bet": {
+    "check": 1925,
+    "bet": 2074
+   },
+   "flop c-bet IP HU": {
+    "check": 1066,
+    "bet": 1453
+   },
+   "flop c-bet IP MW": {
+    "check": 92,
+    "bet": 61
+   },
+   "flop c-bet OOP HU": {
+    "check": 554,
+    "bet": 498
+   },
+   "flop c-bet OOP MW": {
+    "check": 213,
+    "bet": 62
+   },
+   "postflop AFq": {
+    "check": 12116,
+    "agg": 6308,
+    "pass": 6362
+   },
+   "saw flop": {
+    "yes": 9381,
+    "no": 40619
+   },
+   "stab IP flop": {
+    "check": 1760,
+    "bet": 1889
+   },
+   "stab IP river": {
+    "check": 817,
+    "bet": 604
+   },
+   "stab IP turn": {
+    "check": 1375,
+    "bet": 909
+   },
+   "turn barrel": {
+    "bet": 462,
+    "check": 540
+   },
+   "vs 3-bet: as opener": {
+    "fold": 696,
+    "raise": 199,
+    "call": 619
+   },
+   "vs 3-bet: cold": {
+    "raise": 74,
+    "fold": 1876,
+    "call": 35
+   },
+   "vs 4-bet": {
+    "fold": 204,
+    "raise": 70,
+    "call": 85
+   },
+   "vs bet <=pot flop": {
+    "call": 1270,
+    "fold": 1310,
+    "raise": 264
+   },
+   "vs bet <=pot river": {
+    "fold": 720,
+    "call": 413,
+    "raise": 113
+   },
+   "vs bet <=pot turn": {
+    "fold": 861,
+    "raise": 96,
+    "call": 739
+   },
+   "vs bet flop": {
+    "call": 1288,
+    "fold": 1351,
+    "raise": 266
+   },
+   "vs bet river": {
+    "fold": 888,
+    "call": 461,
+    "raise": 120
+   },
+   "vs bet turn": {
+    "fold": 1010,
+    "raise": 101,
+    "call": 817
+   },
+   "vs flop c-bet": {
+    "call": 995,
+    "fold": 1039,
+    "raise": 217
+   },
+   "vs limp(s)": {
+    "fold": 78,
+    "raise": 15,
+    "call": 11
+   },
+   "vs open + caller(s)": {
+    "fold": 1220,
+    "call": 468,
+    "raise": 127
+   },
+   "vs open: BB": {
+    "call": 2375,
+    "fold": 2074,
+    "raise": 391
+   },
+   "vs open: IP cold": {
+    "fold": 7182,
+    "raise": 563,
+    "call": 589
+   },
+   "vs open: SB": {
+    "call": 353,
+    "fold": 4173,
+    "raise": 512
+   },
+   "vs open: all": {
+    "call": 3317,
+    "fold": 13429,
+    "raise": 1466
+   },
+   "vs overbet flop": {
+    "fold": 41,
+    "call": 18,
+    "raise": 2
+   },
+   "vs overbet river": {
+    "fold": 168,
+    "call": 48,
+    "raise": 7
+   },
+   "vs overbet turn": {
+    "call": 78,
+    "fold": 149,
+    "raise": 5
+   },
+   "vs raise flop": {
+    "fold": 157,
+    "call": 146,
+    "raise": 18
+   },
+   "vs raise river": {
+    "fold": 94,
+    "call": 36,
+    "raise": 8
+   },
+   "vs raise turn": {
+    "call": 51,
+    "fold": 63,
+    "raise": 3
+   }
+  },
+  "grids": {
+   "RFI BTN": {
+    "22": {
+     "raise": 10
+    },
+    "32o": {
+     "fold": 30
+    },
+    "32s": {
+     "fold": 5,
+     "raise": 1
+    },
+    "33": {
+     "raise": 14
+    },
+    "42o": {
+     "fold": 30
+    },
+    "42s": {
+     "fold": 8,
+     "raise": 1
+    },
+    "43o": {
+     "fold": 33
+    },
+    "43s": {
+     "fold": 4,
+     "raise": 4
+    },
+    "44": {
+     "raise": 11
+    },
+    "52o": {
+     "fold": 35
+    },
+    "52s": {
+     "fold": 5
+    },
+    "53o": {
+     "fold": 39
+    },
+    "53s": {
+     "fold": 6,
+     "raise": 7
+    },
+    "54o": {
+     "fold": 32
+    },
+    "54s": {
+     "raise": 8,
+     "fold": 1
+    },
+    "55": {
+     "raise": 10
+    },
+    "62o": {
+     "fold": 37
+    },
+    "62s": {
+     "fold": 8
+    },
+    "63o": {
+     "fold": 34
+    },
+    "63s": {
+     "fold": 8,
+     "raise": 2
+    },
+    "64o": {
+     "fold": 30
+    },
+    "64s": {
+     "raise": 8,
+     "fold": 2
+    },
+    "65o": {
+     "fold": 26,
+     "raise": 3
+    },
+    "65s": {
+     "raise": 6
+    },
+    "66": {
+     "raise": 17
+    },
+    "72o": {
+     "fold": 14
+    },
+    "72s": {
+     "fold": 15
+    },
+    "73o": {
+     "fold": 37
+    },
+    "73s": {
+     "fold": 14,
+     "raise": 1
+    },
+    "74o": {
+     "fold": 28
+    },
+    "74s": {
+     "fold": 5,
+     "raise": 7
+    },
+    "75o": {
+     "fold": 39
+    },
+    "75s": {
+     "fold": 1,
+     "raise": 9
+    },
+    "76o": {
+     "fold": 24,
+     "raise": 9
+    },
+    "76s": {
+     "raise": 7
+    },
+    "77": {
+     "raise": 14
+    },
+    "82o": {
+     "fold": 44
+    },
+    "82s": {
+     "fold": 9
+    },
+    "83o": {
+     "fold": 36
+    },
+    "83s": {
+     "fold": 17
+    },
+    "84o": {
+     "fold": 27
+    },
+    "84s": {
+     "fold": 10,
+     "raise": 6
+    },
+    "85o": {
+     "fold": 33
+    },
+    "85s": {
+     "raise": 6,
+     "fold": 2
+    },
+    "86o": {
+     "fold": 38
+    },
+    "86s": {
+     "fold": 1,
+     "raise": 13
+    },
+    "87o": {
+     "fold": 19,
+     "raise": 8
+    },
+    "87s": {
+     "raise": 9
+    },
+    "88": {
+     "raise": 17
+    },
+    "92o": {
+     "fold": 27
+    },
+    "92s": {
+     "fold": 18
+    },
+    "93o": {
+     "fold": 30
+    },
+    "93s": {
+     "fold": 7,
+     "raise": 1
+    },
+    "94o": {
+     "fold": 27
+    },
+    "94s": {
+     "fold": 6,
+     "raise": 3
+    },
+    "95o": {
+     "fold": 27
+    },
+    "95s": {
+     "fold": 8,
+     "raise": 8
+    },
+    "96o": {
+     "fold": 40
+    },
+    "96s": {
+     "fold": 3,
+     "raise": 11
+    },
+    "97o": {
+     "fold": 31
+    },
+    "97s": {
+     "raise": 11,
+     "fold": 1
+    },
+    "98o": {
+     "raise": 22,
+     "fold": 13
+    },
+    "98s": {
+     "raise": 12
+    },
+    "99": {
+     "raise": 16
+    },
+    "A2o": {
+     "fold": 17,
+     "raise": 19
+    },
+    "A2s": {
+     "raise": 9
+    },
+    "A3o": {
+     "raise": 19,
+     "fold": 6
+    },
+    "A3s": {
+     "raise": 14
+    },
+    "A4o": {
+     "raise": 28,
+     "fold": 5
+    },
+    "A4s": {
+     "raise": 10
+    },
+    "A5o": {
+     "raise": 37,
+     "fold": 4
+    },
+    "A5s": {
+     "raise": 9
+    },
+    "A6o": {
+     "raise": 30,
+     "fold": 3
+    },
+    "A6s": {
+     "raise": 10
+    },
+    "A7o": {
+     "raise": 37,
+     "fold": 1
+    },
+    "A7s": {
+     "raise": 10
+    },
+    "A8o": {
+     "raise": 44,
+     "fold": 1
+    },
+    "A8s": {
+     "raise": 16
+    },
+    "A9o": {
+     "raise": 36
+    },
+    "A9s": {
+     "raise": 8
+    },
+    "AA": {
+     "raise": 18
+    },
+    "AJo": {
+     "raise": 37
+    },
+    "AJs": {
+     "raise": 9
+    },
+    "AKo": {
+     "raise": 37
+    },
+    "AKs": {
+     "raise": 7
+    },
+    "AQo": {
+     "raise": 31
+    },
+    "AQs": {
+     "raise": 14
+    },
+    "ATo": {
+     "raise": 27
+    },
+    "ATs": {
+     "raise": 13
+    },
+    "J2o": {
+     "fold": 34
+    },
+    "J2s": {
+     "fold": 9,
+     "raise": 1
+    },
+    "J3o": {
+     "fold": 36
+    },
+    "J3s": {
+     "fold": 7,
+     "raise": 4
+    },
+    "J4o": {
+     "fold": 45
+    },
+    "J4s": {
+     "fold": 3,
+     "raise": 7
+    },
+    "J5o": {
+     "fold": 41
+    },
+    "J5s": {
+     "raise": 8,
+     "fold": 2
+    },
+    "J6o": {
+     "fold": 34
+    },
+    "J6s": {
+     "raise": 10
+    },
+    "J7o": {
+     "fold": 32
+    },
+    "J7s": {
+     "raise": 11,
+     "fold": 3
+    },
+    "J8o": {
+     "fold": 30,
+     "raise": 5
+    },
+    "J8s": {
+     "raise": 15
+    },
+    "J9o": {
+     "raise": 28,
+     "fold": 6
+    },
+    "J9s": {
+     "raise": 12
+    },
+    "JJ": {
+     "raise": 15
+    },
+    "JTo": {
+     "raise": 39
+    },
+    "JTs": {
+     "raise": 13
+    },
+    "K2o": {
+     "fold": 40
+    },
+    "K2s": {
+     "raise": 10
+    },
+    "K3o": {
+     "fold": 35
+    },
+    "K3s": {
+     "raise": 10,
+     "fold": 4
+    },
+    "K4o": {
+     "fold": 36
+    },
+    "K4s": {
+     "raise": 5,
+     "fold": 1
+    },
+    "K5o": {
+     "fold": 34,
+     "raise": 1
+    },
+    "K5s": {
+     "raise": 9
+    },
+    "K6o": {
+     "fold": 35
+    },
+    "K6s": {
+     "raise": 11,
+     "fold": 1
+    },
+    "K7o": {
+     "fold": 30,
+     "raise": 3
+    },
+    "K7s": {
+     "raise": 7
+    },
+    "K8o": {
+     "raise": 19,
+     "fold": 13
+    },
+    "K8s": {
+     "raise": 16
+    },
+    "K9o": {
+     "raise": 31,
+     "fold": 5
+    },
+    "K9s": {
+     "raise": 9
+    },
+    "KJo": {
+     "raise": 38
+    },
+    "KJs": {
+     "raise": 14
+    },
+    "KK": {
+     "raise": 14
+    },
+    "KQo": {
+     "raise": 33
+    },
+    "KQs": {
+     "raise": 13
+    },
+    "KTo": {
+     "raise": 32
+    },
+    "KTs": {
+     "raise": 9
+    },
+    "Q2o": {
+     "fold": 41
+    },
+    "Q2s": {
+     "raise": 6,
+     "fold": 7
+    },
+    "Q3o": {
+     "fold": 31
+    },
+    "Q3s": {
+     "raise": 12,
+     "fold": 1
+    },
+    "Q4o": {
+     "fold": 43
+    },
+    "Q4s": {
+     "raise": 14,
+     "fold": 4
+    },
+    "Q5o": {
+     "fold": 33
+    },
+    "Q5s": {
+     "raise": 13
+    },
+    "Q6o": {
+     "fold": 41
+    },
+    "Q6s": {
+     "raise": 6,
+     "fold": 1
+    },
+    "Q7o": {
+     "fold": 42
+    },
+    "Q7s": {
+     "raise": 5,
+     "fold": 1
+    },
+    "Q8o": {
+     "raise": 11,
+     "fold": 29
+    },
+    "Q8s": {
+     "raise": 11
+    },
+    "Q9o": {
+     "raise": 25,
+     "fold": 7
+    },
+    "Q9s": {
+     "raise": 11
+    },
+    "QJo": {
+     "raise": 33
+    },
+    "QJs": {
+     "raise": 9
+    },
+    "QQ": {
+     "raise": 18
+    },
+    "QTo": {
+     "raise": 35
+    },
+    "QTs": {
+     "raise": 16
+    },
+    "T2o": {
+     "fold": 36
+    },
+    "T2s": {
+     "raise": 1,
+     "fold": 7
+    },
+    "T3o": {
+     "fold": 37
+    },
+    "T3s": {
+     "fold": 7,
+     "raise": 1
+    },
+    "T4o": {
+     "fold": 27
+    },
+    "T4s": {
+     "fold": 6,
+     "raise": 4
+    },
+    "T5o": {
+     "fold": 33
+    },
+    "T5s": {
+     "raise": 5,
+     "fold": 5
+    },
+    "T6o": {
+     "fold": 31
+    },
+    "T6s": {
+     "raise": 13
+    },
+    "T7o": {
+     "fold": 35
+    },
+    "T7s": {
+     "raise": 14,
+     "fold": 3
+    },
+    "T8o": {
+     "raise": 16,
+     "fold": 19
+    },
+    "T8s": {
+     "raise": 8
+    },
+    "T9o": {
+     "raise": 31,
+     "fold": 4
+    },
+    "T9s": {
+     "raise": 7
+    },
+    "TT": {
+     "raise": 18
+    }
+   },
+   "RFI CO": {
+    "22": {
+     "raise": 18,
+     "fold": 1
+    },
+    "32o": {
+     "fold": 47
+    },
+    "32s": {
+     "fold": 13,
+     "raise": 2
+    },
+    "33": {
+     "raise": 25
+    },
+    "42o": {
+     "fold": 48
+    },
+    "42s": {
+     "fold": 12,
+     "raise": 1
+    },
+    "43o": {
+     "fold": 47
+    },
+    "43s": {
+     "fold": 14,
+     "raise": 5
+    },
+    "44": {
+     "raise": 23
+    },
+    "52o": {
+     "fold": 46
+    },
+    "52s": {
+     "fold": 20
+    },
+    "53o": {
+     "fold": 40
+    },
+    "53s": {
+     "fold": 11,
+     "raise": 3
+    },
+    "54o": {
+     "fold": 44
+    },
+    "54s": {
+     "raise": 11,
+     "fold": 1
+    },
+    "55": {
+     "raise": 24,
+     "fold": 1
+    },
+    "62o": {
+     "fold": 43
+    },
+    "62s": {
+     "fold": 13
+    },
+    "63o": {
+     "fold": 64
+    },
+    "63s": {
+     "fold": 14
+    },
+    "64o": {
+     "fold": 48
+    },
+    "64s": {
+     "fold": 5,
+     "raise": 1
+    },
+    "65o": {
+     "fold": 51
+    },
+    "65s": {
+     "raise": 16,
+     "fold": 1
+    },
+    "66": {
+     "fold": 1,
+     "raise": 18
+    },
+    "72o": {
+     "fold": 54
+    },
+    "72s": {
+     "fold": 17
+    },
+    "73o": {
+     "fold": 50
+    },
+    "73s": {
+     "fold": 19
+    },
+    "74o": {
+     "fold": 53
+    },
+    "74s": {
+     "fold": 20,
+     "raise": 2
+    },
+    "75o": {
+     "fold": 34
+    },
+    "75s": {
+     "fold": 5,
+     "raise": 11
+    },
+    "76o": {
+     "fold": 55
+    },
+    "76s": {
+     "fold": 2,
+     "raise": 15
+    },
+    "77": {
+     "raise": 18
+    },
+    "82o": {
+     "fold": 53
+    },
+    "82s": {
+     "fold": 14
+    },
+    "83o": {
+     "fold": 39
+    },
+    "83s": {
+     "fold": 16
+    },
+    "84o": {
+     "fold": 41
+    },
+    "84s": {
+     "fold": 20
+    },
+    "85o": {
+     "fold": 44,
+     "raise": 1
+    },
+    "85s": {
+     "fold": 18,
+     "raise": 1
+    },
+    "86o": {
+     "fold": 44
+    },
+    "86s": {
+     "fold": 3,
+     "raise": 11
+    },
+    "87o": {
+     "fold": 42,
+     "raise": 1
+    },
+    "87s": {
+     "raise": 21
+    },
+    "88": {
+     "raise": 23
+    },
+    "92o": {
+     "fold": 53
+    },
+    "92s": {
+     "fold": 9
+    },
+    "93o": {
+     "fold": 49
+    },
+    "93s": {
+     "fold": 14
+    },
+    "94o": {
+     "fold": 55
+    },
+    "94s": {
+     "fold": 20
+    },
+    "95o": {
+     "fold": 59
+    },
+    "95s": {
+     "fold": 10
+    },
+    "96o": {
+     "fold": 50
+    },
+    "96s": {
+     "fold": 15,
+     "raise": 4
+    },
+    "97o": {
+     "fold": 47
+    },
+    "97s": {
+     "raise": 16
+    },
+    "98o": {
+     "fold": 41,
+     "raise": 1
+    },
+    "98s": {
+     "raise": 18
+    },
+    "99": {
+     "raise": 31,
+     "fold": 1
+    },
+    "A2o": {
+     "fold": 33,
+     "raise": 7
+    },
+    "A2s": {
+     "raise": 21
+    },
+    "A3o": {
+     "raise": 8,
+     "fold": 31
+    },
+    "A3s": {
+     "raise": 13
+    },
+    "A4o": {
+     "raise": 6,
+     "fold": 44
+    },
+    "A4s": {
+     "raise": 15
+    },
+    "A5o": {
+     "fold": 47,
+     "raise": 8
+    },
+    "A5s": {
+     "raise": 18
+    },
+    "A6o": {
+     "fold": 34,
+     "raise": 4
+    },
+    "A6s": {
+     "raise": 16,
+     "fold": 1
+    },
+    "A7o": {
+     "fold": 41,
+     "raise": 5
+    },
+    "A7s": {
+     "raise": 20
+    },
+    "A8o": {
+     "raise": 35,
+     "fold": 32
+    },
+    "A8s": {
+     "raise": 23
+    },
+    "A9o": {
+     "raise": 33,
+     "fold": 17
+    },
+    "A9s": {
+     "raise": 16
+    },
+    "AA": {
+     "raise": 17
+    },
+    "AJo": {
+     "raise": 61
+    },
+    "AJs": {
+     "raise": 22
+    },
+    "AKo": {
+     "raise": 54
+    },
+    "AKs": {
+     "raise": 19
+    },
+    "AQo": {
+     "raise": 53
+    },
+    "AQs": {
+     "raise": 15
+    },
+    "ATo": {
+     "raise": 63
+    },
+    "ATs": {
+     "raise": 16
+    },
+    "J2o": {
+     "fold": 37,
+     "call": 1
+    },
+    "J2s": {
+     "fold": 13
+    },
+    "J3o": {
+     "fold": 43
+    },
+    "J3s": {
+     "fold": 12
+    },
+    "J4o": {
+     "fold": 48
+    },
+    "J4s": {
+     "fold": 16,
+     "raise": 2
+    },
+    "J5o": {
+     "fold": 51
+    },
+    "J5s": {
+     "fold": 11
+    },
+    "J6o": {
+     "fold": 42
+    },
+    "J6s": {
+     "fold": 28,
+     "raise": 1
+    },
+    "J7o": {
+     "fold": 46
+    },
+    "J7s": {
+     "raise": 5,
+     "fold": 5
+    },
+    "J8o": {
+     "fold": 56
+    },
+    "J8s": {
+     "fold": 1,
+     "raise": 15
+    },
+    "J9o": {
+     "fold": 58,
+     "raise": 1
+    },
+    "J9s": {
+     "raise": 21
+    },
+    "JJ": {
+     "raise": 26
+    },
+    "JTo": {
+     "raise": 40,
+     "fold": 4
+    },
+    "JTs": {
+     "raise": 13
+    },
+    "K2o": {
+     "fold": 45,
+     "raise": 1
+    },
+    "K2s": {
+     "fold": 14,
+     "raise": 2
+    },
+    "K3o": {
+     "fold": 50
+    },
+    "K3s": {
+     "fold": 12,
+     "raise": 3
+    },
+    "K4o": {
+     "fold": 57
+    },
+    "K4s": {
+     "fold": 5,
+     "raise": 6
+    },
+    "K5o": {
+     "fold": 52
+    },
+    "K5s": {
+     "fold": 4,
+     "raise": 12
+    },
+    "K6o": {
+     "fold": 43
+    },
+    "K6s": {
+     "raise": 17,
+     "fold": 6
+    },
+    "K7o": {
+     "fold": 55
+    },
+    "K7s": {
+     "raise": 12,
+     "fold": 3
+    },
+    "K8o": {
+     "fold": 53
+    },
+    "K8s": {
+     "raise": 16,
+     "fold": 3
+    },
+    "K9o": {
+     "fold": 48,
+     "raise": 5
+    },
+    "K9s": {
+     "raise": 13
+    },
+    "KJo": {
+     "raise": 60,
+     "fold": 1
+    },
+    "KJs": {
+     "raise": 18
+    },
+    "KK": {
+     "raise": 32
+    },
+    "KQo": {
+     "raise": 49
+    },
+    "KQs": {
+     "raise": 11
+    },
+    "KTo": {
+     "raise": 40,
+     "fold": 6
+    },
+    "KTs": {
+     "raise": 16
+    },
+    "Q2o": {
+     "fold": 49
+    },
+    "Q2s": {
+     "fold": 11,
+     "raise": 3
+    },
+    "Q3o": {
+     "fold": 45,
+     "call": 1
+    },
+    "Q3s": {
+     "fold": 13,
+     "raise": 2
+    },
+    "Q4o": {
+     "fold": 37
+    },
+    "Q4s": {
+     "fold": 11,
+     "raise": 2
+    },
+    "Q5o": {
+     "fold": 51
+    },
+    "Q5s": {
+     "fold": 7,
+     "raise": 6
+    },
+    "Q6o": {
+     "fold": 43
+    },
+    "Q6s": {
+     "fold": 6,
+     "raise": 6
+    },
+    "Q7o": {
+     "fold": 47
+    },
+    "Q7s": {
+     "fold": 4,
+     "raise": 10
+    },
+    "Q8o": {
+     "fold": 43
+    },
+    "Q8s": {
+     "raise": 15,
+     "fold": 2
+    },
+    "Q9o": {
+     "fold": 40
+    },
+    "Q9s": {
+     "raise": 20
+    },
+    "QJo": {
+     "raise": 50,
+     "fold": 2
+    },
+    "QJs": {
+     "raise": 14
+    },
+    "QQ": {
+     "raise": 24
+    },
+    "QTo": {
+     "raise": 44,
+     "fold": 10
+    },
+    "QTs": {
+     "raise": 18
+    },
+    "T2o": {
+     "fold": 62
+    },
+    "T2s": {
+     "fold": 15,
+     "call": 1
+    },
+    "T3o": {
+     "fold": 42
+    },
+    "T3s": {
+     "fold": 13
+    },
+    "T4o": {
+     "fold": 56,
+     "raise": 1
+    },
+    "T4s": {
+     "fold": 20
+    },
+    "T5o": {
+     "fold": 28
+    },
+    "T5s": {
+     "fold": 19
+    },
+    "T6o": {
+     "fold": 40
+    },
+    "T6s": {
+     "fold": 19,
+     "raise": 1
+    },
+    "T7o": {
+     "fold": 44
+    },
+    "T7s": {
+     "fold": 3,
+     "raise": 9
+    },
+    "T8o": {
+     "fold": 54
+    },
+    "T8s": {
+     "raise": 18,
+     "fold": 4
+    },
+    "T9o": {
+     "fold": 27,
+     "raise": 2
+    },
+    "T9s": {
+     "raise": 14
+    },
+    "TT": {
+     "raise": 33
+    }
+   },
+   "RFI HJ": {
+    "22": {
+     "fold": 7,
+     "raise": 17
+    },
+    "32o": {
+     "fold": 63
+    },
+    "32s": {
+     "fold": 19,
+     "raise": 1
+    },
+    "33": {
+     "raise": 21,
+     "fold": 6
+    },
+    "42o": {
+     "fold": 58
+    },
+    "42s": {
+     "fold": 25
+    },
+    "43o": {
+     "fold": 55
+    },
+    "43s": {
+     "fold": 14,
+     "raise": 13
+    },
+    "44": {
+     "raise": 34,
+     "fold": 1
+    },
+    "52o": {
+     "fold": 52
+    },
+    "52s": {
+     "fold": 28
+    },
+    "53o": {
+     "fold": 65
+    },
+    "53s": {
+     "fold": 25,
+     "raise": 3
+    },
+    "54o": {
+     "fold": 77
+    },
+    "54s": {
+     "raise": 17,
+     "fold": 6
+    },
+    "55": {
+     "raise": 30
+    },
+    "62o": {
+     "fold": 62
+    },
+    "62s": {
+     "fold": 18
+    },
+    "63o": {
+     "fold": 58
+    },
+    "63s": {
+     "fold": 22
+    },
+    "64o": {
+     "fold": 65,
+     "call": 1
+    },
+    "64s": {
+     "fold": 10
+    },
+    "65o": {
+     "fold": 77
+    },
+    "65s": {
+     "raise": 20,
+     "fold": 7
+    },
+    "66": {
+     "raise": 23
+    },
+    "72o": {
+     "fold": 67,
+     "call": 1
+    },
+    "72s": {
+     "fold": 17
+    },
+    "73o": {
+     "fold": 54
+    },
+    "73s": {
+     "fold": 18
+    },
+    "74o": {
+     "fold": 57,
+     "call": 1
+    },
+    "74s": {
+     "fold": 15
+    },
+    "75o": {
+     "fold": 85
+    },
+    "75s": {
+     "fold": 18,
+     "raise": 2
+    },
+    "76o": {
+     "fold": 43
+    },
+    "76s": {
+     "raise": 18,
+     "fold": 2
+    },
+    "77": {
+     "raise": 29
+    },
+    "82o": {
+     "fold": 65
+    },
+    "82s": {
+     "fold": 14
+    },
+    "83o": {
+     "fold": 62
+    },
+    "83s": {
+     "fold": 20
+    },
+    "84o": {
+     "fold": 62
+    },
+    "84s": {
+     "fold": 11
+    },
+    "85o": {
+     "fold": 56
+    },
+    "85s": {
+     "fold": 17
+    },
+    "86o": {
+     "fold": 74
+    },
+    "86s": {
+     "fold": 11,
+     "raise": 7
+    },
+    "87o": {
+     "fold": 61,
+     "call": 1
+    },
+    "87s": {
+     "raise": 20
+    },
+    "88": {
+     "raise": 28
+    },
+    "92o": {
+     "fold": 60
+    },
+    "92s": {
+     "fold": 22
+    },
+    "93o": {
+     "fold": 60
+    },
+    "93s": {
+     "fold": 15
+    },
+    "94o": {
+     "fold": 63,
+     "call": 1
+    },
+    "94s": {
+     "fold": 19
+    },
+    "95o": {
+     "fold": 49
+    },
+    "95s": {
+     "fold": 18
+    },
+    "96o": {
+     "fold": 68
+    },
+    "96s": {
+     "fold": 27
+    },
+    "97o": {
+     "fold": 69,
+     "call": 1
+    },
+    "97s": {
+     "raise": 16,
+     "fold": 13
+    },
+    "98o": {
+     "fold": 65
+    },
+    "98s": {
+     "raise": 22
+    },
+    "99": {
+     "raise": 32
+    },
+    "A2o": {
+     "fold": 58,
+     "call": 1
+    },
+    "A2s": {
+     "raise": 15,
+     "fold": 2
+    },
+    "A3o": {
+     "fold": 57,
+     "call": 1
+    },
+    "A3s": {
+     "raise": 14,
+     "fold": 1
+    },
+    "A4o": {
+     "fold": 72,
+     "call": 1
+    },
+    "A4s": {
+     "raise": 25
+    },
+    "A5o": {
+     "fold": 67
+    },
+    "A5s": {
+     "raise": 15
+    },
+    "A6o": {
+     "fold": 74
+    },
+    "A6s": {
+     "raise": 11
+    },
+    "A7o": {
+     "fold": 56
+    },
+    "A7s": {
+     "raise": 21
+    },
+    "A8o": {
+     "fold": 56
+    },
+    "A8s": {
+     "raise": 13
+    },
+    "A9o": {
+     "fold": 69
+    },
+    "A9s": {
+     "raise": 20
+    },
+    "AA": {
+     "raise": 37
+    },
+    "AJo": {
+     "raise": 74,
+     "fold": 2
+    },
+    "AJs": {
+     "raise": 18
+    },
+    "AKo": {
+     "raise": 63
+    },
+    "AKs": {
+     "raise": 16
+    },
+    "AQo": {
+     "raise": 59,
+     "fold": 1
+    },
+    "AQs": {
+     "raise": 17
+    },
+    "ATo": {
+     "raise": 43,
+     "fold": 21
+    },
+    "ATs": {
+     "raise": 25
+    },
+    "J2o": {
+     "fold": 57
+    },
+    "J2s": {
+     "fold": 18
+    },
+    "J3o": {
+     "fold": 53
+    },
+    "J3s": {
+     "fold": 20
+    },
+    "J4o": {
+     "fold": 66
+    },
+    "J4s": {
+     "fold": 22
+    },
+    "J5o": {
+     "fold": 58
+    },
+    "J5s": {
+     "fold": 19
+    },
+    "J6o": {
+     "fold": 67
+    },
+    "J6s": {
+     "fold": 21
+    },
+    "J7o": {
+     "fold": 59
+    },
+    "J7s": {
+     "fold": 18,
+     "raise": 4
+    },
+    "J8o": {
+     "fold": 59
+    },
+    "J8s": {
+     "fold": 19,
+     "raise": 12
+    },
+    "J9o": {
+     "fold": 59
+    },
+    "J9s": {
+     "raise": 26,
+     "fold": 1
+    },
+    "JJ": {
+     "raise": 29
+    },
+    "JTo": {
+     "fold": 58,
+     "raise": 6
+    },
+    "JTs": {
+     "raise": 21
+    },
+    "K2o": {
+     "fold": 58
+    },
+    "K2s": {
+     "fold": 18
+    },
+    "K3o": {
+     "fold": 58
+    },
+    "K3s": {
+     "fold": 22
+    },
+    "K4o": {
+     "fold": 59
+    },
+    "K4s": {
+     "fold": 18,
+     "call": 1
+    },
+    "K5o": {
+     "fold": 59
+    },
+    "K5s": {
+     "fold": 13,
+     "raise": 7
+    },
+    "K6o": {
+     "fold": 61
+    },
+    "K6s": {
+     "raise": 6,
+     "fold": 7
+    },
+    "K7o": {
+     "fold": 48
+    },
+    "K7s": {
+     "fold": 14,
+     "raise": 12
+    },
+    "K8o": {
+     "fold": 65
+    },
+    "K8s": {
+     "fold": 10,
+     "raise": 10
+    },
+    "K9o": {
+     "fold": 65
+    },
+    "K9s": {
+     "raise": 14,
+     "fold": 1
+    },
+    "KJo": {
+     "raise": 42,
+     "fold": 15
+    },
+    "KJs": {
+     "raise": 29
+    },
+    "KK": {
+     "raise": 30
+    },
+    "KQo": {
+     "raise": 76,
+     "fold": 1
+    },
+    "KQs": {
+     "raise": 20
+    },
+    "KTo": {
+     "fold": 62,
+     "raise": 9,
+     "call": 1
+    },
+    "KTs": {
+     "raise": 25
+    },
+    "Q2o": {
+     "fold": 62,
+     "call": 1
+    },
+    "Q2s": {
+     "fold": 16
+    },
+    "Q3o": {
+     "fold": 52
+    },
+    "Q3s": {
+     "fold": 23
+    },
+    "Q4o": {
+     "fold": 54
+    },
+    "Q4s": {
+     "fold": 30
+    },
+    "Q5o": {
+     "fold": 53
+    },
+    "Q5s": {
+     "fold": 20
+    },
+    "Q6o": {
+     "fold": 60
+    },
+    "Q6s": {
+     "fold": 21
+    },
+    "Q7o": {
+     "fold": 56
+    },
+    "Q7s": {
+     "fold": 23
+    },
+    "Q8o": {
+     "fold": 62
+    },
+    "Q8s": {
+     "raise": 10,
+     "fold": 9
+    },
+    "Q9o": {
+     "fold": 67,
+     "call": 1
+    },
+    "Q9s": {
+     "raise": 20
+    },
+    "QJo": {
+     "raise": 32,
+     "fold": 28
+    },
+    "QJs": {
+     "raise": 27
+    },
+    "QQ": {
+     "raise": 27
+    },
+    "QTo": {
+     "fold": 50,
+     "raise": 4
+    },
+    "QTs": {
+     "raise": 23
+    },
+    "T2o": {
+     "fold": 67
+    },
+    "T2s": {
+     "fold": 23,
+     "call": 1
+    },
+    "T3o": {
+     "fold": 67
+    },
+    "T3s": {
+     "fold": 27
+    },
+    "T4o": {
+     "fold": 70
+    },
+    "T4s": {
+     "fold": 20
+    },
+    "T5o": {
+     "fold": 65
+    },
+    "T5s": {
+     "fold": 14
+    },
+    "T6o": {
+     "fold": 66
+    },
+    "T6s": {
+     "fold": 31
+    },
+    "T7o": {
+     "fold": 61,
+     "call": 1
+    },
+    "T7s": {
+     "fold": 21,
+     "raise": 2
+    },
+    "T8o": {
+     "fold": 60,
+     "call": 1
+    },
+    "T8s": {
+     "fold": 4,
+     "raise": 18
+    },
+    "T9o": {
+     "fold": 67,
+     "raise": 1
+    },
+    "T9s": {
+     "raise": 17,
+     "call": 1
+    },
+    "TT": {
+     "raise": 29
+    }
+   },
+   "RFI SB": {
+    "22": {
+     "raise": 9,
+     "call": 8
+    },
+    "32o": {
+     "fold": 12
+    },
+    "32s": {
+     "fold": 3,
+     "call": 3,
+     "raise": 1
+    },
+    "33": {
+     "raise": 7,
+     "call": 5
+    },
+    "42o": {
+     "fold": 14
+    },
+    "42s": {
+     "fold": 5,
+     "raise": 1
+    },
+    "43o": {
+     "fold": 21,
+     "call": 1
+    },
+    "43s": {
+     "raise": 4,
+     "fold": 1,
+     "call": 1
+    },
+    "44": {
+     "raise": 10,
+     "call": 7
+    },
+    "52o": {
+     "fold": 12
+    },
+    "52s": {
+     "raise": 1,
+     "fold": 6,
+     "call": 2
+    },
+    "53o": {
+     "fold": 17,
+     "call": 2
+    },
+    "53s": {
+     "fold": 2,
+     "raise": 2,
+     "call": 2
+    },
+    "54o": {
+     "fold": 14,
+     "call": 4
+    },
+    "54s": {
+     "raise": 7
+    },
+    "55": {
+     "raise": 6,
+     "call": 3
+    },
+    "62o": {
+     "fold": 16
+    },
+    "62s": {
+     "fold": 4,
+     "call": 1,
+     "raise": 1
+    },
+    "63o": {
+     "fold": 16
+    },
+    "63s": {
+     "raise": 4,
+     "fold": 2,
+     "call": 3
+    },
+    "64o": {
+     "fold": 16,
+     "call": 1
+    },
+    "64s": {
+     "raise": 4,
+     "fold": 1,
+     "call": 2
+    },
+    "65o": {
+     "fold": 17,
+     "call": 4,
+     "raise": 1
+    },
+    "65s": {
+     "fold": 1,
+     "raise": 7,
+     "call": 1
+    },
+    "66": {
+     "raise": 7,
+     "call": 1
+    },
+    "72o": {
+     "fold": 15
+    },
+    "72s": {
+     "fold": 7
+    },
+    "73o": {
+     "fold": 13
+    },
+    "73s": {
+     "fold": 2,
+     "call": 3,
+     "raise": 1
+    },
+    "74o": {
+     "fold": 16
+    },
+    "74s": {
+     "call": 4,
+     "raise": 1
+    },
+    "75o": {
+     "fold": 19,
+     "raise": 1,
+     "call": 1
+    },
+    "75s": {
+     "raise": 6,
+     "call": 2,
+     "fold": 1
+    },
+    "76o": {
+     "fold": 11,
+     "raise": 3,
+     "call": 4
+    },
+    "76s": {
+     "raise": 4,
+     "call": 5
+    },
+    "77": {
+     "call": 1,
+     "raise": 9
+    },
+    "82o": {
+     "fold": 14
+    },
+    "82s": {
+     "fold": 5,
+     "call": 1
+    },
+    "83o": {
+     "fold": 15
+    },
+    "83s": {
+     "fold": 5,
+     "call": 1
+    },
+    "84o": {
+     "fold": 27
+    },
+    "84s": {
+     "fold": 2,
+     "call": 2,
+     "raise": 1
+    },
+    "85o": {
+     "fold": 25
+    },
+    "85s": {
+     "call": 3,
+     "fold": 1,
+     "raise": 1
+    },
+    "86o": {
+     "call": 9,
+     "fold": 14,
+     "raise": 4
+    },
+    "86s": {
+     "call": 2,
+     "raise": 9
+    },
+    "87o": {
+     "raise": 5,
+     "call": 10,
+     "fold": 7
+    },
+    "87s": {
+     "call": 1,
+     "raise": 4
+    },
+    "88": {
+     "raise": 5,
+     "call": 2
+    },
+    "92o": {
+     "fold": 22
+    },
+    "92s": {
+     "fold": 3
+    },
+    "93o": {
+     "fold": 21,
+     "raise": 1
+    },
+    "93s": {
+     "fold": 3,
+     "call": 2
+    },
+    "94o": {
+     "fold": 16,
+     "call": 1
+    },
+    "94s": {
+     "call": 4,
+     "fold": 1,
+     "raise": 1
+    },
+    "95o": {
+     "fold": 23,
+     "call": 1
+    },
+    "95s": {
+     "fold": 2,
+     "call": 4,
+     "raise": 1
+    },
+    "96o": {
+     "fold": 17,
+     "call": 3
+    },
+    "96s": {
+     "call": 5,
+     "raise": 1
+    },
+    "97o": {
+     "fold": 10,
+     "call": 5,
+     "raise": 1
+    },
+    "97s": {
+     "call": 3,
+     "raise": 7
+    },
+    "98o": {
+     "raise": 14,
+     "call": 7,
+     "fold": 2
+    },
+    "98s": {
+     "raise": 2,
+     "call": 3
+    },
+    "99": {
+     "raise": 8,
+     "call": 2
+    },
+    "A2o": {
+     "raise": 10,
+     "call": 13,
+     "fold": 2
+    },
+    "A2s": {
+     "call": 1,
+     "raise": 5
+    },
+    "A3o": {
+     "raise": 13,
+     "fold": 2,
+     "call": 7
+    },
+    "A3s": {
+     "raise": 7
+    },
+    "A4o": {
+     "call": 9,
+     "raise": 6,
+     "fold": 5
+    },
+    "A4s": {
+     "raise": 9,
+     "call": 2
+    },
+    "A5o": {
+     "raise": 7,
+     "call": 11,
+     "fold": 3
+    },
+    "A5s": {
+     "raise": 3,
+     "call": 3
+    },
+    "A6o": {
+     "call": 8,
+     "raise": 15,
+     "fold": 2
+    },
+    "A6s": {
+     "raise": 3
+    },
+    "A7o": {
+     "call": 10,
+     "raise": 12
+    },
+    "A7s": {
+     "raise": 7,
+     "call": 2
+    },
+    "A8o": {
+     "raise": 13,
+     "call": 4
+    },
+    "A8s": {
+     "raise": 3,
+     "call": 2
+    },
+    "A9o": {
+     "raise": 11,
+     "call": 6
+    },
+    "A9s": {
+     "raise": 7,
+     "call": 1
+    },
+    "AA": {
+     "raise": 13,
+     "call": 5
+    },
+    "AJo": {
+     "raise": 21,
+     "call": 2,
+     "fold": 1
+    },
+    "AJs": {
+     "raise": 6,
+     "call": 1
+    },
+    "AKo": {
+     "raise": 20,
+     "call": 3
+    },
+    "AKs": {
+     "raise": 5,
+     "call": 1
+    },
+    "AQo": {
+     "raise": 8,
+     "call": 5
+    },
+    "AQs": {
+     "call": 1,
+     "raise": 6
+    },
+    "ATo": {
+     "raise": 10,
+     "call": 10,
+     "fold": 1
+    },
+    "ATs": {
+     "raise": 4,
+     "call": 1
+    },
+    "J2o": {
+     "fold": 12,
+     "call": 1
+    },
+    "J2s": {
+     "call": 1
+    },
+    "J3o": {
+     "fold": 14
+    },
+    "J3s": {
+     "fold": 2,
+     "raise": 3,
+     "call": 1
+    },
+    "J4o": {
+     "fold": 21
+    },
+    "J4s": {
+     "raise": 5,
+     "call": 3
+    },
+    "J5o": {
+     "fold": 16,
+     "call": 1
+    },
+    "J5s": {
+     "fold": 1,
+     "raise": 5,
+     "call": 2
+    },
+    "J6o": {
+     "fold": 19,
+     "call": 3
+    },
+    "J6s": {
+     "call": 4,
+     "raise": 4
+    },
+    "J7o": {
+     "call": 6,
+     "fold": 12
+    },
+    "J7s": {
+     "call": 3,
+     "raise": 2
+    },
+    "J8o": {
+     "raise": 7,
+     "fold": 4,
+     "call": 5
+    },
+    "J8s": {
+     "call": 1,
+     "raise": 5
+    },
+    "J9o": {
+     "raise": 13,
+     "call": 6,
+     "fold": 3
+    },
+    "J9s": {
+     "raise": 3,
+     "fold": 1
+    },
+    "JJ": {
+     "raise": 4,
+     "call": 2
+    },
+    "JTo": {
+     "call": 10,
+     "raise": 6
+    },
+    "JTs": {
+     "raise": 8
+    },
+    "K2o": {
+     "fold": 14,
+     "call": 3
+    },
+    "K2s": {
+     "call": 4,
+     "fold": 1,
+     "raise": 1
+    },
+    "K3o": {
+     "fold": 9,
+     "raise": 1
+    },
+    "K3s": {
+     "raise": 3,
+     "call": 2
+    },
+    "K4o": {
+     "call": 8,
+     "fold": 15,
+     "raise": 1
+    },
+    "K4s": {
+     "raise": 4,
+     "call": 4
+    },
+    "K5o": {
+     "fold": 8,
+     "call": 7,
+     "raise": 1
+    },
+    "K5s": {
+     "raise": 2,
+     "call": 2
+    },
+    "K6o": {
+     "call": 7,
+     "fold": 2,
+     "raise": 1
+    },
+    "K6s": {
+     "call": 2,
+     "raise": 3
+    },
+    "K7o": {
+     "raise": 6,
+     "call": 10,
+     "fold": 2
+    },
+    "K7s": {
+     "call": 1,
+     "raise": 4
+    },
+    "K8o": {
+     "fold": 4,
+     "raise": 6,
+     "call": 4
+    },
+    "K8s": {
+     "raise": 4,
+     "call": 2
+    },
+    "K9o": {
+     "raise": 10,
+     "call": 6
+    },
+    "K9s": {
+     "raise": 2
+    },
+    "KJo": {
+     "call": 6,
+     "raise": 9
+    },
+    "KJs": {
+     "raise": 7
+    },
+    "KK": {
+     "raise": 10,
+     "call": 1
+    },
+    "KQo": {
+     "raise": 15,
+     "call": 8
+    },
+    "KQs": {
+     "raise": 8,
+     "call": 1
+    },
+    "KTo": {
+     "raise": 15,
+     "call": 10
+    },
+    "KTs": {
+     "raise": 7,
+     "call": 1
+    },
+    "Q2o": {
+     "fold": 12
+    },
+    "Q2s": {
+     "call": 3,
+     "raise": 3,
+     "fold": 1
+    },
+    "Q3o": {
+     "fold": 16,
+     "call": 2,
+     "raise": 1
+    },
+    "Q3s": {
+     "call": 5,
+     "raise": 3
+    },
+    "Q4o": {
+     "fold": 22,
+     "call": 2
+    },
+    "Q4s": {
+     "call": 5,
+     "raise": 1
+    },
+    "Q5o": {
+     "fold": 18,
+     "call": 5
+    },
+    "Q5s": {
+     "raise": 5
+    },
+    "Q6o": {
+     "call": 8,
+     "fold": 9
+    },
+    "Q6s": {
+     "raise": 2,
+     "call": 4
+    },
+    "Q7o": {
+     "call": 8,
+     "fold": 14,
+     "raise": 2
+    },
+    "Q7s": {
+     "raise": 3,
+     "call": 5
+    },
+    "Q8o": {
+     "raise": 8,
+     "fold": 4,
+     "call": 7
+    },
+    "Q8s": {
+     "call": 5,
+     "raise": 2
+    },
+    "Q9o": {
+     "raise": 15,
+     "call": 5
+    },
+    "Q9s": {
+     "raise": 5,
+     "call": 1
+    },
+    "QJo": {
+     "call": 8,
+     "raise": 8
+    },
+    "QJs": {
+     "raise": 3,
+     "call": 1
+    },
+    "QQ": {
+     "call": 5,
+     "raise": 5
+    },
+    "QTo": {
+     "call": 7,
+     "raise": 10
+    },
+    "QTs": {
+     "raise": 8
+    },
+    "T2o": {
+     "fold": 19
+    },
+    "T2s": {
+     "fold": 6,
+     "call": 5
+    },
+    "T3o": {
+     "fold": 20
+    },
+    "T3s": {
+     "fold": 2,
+     "call": 3
+    },
+    "T4o": {
+     "fold": 17
+    },
+    "T4s": {
+     "call": 2,
+     "fold": 4,
+     "raise": 1
+    },
+    "T5o": {
+     "fold": 24,
+     "call": 2
+    },
+    "T5s": {
+     "call": 6
+    },
+    "T6o": {
+     "fold": 15
+    },
+    "T6s": {
+     "call": 1,
+     "fold": 1,
+     "raise": 3
+    },
+    "T7o": {
+     "call": 11,
+     "fold": 11
+    },
+    "T7s": {
+     "call": 4,
+     "raise": 6
+    },
+    "T8o": {
+     "raise": 5,
+     "fold": 6,
+     "call": 6
+    },
+    "T8s": {
+     "raise": 7,
+     "call": 2
+    },
+    "T9o": {
+     "raise": 9,
+     "call": 9,
+     "fold": 1
+    },
+    "T9s": {
+     "raise": 4
+    },
+    "TT": {
+     "call": 3,
+     "raise": 3
+    }
+   },
+   "RFI UTG": {
+    "22": {
+     "fold": 18,
+     "raise": 20
+    },
+    "32o": {
+     "fold": 74
+    },
+    "32s": {
+     "fold": 23
+    },
+    "33": {
+     "fold": 18,
+     "raise": 19
+    },
+    "42o": {
+     "fold": 78
+    },
+    "42s": {
+     "fold": 32
+    },
+    "43o": {
+     "fold": 72
+    },
+    "43s": {
+     "raise": 5,
+     "fold": 21
+    },
+    "44": {
+     "fold": 9,
+     "raise": 23
+    },
+    "52o": {
+     "fold": 84,
+     "call": 1
+    },
+    "52s": {
+     "fold": 31
+    },
+    "53o": {
+     "fold": 84
+    },
+    "53s": {
+     "fold": 22,
+     "raise": 2
+    },
+    "54o": {
+     "fold": 69
+    },
+    "54s": {
+     "raise": 18,
+     "fold": 10
+    },
+    "55": {
+     "raise": 43
+    },
+    "62o": {
+     "fold": 62
+    },
+    "62s": {
+     "fold": 28
+    },
+    "63o": {
+     "fold": 72
+    },
+    "63s": {
+     "fold": 24
+    },
+    "64o": {
+     "fold": 90
+    },
+    "64s": {
+     "fold": 22,
+     "raise": 5
+    },
+    "65o": {
+     "fold": 80
+    },
+    "65s": {
+     "fold": 6,
+     "raise": 27
+    },
+    "66": {
+     "raise": 31
+    },
+    "72o": {
+     "fold": 80
+    },
+    "72s": {
+     "fold": 26
+    },
+    "73o": {
+     "fold": 83
+    },
+    "73s": {
+     "fold": 30
+    },
+    "74o": {
+     "fold": 70,
+     "raise": 1
+    },
+    "74s": {
+     "fold": 35
+    },
+    "75o": {
+     "fold": 90
+    },
+    "75s": {
+     "fold": 22,
+     "raise": 3
+    },
+    "76o": {
+     "fold": 79,
+     "call": 1
+    },
+    "76s": {
+     "raise": 14,
+     "fold": 11
+    },
+    "77": {
+     "raise": 40
+    },
+    "82o": {
+     "fold": 68
+    },
+    "82s": {
+     "fold": 30
+    },
+    "83o": {
+     "fold": 84,
+     "call": 2
+    },
+    "83s": {
+     "fold": 29,
+     "call": 1
+    },
+    "84o": {
+     "fold": 79
+    },
+    "84s": {
+     "fold": 18
+    },
+    "85o": {
+     "fold": 67
+    },
+    "85s": {
+     "fold": 18,
+     "raise": 1
+    },
+    "86o": {
+     "fold": 90,
+     "call": 1
+    },
+    "86s": {
+     "fold": 15,
+     "raise": 2
+    },
+    "87o": {
+     "fold": 71,
+     "call": 2
+    },
+    "87s": {
+     "raise": 22,
+     "fold": 1
+    },
+    "88": {
+     "raise": 34,
+     "call": 1
+    },
+    "92o": {
+     "fold": 89
+    },
+    "92s": {
+     "fold": 21
+    },
+    "93o": {
+     "fold": 76
+    },
+    "93s": {
+     "fold": 19
+    },
+    "94o": {
+     "fold": 70
+    },
+    "94s": {
+     "fold": 33
+    },
+    "95o": {
+     "fold": 63
+    },
+    "95s": {
+     "fold": 26
+    },
+    "96o": {
+     "fold": 79
+    },
+    "96s": {
+     "fold": 28
+    },
+    "97o": {
+     "fold": 73
+    },
+    "97s": {
+     "fold": 21,
+     "raise": 8
+    },
+    "98o": {
+     "fold": 70
+    },
+    "98s": {
+     "raise": 24,
+     "fold": 1
+    },
+    "99": {
+     "raise": 43
+    },
+    "A2o": {
+     "fold": 65
+    },
+    "A2s": {
+     "raise": 24,
+     "fold": 3
+    },
+    "A3o": {
+     "fold": 67
+    },
+    "A3s": {
+     "raise": 23
+    },
+    "A4o": {
+     "fold": 83
+    },
+    "A4s": {
+     "raise": 15
+    },
+    "A5o": {
+     "fold": 84,
+     "raise": 1
+    },
+    "A5s": {
+     "raise": 17,
+     "call": 1
+    },
+    "A6o": {
+     "fold": 79,
+     "call": 3
+    },
+    "A6s": {
+     "fold": 3,
+     "raise": 16
+    },
+    "A7o": {
+     "fold": 81
+    },
+    "A7s": {
+     "raise": 28,
+     "fold": 1
+    },
+    "A8o": {
+     "fold": 72
+    },
+    "A8s": {
+     "raise": 26
+    },
+    "A9o": {
+     "fold": 83
+    },
+    "A9s": {
+     "raise": 26
+    },
+    "AA": {
+     "raise": 33
+    },
+    "AJo": {
+     "raise": 53,
+     "fold": 7
+    },
+    "AJs": {
+     "raise": 26,
+     "call": 1
+    },
+    "AKo": {
+     "raise": 65
+    },
+    "AKs": {
+     "raise": 33
+    },
+    "AQo": {
+     "raise": 78
+    },
+    "AQs": {
+     "raise": 31
+    },
+    "ATo": {
+     "raise": 43,
+     "fold": 33
+    },
+    "ATs": {
+     "raise": 30
+    },
+    "J2o": {
+     "fold": 80
+    },
+    "J2s": {
+     "fold": 24
+    },
+    "J3o": {
+     "fold": 54
+    },
+    "J3s": {
+     "fold": 34
+    },
+    "J4o": {
+     "fold": 82
+    },
+    "J4s": {
+     "fold": 24
+    },
+    "J5o": {
+     "fold": 78
+    },
+    "J5s": {
+     "fold": 20
+    },
+    "J6o": {
+     "fold": 86,
+     "call": 1
+    },
+    "J6s": {
+     "fold": 28
+    },
+    "J7o": {
+     "fold": 76
+    },
+    "J7s": {
+     "fold": 26
+    },
+    "J8o": {
+     "fold": 65
+    },
+    "J8s": {
+     "fold": 31,
+     "raise": 6
+    },
+    "J9o": {
+     "fold": 74
+    },
+    "J9s": {
+     "raise": 23,
+     "fold": 4
+    },
+    "JJ": {
+     "raise": 31
+    },
+    "JTo": {
+     "fold": 72
+    },
+    "JTs": {
+     "raise": 23
+    },
+    "K2o": {
+     "fold": 80,
+     "call": 1
+    },
+    "K2s": {
+     "fold": 29
+    },
+    "K3o": {
+     "fold": 67
+    },
+    "K3s": {
+     "fold": 26
+    },
+    "K4o": {
+     "fold": 77
+    },
+    "K4s": {
+     "fold": 27
+    },
+    "K5o": {
+     "fold": 87,
+     "call": 1
+    },
+    "K5s": {
+     "fold": 29,
+     "call": 1
+    },
+    "K6o": {
+     "fold": 82
+    },
+    "K6s": {
+     "fold": 27,
+     "raise": 4
+    },
+    "K7o": {
+     "fold": 86,
+     "raise": 1,
+     "call": 1
+    },
+    "K7s": {
+     "fold": 20,
+     "raise": 11
+    },
+    "K8o": {
+     "fold": 77
+    },
+    "K8s": {
+     "raise": 11,
+     "fold": 13
+    },
+    "K9o": {
+     "fold": 53
+    },
+    "K9s": {
+     "raise": 28,
+     "fold": 3
+    },
+    "KJo": {
+     "raise": 32,
+     "fold": 38,
+     "call": 1
+    },
+    "KJs": {
+     "raise": 35
+    },
+    "KK": {
+     "raise": 40
+    },
+    "KQo": {
+     "raise": 58,
+     "fold": 9
+    },
+    "KQs": {
+     "raise": 23
+    },
+    "KTo": {
+     "fold": 75,
+     "raise": 1
+    },
+    "KTs": {
+     "raise": 25
+    },
+    "Q2o": {
+     "fold": 68
+    },
+    "Q2s": {
+     "fold": 20
+    },
+    "Q3o": {
+     "fold": 71
+    },
+    "Q3s": {
+     "fold": 21
+    },
+    "Q4o": {
+     "fold": 84
+    },
+    "Q4s": {
+     "fold": 25
+    },
+    "Q5o": {
+     "fold": 76
+    },
+    "Q5s": {
+     "fold": 17
+    },
+    "Q6o": {
+     "fold": 70
+    },
+    "Q6s": {
+     "fold": 25
+    },
+    "Q7o": {
+     "fold": 71
+    },
+    "Q7s": {
+     "fold": 28
+    },
+    "Q8o": {
+     "fold": 78
+    },
+    "Q8s": {
+     "fold": 29,
+     "raise": 3
+    },
+    "Q9o": {
+     "fold": 69
+    },
+    "Q9s": {
+     "raise": 28,
+     "fold": 1
+    },
+    "QJo": {
+     "fold": 62,
+     "raise": 5
+    },
+    "QJs": {
+     "raise": 29
+    },
+    "QQ": {
+     "raise": 33
+    },
+    "QTo": {
+     "fold": 77
+    },
+    "QTs": {
+     "raise": 26
+    },
+    "T2o": {
+     "fold": 72
+    },
+    "T2s": {
+     "fold": 21
+    },
+    "T3o": {
+     "fold": 69
+    },
+    "T3s": {
+     "fold": 32
+    },
+    "T4o": {
+     "fold": 62,
+     "call": 1
+    },
+    "T4s": {
+     "fold": 25
+    },
+    "T5o": {
+     "fold": 72
+    },
+    "T5s": {
+     "fold": 26
+    },
+    "T6o": {
+     "fold": 78
+    },
+    "T6s": {
+     "raise": 1,
+     "fold": 13
+    },
+    "T7o": {
+     "fold": 82
+    },
+    "T7s": {
+     "fold": 25,
+     "raise": 1
+    },
+    "T8o": {
+     "fold": 58
+    },
+    "T8s": {
+     "raise": 10,
+     "fold": 10
+    },
+    "T9o": {
+     "fold": 74
+    },
+    "T9s": {
+     "raise": 18
+    },
+    "TT": {
+     "raise": 28
+    }
+   },
+   "vs 3-bet: as opener": {
+    "22": {
+     "fold": 7,
+     "call": 10
+    },
+    "33": {
+     "call": 15,
+     "fold": 8
+    },
+    "42s": {
+     "fold": 1
+    },
+    "43s": {
+     "call": 3,
+     "fold": 8
+    },
+    "44": {
+     "call": 11,
+     "fold": 6
+    },
+    "52o": {
+     "fold": 1
+    },
+    "53s": {
+     "fold": 4,
+     "call": 1
+    },
+    "54s": {
+     "fold": 8,
+     "call": 7
+    },
+    "55": {
+     "call": 20,
+     "fold": 5
+    },
+    "64s": {
+     "call": 3,
+     "fold": 2
+    },
+    "65o": {
+     "fold": 1
+    },
+    "65s": {
+     "fold": 6,
+     "call": 7
+    },
+    "66": {
+     "call": 16,
+     "fold": 6
+    },
+    "74s": {
+     "call": 2,
+     "fold": 1
+    },
+    "75s": {
+     "call": 4,
+     "fold": 2
+    },
+    "76o": {
+     "fold": 2,
+     "call": 2
+    },
+    "76s": {
+     "fold": 2,
+     "call": 8
+    },
+    "77": {
+     "fold": 7,
+     "call": 22
+    },
+    "84s": {
+     "call": 1,
+     "fold": 1
+    },
+    "85s": {
+     "call": 2,
+     "fold": 3
+    },
+    "86o": {
+     "fold": 1
+    },
+    "86s": {
+     "call": 2,
+     "fold": 4
+    },
+    "87o": {
+     "fold": 4
+    },
+    "87s": {
+     "call": 13,
+     "fold": 5
+    },
+    "88": {
+     "call": 25
+    },
+    "93s": {
+     "fold": 1
+    },
+    "94s": {
+     "fold": 1
+    },
+    "95s": {
+     "fold": 4
+    },
+    "96s": {
+     "fold": 3
+    },
+    "97s": {
+     "fold": 10,
+     "call": 6
+    },
+    "98o": {
+     "fold": 9
+    },
+    "98s": {
+     "call": 17,
+     "fold": 2
+    },
+    "99": {
+     "call": 27
+    },
+    "A2o": {
+     "fold": 10
+    },
+    "A2s": {
+     "fold": 11,
+     "call": 5
+    },
+    "A3o": {
+     "fold": 4
+    },
+    "A3s": {
+     "fold": 8,
+     "call": 9,
+     "raise": 2
+    },
+    "A4o": {
+     "fold": 8
+    },
+    "A4s": {
+     "call": 5,
+     "raise": 1,
+     "fold": 7
+    },
+    "A5o": {
+     "fold": 11,
+     "call": 1
+    },
+    "A5s": {
+     "fold": 6,
+     "raise": 5,
+     "call": 4
+    },
+    "A6o": {
+     "fold": 13
+    },
+    "A6s": {
+     "fold": 7,
+     "call": 4
+    },
+    "A7o": {
+     "fold": 7
+    },
+    "A7s": {
+     "fold": 11,
+     "call": 5
+    },
+    "A8o": {
+     "fold": 19,
+     "raise": 1
+    },
+    "A8s": {
+     "fold": 8,
+     "call": 13
+    },
+    "A9o": {
+     "fold": 12,
+     "call": 1
+    },
+    "A9s": {
+     "call": 8,
+     "fold": 5
+    },
+    "AA": {
+     "raise": 31,
+     "call": 4
+    },
+    "AJo": {
+     "fold": 27,
+     "call": 15,
+     "raise": 8
+    },
+    "AJs": {
+     "call": 18
+    },
+    "AKo": {
+     "call": 14,
+     "raise": 38
+    },
+    "AKs": {
+     "raise": 14,
+     "call": 2
+    },
+    "AQo": {
+     "call": 23,
+     "raise": 14,
+     "fold": 10
+    },
+    "AQs": {
+     "call": 18
+    },
+    "ATo": {
+     "fold": 30,
+     "raise": 5,
+     "call": 3
+    },
+    "ATs": {
+     "call": 15,
+     "raise": 2,
+     "fold": 1
+    },
+    "J4s": {
+     "fold": 3
+    },
+    "J5s": {
+     "fold": 2
+    },
+    "J6s": {
+     "fold": 4
+    },
+    "J7s": {
+     "fold": 4
+    },
+    "J8o": {
+     "fold": 2
+    },
+    "J8s": {
+     "call": 1,
+     "fold": 3
+    },
+    "J9o": {
+     "fold": 10
+    },
+    "J9s": {
+     "fold": 3,
+     "call": 14
+    },
+    "JJ": {
+     "call": 22,
+     "raise": 2
+    },
+    "JTo": {
+     "fold": 15
+    },
+    "JTs": {
+     "call": 16,
+     "fold": 1
+    },
+    "K2s": {
+     "fold": 2
+    },
+    "K3o": {
+     "fold": 2
+    },
+    "K3s": {
+     "fold": 5
+    },
+    "K4s": {
+     "fold": 7,
+     "raise": 1
+    },
+    "K5s": {
+     "fold": 11,
+     "call": 1
+    },
+    "K6s": {
+     "fold": 10,
+     "call": 1
+    },
+    "K7o": {
+     "fold": 2
+    },
+    "K7s": {
+     "fold": 8,
+     "raise": 2
+    },
+    "K8o": {
+     "fold": 3
+    },
+    "K8s": {
+     "fold": 7,
+     "raise": 2,
+     "call": 6
+    },
+    "K9o": {
+     "fold": 10
+    },
+    "K9s": {
+     "fold": 16,
+     "call": 3,
+     "raise": 1
+    },
+    "KJo": {
+     "fold": 42,
+     "raise": 4,
+     "call": 5
+    },
+    "KJs": {
+     "raise": 4,
+     "call": 16,
+     "fold": 2
+    },
+    "KK": {
+     "raise": 28,
+     "call": 2
+    },
+    "KQo": {
+     "fold": 28,
+     "call": 14,
+     "raise": 7
+    },
+    "KQs": {
+     "call": 15,
+     "raise": 1
+    },
+    "KTo": {
+     "fold": 15
+    },
+    "KTs": {
+     "call": 16,
+     "fold": 7
+    },
+    "Q2s": {
+     "fold": 2,
+     "call": 1
+    },
+    "Q3o": {
+     "fold": 1
+    },
+    "Q3s": {
+     "fold": 4
+    },
+    "Q4s": {
+     "fold": 3
+    },
+    "Q5s": {
+     "fold": 4
+    },
+    "Q6o": {
+     "fold": 1
+    },
+    "Q6s": {
+     "fold": 2
+    },
+    "Q7o": {
+     "fold": 1
+    },
+    "Q7s": {
+     "fold": 3
+    },
+    "Q8o": {
+     "fold": 1
+    },
+    "Q8s": {
+     "fold": 10,
+     "call": 1
+    },
+    "Q9o": {
+     "fold": 9
+    },
+    "Q9s": {
+     "fold": 10,
+     "call": 6,
+     "raise": 1
+    },
+    "QJo": {
+     "fold": 24,
+     "raise": 1,
+     "call": 2
+    },
+    "QJs": {
+     "call": 17,
+     "fold": 1,
+     "raise": 1
+    },
+    "QQ": {
+     "raise": 18,
+     "call": 9
+    },
+    "QTo": {
+     "fold": 18,
+     "call": 4
+    },
+    "QTs": {
+     "fold": 4,
+     "call": 14,
+     "raise": 1
+    },
+    "T5s": {
+     "fold": 2
+    },
+    "T6s": {
+     "fold": 6
+    },
+    "T7s": {
+     "fold": 3,
+     "call": 1
+    },
+    "T8o": {
+     "fold": 4,
+     "call": 1
+    },
+    "T8s": {
+     "fold": 5,
+     "call": 5
+    },
+    "T9o": {
+     "fold": 10,
+     "call": 1
+    },
+    "T9s": {
+     "call": 14,
+     "fold": 4
+    },
+    "TT": {
+     "raise": 4,
+     "call": 20
+    }
+   },
+   "vs open: BB": {
+    "22": {
+     "call": 20
+    },
+    "32o": {
+     "fold": 44,
+     "call": 1,
+     "raise": 1
+    },
+    "32s": {
+     "raise": 4,
+     "call": 6,
+     "fold": 5
+    },
+    "33": {
+     "call": 23
+    },
+    "42o": {
+     "fold": 42
+    },
+    "42s": {
+     "fold": 4,
+     "raise": 4,
+     "call": 8
+    },
+    "43o": {
+     "fold": 37,
+     "call": 5,
+     "raise": 1
+    },
+    "43s": {
+     "call": 11,
+     "raise": 9,
+     "fold": 2
+    },
+    "44": {
+     "call": 23
+    },
+    "52o": {
+     "fold": 43,
+     "call": 1
+    },
+    "52s": {
+     "raise": 2,
+     "call": 8,
+     "fold": 1
+    },
+    "53o": {
+     "fold": 47,
+     "call": 12
+    },
+    "53s": {
+     "call": 12,
+     "fold": 1,
+     "raise": 2
+    },
+    "54o": {
+     "call": 14,
+     "fold": 14,
+     "raise": 1
+    },
+    "54s": {
+     "raise": 7,
+     "call": 4
+    },
+    "55": {
+     "call": 18
+    },
+    "62o": {
+     "fold": 52,
+     "raise": 1
+    },
+    "62s": {
+     "raise": 4,
+     "call": 10,
+     "fold": 6
+    },
+    "63o": {
+     "fold": 38
+    },
+    "63s": {
+     "raise": 5,
+     "call": 8
+    },
+    "64o": {
+     "call": 16,
+     "fold": 35
+    },
+    "64s": {
+     "call": 13,
+     "raise": 2,
+     "fold": 2
+    },
+    "65o": {
+     "call": 34,
+     "fold": 25
+    },
+    "65s": {
+     "raise": 12,
+     "call": 11
+    },
+    "66": {
+     "call": 17,
+     "fold": 1
+    },
+    "72o": {
+     "fold": 48,
+     "raise": 1
+    },
+    "72s": {
+     "call": 8,
+     "fold": 5
+    },
+    "73o": {
+     "fold": 39
+    },
+    "73s": {
+     "call": 10,
+     "fold": 6,
+     "raise": 1
+    },
+    "74o": {
+     "fold": 42,
+     "call": 2
+    },
+    "74s": {
+     "call": 13,
+     "fold": 1
+    },
+    "75o": {
+     "fold": 25,
+     "call": 20,
+     "raise": 1
+    },
+    "75s": {
+     "call": 9,
+     "raise": 4
+    },
+    "76o": {
+     "fold": 12,
+     "call": 26
+    },
+    "76s": {
+     "call": 10,
+     "raise": 7
+    },
+    "77": {
+     "call": 20
+    },
+    "82o": {
+     "fold": 42,
+     "raise": 1
+    },
+    "82s": {
+     "call": 8,
+     "fold": 7
+    },
+    "83o": {
+     "fold": 50,
+     "call": 1
+    },
+    "83s": {
+     "fold": 3,
+     "call": 14
+    },
+    "84o": {
+     "fold": 37,
+     "call": 2
+    },
+    "84s": {
+     "call": 11
+    },
+    "85o": {
+     "fold": 45,
+     "call": 3,
+     "raise": 1
+    },
+    "85s": {
+     "fold": 2,
+     "call": 10,
+     "raise": 1
+    },
+    "86o": {
+     "fold": 32,
+     "call": 15,
+     "raise": 1
+    },
+    "86s": {
+     "call": 11,
+     "raise": 4
+    },
+    "87o": {
+     "call": 45,
+     "fold": 9
+    },
+    "87s": {
+     "call": 8,
+     "raise": 7
+    },
+    "88": {
+     "raise": 5,
+     "call": 14
+    },
+    "92o": {
+     "fold": 45,
+     "raise": 1,
+     "call": 1
+    },
+    "92s": {
+     "call": 10,
+     "fold": 8
+    },
+    "93o": {
+     "fold": 58
+    },
+    "93s": {
+     "call": 17,
+     "fold": 2,
+     "raise": 1
+    },
+    "94o": {
+     "fold": 31
+    },
+    "94s": {
+     "call": 13,
+     "raise": 1,
+     "fold": 3
+    },
+    "95o": {
+     "fold": 37,
+     "call": 2,
+     "raise": 1
+    },
+    "95s": {
+     "call": 9,
+     "fold": 1
+    },
+    "96o": {
+     "fold": 38,
+     "call": 15,
+     "raise": 1
+    },
+    "96s": {
+     "call": 13,
+     "raise": 4
+    },
+    "97o": {
+     "call": 28,
+     "fold": 10,
+     "raise": 1
+    },
+    "97s": {
+     "raise": 4,
+     "call": 7
+    },
+    "98o": {
+     "call": 38,
+     "fold": 2
+    },
+    "98s": {
+     "call": 8,
+     "raise": 2,
+     "fold": 1
+    },
+    "99": {
+     "call": 10,
+     "raise": 9
+    },
+    "A2o": {
+     "call": 28,
+     "fold": 21,
+     "raise": 2
+    },
+    "A2s": {
+     "call": 14,
+     "raise": 3
+    },
+    "A3o": {
+     "call": 24,
+     "fold": 8,
+     "raise": 1
+    },
+    "A3s": {
+     "call": 10,
+     "raise": 1
+    },
+    "A4o": {
+     "call": 27,
+     "fold": 7,
+     "raise": 1
+    },
+    "A4s": {
+     "call": 16
+    },
+    "A5o": {
+     "call": 34,
+     "fold": 8,
+     "raise": 1
+    },
+    "A5s": {
+     "call": 12,
+     "raise": 1
+    },
+    "A6o": {
+     "fold": 7,
+     "call": 40
+    },
+    "A6s": {
+     "call": 11,
+     "raise": 1
+    },
+    "A7o": {
+     "call": 36,
+     "fold": 8,
+     "raise": 1
+    },
+    "A7s": {
+     "call": 17
+    },
+    "A8o": {
+     "call": 46,
+     "fold": 4,
+     "raise": 4
+    },
+    "A8s": {
+     "call": 16,
+     "raise": 3
+    },
+    "A9o": {
+     "call": 38,
+     "fold": 1,
+     "raise": 2
+    },
+    "A9s": {
+     "call": 13,
+     "raise": 4
+    },
+    "AA": {
+     "raise": 25
+    },
+    "AJo": {
+     "raise": 7,
+     "call": 37
+    },
+    "AJs": {
+     "call": 3,
+     "raise": 6
+    },
+    "AKo": {
+     "call": 4,
+     "raise": 42
+    },
+    "AKs": {
+     "raise": 16
+    },
+    "AQo": {
+     "raise": 16,
+     "call": 19
+    },
+    "AQs": {
+     "raise": 14,
+     "call": 5
+    },
+    "ATo": {
+     "call": 40,
+     "raise": 1
+    },
+    "ATs": {
+     "call": 8,
+     "raise": 7
+    },
+    "J2o": {
+     "fold": 40
+    },
+    "J2s": {
+     "fold": 2,
+     "call": 14
+    },
+    "J3o": {
+     "fold": 37
+    },
+    "J3s": {
+     "call": 6,
+     "fold": 3,
+     "raise": 1
+    },
+    "J4o": {
+     "fold": 40,
+     "call": 1
+    },
+    "J4s": {
+     "call": 19,
+     "raise": 1,
+     "fold": 1
+    },
+    "J5o": {
+     "call": 8,
+     "fold": 42
+    },
+    "J5s": {
+     "call": 19,
+     "fold": 2
+    },
+    "J6o": {
+     "fold": 41,
+     "call": 5
+    },
+    "J6s": {
+     "call": 15
+    },
+    "J7o": {
+     "call": 23,
+     "fold": 25
+    },
+    "J7s": {
+     "call": 16,
+     "fold": 1
+    },
+    "J8o": {
+     "fold": 13,
+     "call": 30
+    },
+    "J8s": {
+     "call": 10,
+     "raise": 2
+    },
+    "J9o": {
+     "call": 36,
+     "fold": 3
+    },
+    "J9s": {
+     "raise": 4,
+     "call": 8
+    },
+    "JJ": {
+     "call": 7,
+     "raise": 15
+    },
+    "JTo": {
+     "call": 40,
+     "fold": 3,
+     "raise": 1
+    },
+    "JTs": {
+     "raise": 7,
+     "call": 10
+    },
+    "K2o": {
+     "call": 8,
+     "fold": 44
+    },
+    "K2s": {
+     "call": 14
+    },
+    "K3o": {
+     "fold": 28,
+     "call": 10
+    },
+    "K3s": {
+     "call": 12,
+     "raise": 1
+    },
+    "K4o": {
+     "fold": 40,
+     "call": 12
+    },
+    "K4s": {
+     "call": 18,
+     "fold": 2
+    },
+    "K5o": {
+     "fold": 28,
+     "call": 14
+    },
+    "K5s": {
+     "call": 13
+    },
+    "K6o": {
+     "fold": 22,
+     "call": 15,
+     "raise": 2
+    },
+    "K6s": {
+     "call": 8,
+     "fold": 1,
+     "raise": 1
+    },
+    "K7o": {
+     "call": 27,
+     "fold": 14
+    },
+    "K7s": {
+     "call": 20
+    },
+    "K8o": {
+     "call": 26,
+     "fold": 12,
+     "raise": 1
+    },
+    "K8s": {
+     "call": 17,
+     "raise": 1
+    },
+    "K9o": {
+     "call": 24,
+     "fold": 5
+    },
+    "K9s": {
+     "call": 15,
+     "raise": 1
+    },
+    "KJo": {
+     "call": 30,
+     "raise": 1
+    },
+    "KJs": {
+     "raise": 4,
+     "call": 5
+    },
+    "KK": {
+     "raise": 17
+    },
+    "KQo": {
+     "call": 37,
+     "raise": 7
+    },
+    "KQs": {
+     "raise": 5,
+     "call": 4
+    },
+    "KTo": {
+     "fold": 1,
+     "call": 53
+    },
+    "KTs": {
+     "call": 10,
+     "raise": 2
+    },
+    "Q2o": {
+     "fold": 48,
+     "call": 1
+    },
+    "Q2s": {
+     "call": 13,
+     "raise": 1,
+     "fold": 1
+    },
+    "Q3o": {
+     "fold": 38,
+     "call": 2
+    },
+    "Q3s": {
+     "call": 18
+    },
+    "Q4o": {
+     "fold": 39,
+     "call": 2
+    },
+    "Q4s": {
+     "call": 10
+    },
+    "Q5o": {
+     "fold": 46,
+     "call": 5
+    },
+    "Q5s": {
+     "fold": 2,
+     "call": 19
+    },
+    "Q6o": {
+     "fold": 44,
+     "call": 5
+    },
+    "Q6s": {
+     "call": 21
+    },
+    "Q7o": {
+     "fold": 27,
+     "call": 16
+    },
+    "Q7s": {
+     "call": 15
+    },
+    "Q8o": {
+     "fold": 18,
+     "call": 23
+    },
+    "Q8s": {
+     "call": 13
+    },
+    "Q9o": {
+     "call": 37,
+     "fold": 9
+    },
+    "Q9s": {
+     "call": 14,
+     "raise": 2
+    },
+    "QJo": {
+     "call": 45,
+     "fold": 1
+    },
+    "QJs": {
+     "call": 12,
+     "raise": 3
+    },
+    "QQ": {
+     "raise": 13,
+     "call": 1
+    },
+    "QTo": {
+     "call": 40,
+     "fold": 1
+    },
+    "QTs": {
+     "call": 12,
+     "raise": 4
+    },
+    "T2o": {
+     "fold": 40,
+     "call": 1
+    },
+    "T2s": {
+     "call": 9,
+     "fold": 2
+    },
+    "T3o": {
+     "fold": 44
+    },
+    "T3s": {
+     "fold": 6,
+     "call": 8,
+     "raise": 1
+    },
+    "T4o": {
+     "fold": 44
+    },
+    "T4s": {
+     "fold": 4,
+     "call": 11
+    },
+    "T5o": {
+     "fold": 34,
+     "raise": 1
+    },
+    "T5s": {
+     "call": 17,
+     "fold": 3,
+     "raise": 1
+    },
+    "T6o": {
+     "fold": 33,
+     "call": 4
+    },
+    "T6s": {
+     "call": 10,
+     "fold": 2
+    },
+    "T7o": {
+     "fold": 21,
+     "call": 24
+    },
+    "T7s": {
+     "call": 15
+    },
+    "T8o": {
+     "call": 38,
+     "fold": 9,
+     "raise": 1
+    },
+    "T8s": {
+     "call": 5,
+     "raise": 3
+    },
+    "T9o": {
+     "call": 25,
+     "fold": 4
+    },
+    "T9s": {
+     "call": 7,
+     "raise": 2
+    },
+    "TT": {
+     "call": 14,
+     "raise": 12
+    }
+   },
+   "vs open: all": {
+    "22": {
+     "call": 50,
+     "fold": 32,
+     "raise": 3
+    },
+    "32o": {
+     "fold": 156,
+     "call": 1,
+     "raise": 1
+    },
+    "32s": {
+     "raise": 4,
+     "call": 7,
+     "fold": 49
+    },
+    "33": {
+     "fold": 35,
+     "call": 44,
+     "raise": 6
+    },
+    "42o": {
+     "fold": 178,
+     "raise": 1
+    },
+    "42s": {
+     "fold": 58,
+     "raise": 4,
+     "call": 8
+    },
+    "43o": {
+     "fold": 133,
+     "call": 5,
+     "raise": 1
+    },
+    "43s": {
+     "fold": 42,
+     "call": 15,
+     "raise": 12
+    },
+    "44": {
+     "call": 43,
+     "fold": 28,
+     "raise": 3
+    },
+    "52o": {
+     "fold": 176,
+     "call": 1
+    },
+    "52s": {
+     "fold": 38,
+     "raise": 2,
+     "call": 9
+    },
+    "53o": {
+     "fold": 166,
+     "call": 12
+    },
+    "53s": {
+     "fold": 41,
+     "call": 13,
+     "raise": 4
+    },
+    "54o": {
+     "fold": 149,
+     "call": 14,
+     "raise": 1
+    },
+    "54s": {
+     "raise": 13,
+     "fold": 18,
+     "call": 12
+    },
+    "55": {
+     "call": 48,
+     "fold": 22,
+     "raise": 5
+    },
+    "62o": {
+     "fold": 189,
+     "raise": 1
+    },
+    "62s": {
+     "raise": 4,
+     "fold": 50,
+     "call": 10
+    },
+    "63o": {
+     "fold": 154
+    },
+    "63s": {
+     "fold": 30,
+     "raise": 5,
+     "call": 8
+    },
+    "64o": {
+     "fold": 175,
+     "call": 16
+    },
+    "64s": {
+     "fold": 37,
+     "call": 16,
+     "raise": 3
+    },
+    "65o": {
+     "fold": 126,
+     "call": 34
+    },
+    "65s": {
+     "raise": 21,
+     "call": 20,
+     "fold": 19
+    },
+    "66": {
+     "call": 65,
+     "raise": 11,
+     "fold": 13
+    },
+    "72o": {
+     "fold": 157,
+     "raise": 1
+    },
+    "72s": {
+     "fold": 58,
+     "call": 8
+    },
+    "73o": {
+     "fold": 162
+    },
+    "73s": {
+     "fold": 50,
+     "call": 10,
+     "raise": 1
+    },
+    "74o": {
+     "fold": 136,
+     "call": 2
+    },
+    "74s": {
+     "fold": 43,
+     "call": 13
+    },
+    "75o": {
+     "fold": 146,
+     "call": 20,
+     "raise": 1
+    },
+    "75s": {
+     "fold": 49,
+     "call": 13,
+     "raise": 8
+    },
+    "76o": {
+     "fold": 111,
+     "call": 26
+    },
+    "76s": {
+     "raise": 26,
+     "call": 26,
+     "fold": 12
+    },
+    "77": {
+     "raise": 17,
+     "call": 56,
+     "fold": 5
+    },
+    "82o": {
+     "fold": 182,
+     "raise": 1
+    },
+    "82s": {
+     "fold": 49,
+     "call": 8
+    },
+    "83o": {
+     "fold": 162,
+     "raise": 1,
+     "call": 1
+    },
+    "83s": {
+     "fold": 38,
+     "call": 14
+    },
+    "84o": {
+     "fold": 153,
+     "call": 2
+    },
+    "84s": {
+     "fold": 34,
+     "call": 11
+    },
+    "85o": {
+     "fold": 175,
+     "call": 3,
+     "raise": 1
+    },
+    "85s": {
+     "fold": 37,
+     "call": 10,
+     "raise": 1
+    },
+    "86o": {
+     "fold": 168,
+     "call": 15,
+     "raise": 1
+    },
+    "86s": {
+     "call": 17,
+     "fold": 26,
+     "raise": 4
+    },
+    "87o": {
+     "call": 46,
+     "fold": 149
+    },
+    "87s": {
+     "call": 16,
+     "fold": 12,
+     "raise": 18
+    },
+    "88": {
+     "call": 63,
+     "raise": 26
+    },
+    "92o": {
+     "fold": 160,
+     "raise": 1,
+     "call": 1
+    },
+    "92s": {
+     "fold": 52,
+     "call": 10
+    },
+    "93o": {
+     "fold": 196
+    },
+    "93s": {
+     "fold": 43,
+     "call": 17,
+     "raise": 1
+    },
+    "94o": {
+     "fold": 154
+    },
+    "94s": {
+     "fold": 47,
+     "call": 13,
+     "raise": 1
+    },
+    "95o": {
+     "fold": 176,
+     "call": 2,
+     "raise": 1
+    },
+    "95s": {
+     "fold": 36,
+     "call": 9
+    },
+    "96o": {
+     "fold": 160,
+     "call": 15,
+     "raise": 1
+    },
+    "96s": {
+     "call": 14,
+     "fold": 39,
+     "raise": 4
+    },
+    "97o": {
+     "fold": 114,
+     "call": 28,
+     "raise": 1
+    },
+    "97s": {
+     "call": 12,
+     "fold": 22,
+     "raise": 7
+    },
+    "98o": {
+     "call": 38,
+     "fold": 136
+    },
+    "98s": {
+     "call": 24,
+     "raise": 20,
+     "fold": 7
+    },
+    "99": {
+     "raise": 35,
+     "call": 42
+    },
+    "A2o": {
+     "call": 28,
+     "fold": 124,
+     "raise": 2
+    },
+    "A2s": {
+     "call": 26,
+     "raise": 15,
+     "fold": 19
+    },
+    "A3o": {
+     "fold": 134,
+     "call": 24,
+     "raise": 1
+    },
+    "A3s": {
+     "raise": 15,
+     "fold": 18,
+     "call": 18
+    },
+    "A4o": {
+     "fold": 126,
+     "call": 27,
+     "raise": 1
+    },
+    "A4s": {
+     "call": 27,
+     "raise": 15,
+     "fold": 7
+    },
+    "A5o": {
+     "fold": 145,
+     "call": 34,
+     "raise": 1
+    },
+    "A5s": {
+     "raise": 36,
+     "fold": 4,
+     "call": 24
+    },
+    "A6o": {
+     "fold": 155,
+     "call": 40
+    },
+    "A6s": {
+     "fold": 16,
+     "call": 27,
+     "raise": 6
+    },
+    "A7o": {
+     "call": 37,
+     "fold": 118,
+     "raise": 1
+    },
+    "A7s": {
+     "raise": 7,
+     "fold": 22,
+     "call": 29
+    },
+    "A8o": {
+     "call": 47,
+     "fold": 116,
+     "raise": 7
+    },
+    "A8s": {
+     "call": 36,
+     "raise": 22,
+     "fold": 8
+    },
+    "A9o": {
+     "fold": 110,
+     "call": 42,
+     "raise": 3
+    },
+    "A9s": {
+     "fold": 14,
+     "raise": 22,
+     "call": 28
+    },
+    "AA": {
+     "raise": 65,
+     "call": 4
+    },
+    "AJo": {
+     "call": 58,
+     "raise": 66,
+     "fold": 41
+    },
+    "AJs": {
+     "raise": 23,
+     "call": 18
+    },
+    "AKo": {
+     "call": 22,
+     "raise": 134,
+     "fold": 1
+    },
+    "AKs": {
+     "raise": 44,
+     "call": 4
+    },
+    "AQo": {
+     "raise": 87,
+     "call": 61
+    },
+    "AQs": {
+     "raise": 33,
+     "call": 23
+    },
+    "ATo": {
+     "call": 59,
+     "fold": 90,
+     "raise": 12
+    },
+    "ATs": {
+     "raise": 26,
+     "call": 24,
+     "fold": 1
+    },
+    "J2o": {
+     "fold": 162
+    },
+    "J2s": {
+     "fold": 41,
+     "call": 14
+    },
+    "J3o": {
+     "fold": 164
+    },
+    "J3s": {
+     "fold": 52,
+     "call": 6,
+     "raise": 2
+    },
+    "J4o": {
+     "fold": 168,
+     "call": 1
+    },
+    "J4s": {
+     "fold": 34,
+     "call": 19,
+     "raise": 1
+    },
+    "J5o": {
+     "fold": 160,
+     "call": 8
+    },
+    "J5s": {
+     "call": 20,
+     "fold": 37
+    },
+    "J6o": {
+     "fold": 173,
+     "call": 5
+    },
+    "J6s": {
+     "call": 15,
+     "fold": 40
+    },
+    "J7o": {
+     "fold": 142,
+     "call": 23
+    },
+    "J7s": {
+     "fold": 35,
+     "call": 17
+    },
+    "J8o": {
+     "fold": 135,
+     "call": 30
+    },
+    "J8s": {
+     "call": 16,
+     "fold": 32,
+     "raise": 5
+    },
+    "J9o": {
+     "fold": 119,
+     "call": 38
+    },
+    "J9s": {
+     "call": 24,
+     "fold": 15,
+     "raise": 8
+    },
+    "JJ": {
+     "raise": 56,
+     "call": 29
+    },
+    "JTo": {
+     "call": 53,
+     "fold": 117,
+     "raise": 1
+    },
+    "JTs": {
+     "call": 30,
+     "raise": 33
+    },
+    "K2o": {
+     "call": 8,
+     "fold": 175,
+     "raise": 1
+    },
+    "K2s": {
+     "call": 14,
+     "fold": 42
+    },
+    "K3o": {
+     "fold": 160,
+     "call": 10
+    },
+    "K3s": {
+     "fold": 57,
+     "call": 12,
+     "raise": 1
+    },
+    "K4o": {
+     "fold": 166,
+     "call": 12,
+     "raise": 1
+    },
+    "K4s": {
+     "call": 19,
+     "fold": 49
+    },
+    "K5o": {
+     "fold": 154,
+     "call": 14
+    },
+    "K5s": {
+     "fold": 32,
+     "call": 18
+    },
+    "K6o": {
+     "fold": 133,
+     "call": 15,
+     "raise": 2
+    },
+    "K6s": {
+     "fold": 37,
+     "call": 11,
+     "raise": 5
+    },
+    "K7o": {
+     "fold": 152,
+     "call": 27
+    },
+    "K7s": {
+     "fold": 31,
+     "call": 23
+    },
+    "K8o": {
+     "fold": 143,
+     "call": 26,
+     "raise": 1
+    },
+    "K8s": {
+     "fold": 38,
+     "call": 22,
+     "raise": 3
+    },
+    "K9o": {
+     "fold": 134,
+     "call": 25
+    },
+    "K9s": {
+     "call": 25,
+     "fold": 26,
+     "raise": 9
+    },
+    "KJo": {
+     "fold": 78,
+     "call": 45,
+     "raise": 15
+    },
+    "KJs": {
+     "raise": 29,
+     "call": 17,
+     "fold": 4
+    },
+    "KK": {
+     "raise": 66,
+     "call": 4
+    },
+    "KQo": {
+     "call": 60,
+     "raise": 56,
+     "fold": 28
+    },
+    "KQs": {
+     "raise": 26,
+     "call": 14
+    },
+    "KTo": {
+     "fold": 106,
+     "call": 60,
+     "raise": 1
+    },
+    "KTs": {
+     "raise": 18,
+     "call": 22,
+     "fold": 7
+    },
+    "Q2o": {
+     "fold": 177,
+     "call": 1
+    },
+    "Q2s": {
+     "fold": 40,
+     "call": 13,
+     "raise": 1
+    },
+    "Q3o": {
+     "fold": 156,
+     "call": 2
+    },
+    "Q3s": {
+     "call": 18,
+     "fold": 36
+    },
+    "Q4o": {
+     "fold": 164,
+     "call": 2
+    },
+    "Q4s": {
+     "fold": 38,
+     "call": 10
+    },
+    "Q5o": {
+     "fold": 166,
+     "call": 5
+    },
+    "Q5s": {
+     "fold": 40,
+     "call": 19
+    },
+    "Q6o": {
+     "fold": 151,
+     "call": 5
+    },
+    "Q6s": {
+     "call": 22,
+     "fold": 51
+    },
+    "Q7o": {
+     "fold": 153,
+     "call": 16
+    },
+    "Q7s": {
+     "fold": 41,
+     "call": 15
+    },
+    "Q8o": {
+     "fold": 134,
+     "call": 23
+    },
+    "Q8s": {
+     "fold": 34,
+     "raise": 4,
+     "call": 17
+    },
+    "Q9o": {
+     "call": 38,
+     "fold": 121
+    },
+    "Q9s": {
+     "call": 24,
+     "fold": 16,
+     "raise": 8
+    },
+    "QJo": {
+     "raise": 5,
+     "fold": 98,
+     "call": 56
+    },
+    "QJs": {
+     "call": 32,
+     "raise": 18,
+     "fold": 2
+    },
+    "QQ": {
+     "raise": 65,
+     "call": 6
+    },
+    "QTo": {
+     "call": 49,
+     "fold": 107,
+     "raise": 2
+    },
+    "QTs": {
+     "call": 29,
+     "raise": 15,
+     "fold": 11
+    },
+    "T2o": {
+     "fold": 176,
+     "call": 1
+    },
+    "T2s": {
+     "fold": 40,
+     "call": 9
+    },
+    "T3o": {
+     "fold": 167
+    },
+    "T3s": {
+     "fold": 48,
+     "call": 8,
+     "raise": 1
+    },
+    "T4o": {
+     "fold": 150
+    },
+    "T4s": {
+     "fold": 36,
+     "call": 11
+    },
+    "T5o": {
+     "fold": 153,
+     "raise": 1,
+     "call": 1
+    },
+    "T5s": {
+     "fold": 36,
+     "call": 17,
+     "raise": 1
+    },
+    "T6o": {
+     "fold": 167,
+     "call": 4
+    },
+    "T6s": {
+     "call": 10,
+     "fold": 30
+    },
+    "T7o": {
+     "fold": 166,
+     "call": 24
+    },
+    "T7s": {
+     "call": 19,
+     "fold": 39,
+     "raise": 1
+    },
+    "T8o": {
+     "fold": 120,
+     "call": 38,
+     "raise": 1
+    },
+    "T8s": {
+     "raise": 12,
+     "call": 12,
+     "fold": 25
+    },
+    "T9o": {
+     "fold": 118,
+     "call": 29
+    },
+    "T9s": {
+     "call": 17,
+     "raise": 17,
+     "fold": 4
+    },
+    "TT": {
+     "raise": 46,
+     "call": 41,
+     "fold": 1
+    }
+   }
+  },
+  "winrate_bb100": [
+   1.4172799999999999,
+   7.970572281960638,
+   50000
+  ]
+ }
+}

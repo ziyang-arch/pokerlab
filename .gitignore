@@ -1,0 +1,11 @@
+# downloaded datasets (re-create with scripts/fetch_data.sh)
+data/raw/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
+
+# DeepStack's hands have no stated licence: keep the web export local (scripts/build_web.py --deepstack)
+web/data/deepstack.json
+.obsidian/

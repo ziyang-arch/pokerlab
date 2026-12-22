@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker AI trainer</title>
+<meta name="description" content="Sit in Pluribus's or DeepStack's seat, decide, then see what the superhuman poker AI did.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1 id="title">Poker AI trainer</h1>
+    <p id="tagline"></p>
+  </div>
+  <button id="lang" class="ghost" type="button">EN</button>
+</header>
+
+<nav class="filters" aria-label="Filters">
+  <label><span id="lbl-bot"></span> <select id="bot"></select></label>
+  <label><span id="lbl-street"></span> <select id="street"></select></label>
+  <label><span id="lbl-mode"></span> <select id="mode"></select></label>
+  <span id="session" class="session"></span>
+</nav>
+
+<main>
+  <section id="hand" class="card-box" aria-live="polite"></section>
+  <section id="panel" class="card-box panel"></section>
+</main>
+
+<section class="card-box below">
+  <div id="stats"></div>
+  <details>
+    <summary id="how-head"></summary>
+    <p id="how"></p>
+    <p id="keys" class="muted"></p>
+  </details>
+  <div id="learn"></div>
+  <p id="credits" class="muted small"></p>
+</section>
+
+<noscript>This trainer needs JavaScript.</noscript>
+<script src="web/app.js"></script>
+</body>
+</html>

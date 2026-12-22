@@ -1,0 +1,641 @@
+/* Poker AI trainer: sit in the bot's seat, decide, then see what it did.
+   Data: web/data/<bot>.json, written by scripts/build_web.py. Amounts are in big blinds.
+   Hand record: id, p (names), h (hole cards), b (board), s (stacks), bl (blinds), hero (bot seat),
+   a (actions: [seat, street, kind f/x/c/b/r, added, raise_to, size, all_in]),
+   sd (showdown: [seat, category, top ranks, won]), net, q (quiz: [action index, pot, to_call,
+   stack, street_bet, preflop spot]). */
+'use strict';
+
+const STORE = 'pokerlab.v1.';
+const load = (k, d) => {
+  try { const v = JSON.parse(localStorage.getItem(STORE + k)); return v ?? d; } catch { return d; }
+};
+const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch { /* private mode */ } };
+
+const POS6 = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
+const POSHU = ['SB', 'BB'];
+const RANKS = 'AKQJT98765432';
+const STREET_SETS = { all: [0, 1, 2, 3], preflop: [0], flop: [1], turn: [2], river: [3], postflop: [1, 2, 3] };
+const GROUP = { f: 'fold', x: 'passive', c: 'passive', b: 'aggressive', r: 'aggressive',
+  fold: 'fold', check: 'passive', call: 'passive', bet: 'aggressive', raise: 'aggressive' };
+const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
+
+const T = {
+  zh: {
+    title: '扑克 AI 训练场',
+    tagline: '坐在超人 AI 的座位上做决定，再看它当时是怎么打的。',
+    lblBot: 'AI', lblStreet: '街', lblMode: '模式',
+    s_all: '全部', s_preflop: '翻前', s_flop: '翻牌', s_turn: '转牌', s_river: '河牌', s_postflop: '翻后',
+    m_random: '随机练习', m_mistakes: '错题本（{n}）',
+    loading: '加载中…',
+    loadError: '数据加载失败。在本地请先在 repo 目录运行 python3 -m http.server，再打开 http://localhost:8000',
+    session: '本次 {m}/{n} 一致 · 题库 {pool} 题',
+    handMeta: '第 {id} 手 · 盲注 0.5/1 · 起始筹码 {stack}',
+    handMetaHu: '第 {id} 手 · 单挑 · 盲注 0.5/1 · 起始筹码 {stack}',
+    street0: '翻前', street1: '翻牌', street2: '转牌', street3: '河牌',
+    potPlayers: '底池 {pot} · {n} 人',
+    fold: '弃牌', checks: '过牌', callsX: '跟注 {x}', betsX: '下注 {x}（{p}% 底池）', raisesTo: '加注到 {x}',
+    allinTag: '（全下）',
+    showdown: '摊牌', result: '结果', wins: '赢',
+    hc: ['{0} 高牌', '一对 {0}', '两对 {0} 和 {1}', '三条 {0}', '顺子（{0} 高）', '同花（{0} 高）',
+      '葫芦（{0} 带 {1}）', '四条 {0}', '同花顺（{0} 高）'],
+    yourTurn: '轮到你：{pos}',
+    pot: '底池', toCall: '需跟注', stack: '后手',
+    potOdds: '跟注需要至少 {p}% 胜率（底池赔率）。',
+    bFold: '弃牌', bCheck: '过牌', bCall: '跟注 {x}', bCallAllin: '跟注 {x}（全下）',
+    betSizes: '下注（占底池比例）', raiseSizes: '加注到（当前注的倍数）',
+    allin: '全下', potRaise: '底池', bSkip: '跳过', custom: '自定义 bb', go: '确定',
+    errBet: '下注要在 1bb 到 {max} 之间', errRaise: '加注要大于 {min}，最多 {max}',
+    same: '✓ 和 {bot} 同类动作', diff: '✗ 和 {bot} 不同', inMix: '≈ 不一样，但也在 {bot} 的混合策略里',
+    youDid: '你：{a}', botDid: '{bot}：{a}',
+    sizeCmp: '尺度：你 {a}% · {bot} {b}%（占底池）', sizeNoteRaise: '加注按“加注幅度 ÷ 跟注后底池”算。',
+    mixHead: '{bot} 拿 {cls} 在「{spot}」的全部记录（{n} 次）：',
+    partOfMix: '它有 {p}% 的时候和你一样，所以你的选择不算明显错误。',
+    neverDoes: '这手牌在这个位置，{bot} 从来没有这样打过。',
+    rangeHead: '{bot} 在「{spot}」的整体范围',
+    rangeNote: '每格从左到右：加注 / 跟注 / 弃牌的比例；带框的格子是你的手牌。样本少的格子只看大概形状。',
+    lgRaise: '加注', lgCall: '跟注/过牌', lgFold: '弃牌',
+    next: '下一题 →', addMistake: '加入错题本', removeMistake: '移出错题本',
+    autoAdded: '已自动加入错题本。', removed: '答对了，已从错题本移除。',
+    emptyMistakes: '错题本里还没有符合当前筛选的题。和 AI 不同、并且不在它混合策略里的题会自动加进来。',
+    emptyPool: '这个筛选条件下没有题。',
+    statsHead: '我的成绩（{bot}，保存在这个浏览器里）', colStreet: '街', colPlayed: '做题', colMatched: '一致', total: '合计',
+    reset: '清空成绩', resetConfirm: '再点一次确认清空',
+    howHead: '怎么算“对”？',
+    how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。',
+    keys: '快捷键：F 弃牌 · C 或 X 跟注/过牌 · 1–9 选尺度 · S 跳过 · Enter 下一题',
+    learnHead: '学习资料',
+    links: [['README.md', '项目说明'], ['docs/learning-from-pluribus.md', '从 Pluribus 学什么'],
+      ['docs/learning-from-deepstack.md', '从 DeepStack 学什么'], ['docs/study-plan.md', '12 周学习计划'],
+      ['analysis/pluribus/REPORT.md', 'Pluribus 数据报告'], ['docs/resources.md', '书、课程与工具']],
+    credits: '数据：Pluribus 对职业玩家的 10,000 手（Brown & Sandholm, Science 2019，由 uoftcprg/phh-dataset 转换）。DeepStack 对职业玩家的手牌（Moravčík 等, Science 2017）。',
+    spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
+    sample: '（随机抽样 {n} 手）',
+  },
+  en: {
+    title: 'Poker AI trainer',
+    tagline: "Sit in a superhuman AI's seat, decide, then see what it did.",
+    lblBot: 'AI', lblStreet: 'Street', lblMode: 'Mode',
+    s_all: 'All', s_preflop: 'Preflop', s_flop: 'Flop', s_turn: 'Turn', s_river: 'River', s_postflop: 'Postflop',
+    m_random: 'Random', m_mistakes: 'Mistakes ({n})',
+    loading: 'Loading…',
+    loadError: 'Could not load the data. Locally, run python3 -m http.server in the repo, then open http://localhost:8000',
+    session: 'Session {m}/{n} matched · {pool} in pool',
+    handMeta: 'Hand {id} · blinds 0.5/1 · stacks {stack}',
+    handMetaHu: 'Hand {id} · heads-up · blinds 0.5/1 · stacks {stack}',
+    street0: 'Preflop', street1: 'Flop', street2: 'Turn', street3: 'River',
+    potPlayers: 'pot {pot} · {n} players',
+    fold: 'folds', checks: 'checks', callsX: 'calls {x}', betsX: 'bets {x} ({p}% pot)', raisesTo: 'raises to {x}',
+    allinTag: ' (all-in)',
+    showdown: 'Showdown', result: 'Result', wins: 'wins',
+    hc: ['{0}-high', 'pair of {0}s', 'two pair, {0}s and {1}s', 'three {0}s', 'straight, {0}-high',
+      'flush, {0}-high', 'full house, {0}s full of {1}s', 'four {0}s', 'straight flush, {0}-high'],
+    yourTurn: 'Your turn: {pos}',
+    pot: 'Pot', toCall: 'To call', stack: 'Stack',
+    potOdds: 'Calling needs at least {p}% equity (pot odds).',
+    bFold: 'Fold', bCheck: 'Check', bCall: 'Call {x}', bCallAllin: 'Call {x} (all-in)',
+    betSizes: 'Bet (share of pot)', raiseSizes: 'Raise to (multiple of the current bet)',
+    allin: 'All-in', potRaise: 'Pot', bSkip: 'Skip', custom: 'custom bb', go: 'Go',
+    errBet: 'A bet must be between 1bb and {max}', errRaise: 'A raise must be above {min} and at most {max}',
+    same: '✓ Same kind of action as {bot}', diff: '✗ Different from {bot}', inMix: '≈ Different, but part of {bot}\'s mix',
+    youDid: 'You: {a}', botDid: '{bot}: {a}',
+    sizeCmp: 'Size: you {a}% · {bot} {b}% of the pot', sizeNoteRaise: 'Raises are measured as the raise increment ÷ the pot after calling.',
+    mixHead: 'All of {bot}\'s hands with {cls} in "{spot}" ({n}):',
+    partOfMix: 'It chose what you chose {p}% of the time, so yours is not a clear mistake.',
+    neverDoes: '{bot} never played this hand this way in this spot.',
+    rangeHead: '{bot}\'s whole range in "{spot}"',
+    rangeNote: 'Each cell, left to right: raise / call / fold share. The outlined cell is your hand. Read the shape: some cells have few hands.',
+    lgRaise: 'Raise', lgCall: 'Call/check', lgFold: 'Fold',
+    next: 'Next →', addMistake: 'Add to mistakes', removeMistake: 'Remove from mistakes',
+    autoAdded: 'Added to your mistakes.', removed: 'Matched: removed from your mistakes.',
+    emptyMistakes: 'No saved mistakes match this filter yet. Spots where you differ from the AI, outside its mix, are added automatically.',
+    emptyPool: 'No spots match this filter.',
+    statsHead: 'My results ({bot}, saved in this browser)', colStreet: 'Street', colPlayed: 'Played', colMatched: 'Matched', total: 'Total',
+    reset: 'Reset results', resetConfirm: 'Click again to reset',
+    howHead: 'How is a match scored?',
+    how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand.',
+    keys: 'Keys: F fold · C or X call/check · 1–9 pick a size · S skip · Enter next',
+    learnHead: 'Study material',
+    links: [['README.md', 'About this repo'], ['docs/learning-from-pluribus.md', 'Learning from Pluribus'],
+      ['docs/learning-from-deepstack.md', 'Learning from DeepStack'], ['docs/study-plan.md', '12-week study plan'],
+      ['analysis/pluribus/REPORT.md', 'Pluribus report'], ['docs/resources.md', 'Books, courses and tools']],
+    credits: 'Data: Pluribus vs. pros, 10,000 hands (Brown & Sandholm, Science 2019, converted by uoftcprg/phh-dataset). DeepStack vs. pros (Moravčík et al., Science 2017).',
+    spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
+    sample: ' (random sample of {n} hands)',
+  },
+};
+
+let lang = load('lang', 'zh'); // Chinese first; the button in the corner switches to English
+function t(key, vars = {}) {
+  const s = T[lang][key] ?? T.en[key] ?? key;
+  return typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (_, v) => (vars[v] ?? '')) : s;
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = (x) => Math.round(x * 100) / 100;
+const bb = (x) => `${r2(x)}bb`;
+const $ = (id) => document.getElementById(id);
+
+const S = {
+  index: [],
+  data: {},
+  bot: load('bot', 'pluribus'),
+  street: load('street', 'all'),
+  mode: 'random',
+  pool: [],
+  pos: 0,
+  cur: null, // [hand index, quiz index]
+  ans: null,
+  session: { n: 0, m: 0 },
+  err: '',
+  flash: '',
+  resetArmed: false,
+};
+
+/* ---------- storage: results and mistakes ---------- */
+function stats() { return load('stats', {}); }
+function bumpStats(street, same) {
+  const all = stats();
+  const mine = all[S.bot] || (all[S.bot] = {});
+  const row = mine[street] || (mine[street] = [0, 0]);
+  row[0] += 1; row[1] += same ? 1 : 0;
+  save('stats', all);
+}
+function mistakes() { return load('mistakes', {}); }
+function mistakeKey(h, q) { return `${h.id}|${q[0]}`; }
+function hasMistake(key) { return (mistakes()[S.bot] || []).includes(key); }
+function setMistake(key, on) {
+  const all = mistakes();
+  const list = new Set(all[S.bot] || []);
+  if (on) list.add(key); else list.delete(key);
+  all[S.bot] = [...list];
+  save('mistakes', all);
+}
+
+/* ---------- helpers ---------- */
+const positions = (n) => (n === 2 ? POSHU : n === 6 ? POS6 : Array.from({ length: n }, (_, i) => `p${i + 1}`));
+const split = (s) => (s.match(/../g) || []);
+function cardHtml(c) {
+  if (!c || c[0] === '?') return '<span class="c back">??</span>';
+  const rank = c[0] === 'T' ? '10' : c[0];
+  const cls = c[1] === 'c' ? 'c_' : c[1];
+  return `<span class="c ${cls}">${rank}${SUIT[c[1]]}</span>`;
+}
+const cardsHtml = (s) => `<span class="cards">${split(s).map(cardHtml).join('')}</span>`;
+const hiddenHtml = () => `<span class="cards">${cardHtml('??')}${cardHtml('??')}</span>`;
+function handClass(hole) {
+  let [a, b] = split(hole);
+  if (RANKS.indexOf(a[0]) > RANKS.indexOf(b[0])) [a, b] = [b, a];
+  if (a[0] === b[0]) return a[0] + b[0];
+  return a[0] + b[0] + (a[1] === b[1] ? 's' : 'o');
+}
+function spotName(spot, h) {
+  if (!spot) return '';
+  if (spot.startsWith('RFI ')) {
+    const pos = spot.slice(4);
+    return t('spot').rfi.replace('{pos}', pos === 'SB' && h.p.length === 2 ? 'SB (BTN)' : pos);
+  }
+  return t('spot')[spot] || spot;
+}
+function actText(a) {
+  const [, , k, added, to, size, allin] = a;
+  const ai = allin ? t('allinTag') : '';
+  if (k === 'f') return t('fold');
+  if (k === 'x') return t('checks');
+  if (k === 'c') return t('callsX', { x: bb(added) }) + ai;
+  if (k === 'b') return t('betsX', { x: bb(to), p: Math.round(size * 100) }) + ai;
+  return t('raisesTo', { x: bb(to) }) + ai;
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ---------- data and pool ---------- */
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+}
+async function loadBot() {
+  if (!S.data[S.bot]) {
+    $('hand').innerHTML = `<p class="muted">${t('loading')}</p>`;
+    $('panel').innerHTML = '';
+    const entry = S.index.find((e) => e.key === S.bot) || S.index[0];
+    S.bot = entry.key;
+    const d = await fetchJson(`web/${entry.file}`);
+    d.byId = new Map(d.hands.map((h, i) => [h.id, i]));
+    S.data[S.bot] = d;
+  }
+  buildPool();
+  next();
+}
+function buildPool() {
+  const d = S.data[S.bot];
+  if (!d) return; // still loading
+  const want = STREET_SETS[S.street];
+  const pool = [];
+  if (S.mode === 'mistakes') {
+    for (const key of mistakes()[S.bot] || []) {
+      const [id, idx] = key.split('|');
+      const hi = d.byId.get(id);
+      if (hi === undefined) continue;
+      const h = d.hands[hi];
+      const qi = h.q.findIndex((q) => q[0] === Number(idx));
+      if (qi >= 0 && want.includes(h.a[h.q[qi][0]][1])) pool.push([hi, qi]);
+    }
+  } else {
+    d.hands.forEach((h, hi) => h.q.forEach((q, qi) => { if (want.includes(h.a[q[0]][1])) pool.push([hi, qi]); }));
+  }
+  S.pool = shuffle(pool);
+  S.pos = 0;
+}
+function next() {
+  S.ans = null; S.err = ''; S.flash = '';
+  if (S.mode === 'mistakes') buildPool(); // the list changes as you answer
+  if (!S.pool.length) { S.cur = null; render(); return; }
+  if (S.pos >= S.pool.length) { shuffle(S.pool); S.pos = 0; }
+  S.cur = S.pool[S.pos++];
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- answering ---------- */
+function answer(kind, to) {
+  if (S.ans || !S.cur) return;
+  const d = S.data[S.bot];
+  const h = d.hands[S.cur[0]];
+  const q = h.q[S.cur[1]];
+  const [idx, pot, call, , sb, spot] = q;
+  const a = h.a[idx];
+  let frac = null;
+  if (kind === 'bet') frac = to / pot;
+  if (kind === 'raise') frac = (to - sb) / (pot + call);
+  const same = GROUP[kind] === GROUP[a[2]];
+  let mix = null;
+  if (spot && d.grids[spot]) {
+    const f = d.grids[spot][handClass(h.h[h.hero])];
+    if (f) {
+      const n = Object.values(f).reduce((x, y) => x + y, 0);
+      const mine = Object.entries(f).filter(([k]) => GROUP[k] === GROUP[kind]).reduce((x, [, v]) => x + v, 0);
+      mix = { f, n, mine };
+    }
+  }
+  const inMix = !same && mix && mix.mine > 0;
+  S.ans = { kind, to, frac, same, mix, inMix };
+  S.session.n += 1; S.session.m += same ? 1 : 0;
+  bumpStats(a[1], same);
+  const key = mistakeKey(h, q);
+  if (!same && !inMix && !hasMistake(key)) { setMistake(key, true); S.flash = t('autoAdded'); }
+  if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = t('removed'); }
+  render();
+  // The hand above grows when revealed: bring the verdict up, with the hand's result just above it.
+  const top = $('panel').getBoundingClientRect().top + window.scrollY;
+  window.scrollTo({ top: Math.max(0, top - window.innerHeight * 0.4), behavior: 'smooth' });
+}
+
+function presets(q) {
+  const [, pot, call, stack, sb] = q;
+  const out = [];
+  if (call === 0) {
+    for (const p of [0.25, 0.33, 0.5, 0.75, 1, 1.5, 2]) {
+      const to = r2(pot * p);
+      if (to >= 1 && to < stack) out.push({ label: `${Math.round(p * 100)}%`, to });
+    }
+    out.push({ label: t('allin'), to: stack });
+    return { kind: 'bet', list: out };
+  }
+  if (stack <= call) return { kind: 'raise', list: [] };
+  const maxTo = r2(stack + (sb - call));
+  const seen = new Set();
+  const add = (label, to) => {
+    to = r2(to);
+    if (to > sb && to < maxTo && !seen.has(to)) { seen.add(to); out.push({ label, to }); }
+  };
+  for (const m of [2, 2.5, 3, 4]) add(`${m}x`, sb * m);
+  add(t('potRaise'), sb + pot + call);
+  out.sort((x, y) => x.to - y.to);
+  out.push({ label: t('allin'), to: maxTo });
+  return { kind: 'raise', list: out };
+}
+
+/* ---------- rendering ---------- */
+function renderHand(h, upto) {
+  const n = h.p.length;
+  const pos = positions(n);
+  const reveal = upto == null;
+  const board = split(h.b);
+  const acts = reveal ? h.a : h.a.slice(0, upto);
+  const last = reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[upto][1];
+  const folded = new Set(acts.filter((a) => a[2] === 'f').map((a) => a[0]));
+  const stack = new Set(h.s).size === 1 ? bb(h.s[0]) : '';
+  let html = `<div class="hand-meta">${t(n === 2 ? 'handMetaHu' : 'handMeta', { id: esc(h.id), stack })}</div>`;
+  html += '<div class="seats">';
+  h.p.forEach((name, s) => {
+    const cls = `seat${s === h.hero ? ' hero' : ''}${folded.has(s) ? ' folded' : ''}`;
+    const cards = reveal || s === h.hero ? cardsHtml(h.h[s]) : hiddenHtml();
+    html += `<div class="${cls}"><span class="pos">${pos[s]}</span><span class="name">${esc(name)}</span>${cards}</div>`;
+  });
+  html += '</div>';
+
+  let pot = h.bl.reduce((acc, b, s) => acc + Math.min(b, h.s[s]), 0);
+  const live = new Set(h.p.map((_, i) => i));
+  let i = 0;
+  for (let st = 0; st <= last; st++) {
+    const bd = board.slice(0, [0, 3, 4, 5][st]);
+    html += `<section class="street"><header><span class="sname">${t(`street${st}`)}</span>`;
+    if (bd.length) html += `<span class="board cards">${bd.map(cardHtml).join('')}</span>`;
+    html += `<span class="pot">${t('potPlayers', { pot: bb(pot), n: live.size })}</span></header><ol>`;
+    while (i < acts.length && acts[i][1] === st) {
+      const a = acts[i];
+      html += `<li class="${a[0] === h.hero ? 'hero' : ''}"><span class="pos">${pos[a[0]]}</span>`
+        + `<span class="name">${esc(h.p[a[0]])}</span><span class="act k-${a[2]}">${actText(a)}</span></li>`;
+      pot += a[3];
+      if (a[2] === 'f') live.delete(a[0]);
+      i++;
+    }
+    if (!reveal && st === last) {
+      html += `<li class="hero you"><span class="pos">${pos[h.hero]}</span><span class="name">${esc(h.p[h.hero])}</span><span class="act">?</span></li>`;
+    }
+    html += '</ol></section>';
+  }
+  if (reveal) {
+    if (h.sd.length) {
+      html += `<div class="showdown"><h3>${t('showdown')}</h3>`;
+      for (const [s, cat, top, won] of h.sd) {
+        const desc = t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || '');
+        html += `<div class="row"><span class="pos">${pos[s]}</span><span class="name">${esc(h.p[s])}</span>${cardsHtml(h.h[s])}`
+          + `<span>${esc(desc)}</span>${won ? `<span class="win">${t('wins')}</span>` : ''}</div>`;
+      }
+      html += '</div>';
+    }
+    html += `<div class="result"><h3>${t('result')}</h3>`;
+    h.net.forEach((v, s) => {
+      if (!v) return;
+      html += `<div class="row"><span class="pos">${pos[s]}</span><span class="name">${esc(h.p[s])}</span>`
+        + `<span class="num ${v > 0 ? 'win' : 'lose'}">${v > 0 ? '+' : ''}${bb(v)}</span></div>`;
+    });
+    html += '</div>';
+  }
+  return html;
+}
+
+function renderDecision(h, q) {
+  const [idx, pot, call, stack, sb] = q;
+  const pos = positions(h.p.length)[h.hero];
+  const street = h.a[idx][1];
+  let html = `<h2>${t('yourTurn', { pos })} ${cardsHtml(h.h[h.hero])}</h2>`;
+  html += `<div class="facts"><span>${t('pot')} <b>${bb(pot)}</b></span><span>${t('toCall')} <b>${bb(call)}</b></span>`
+    + `<span>${t('stack')} <b>${bb(stack)}</b></span></div>`;
+  if (call > 0 && (street > 0 || sb > 1)) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * call) / (pot + call)) })}</p>`;
+  html += '<div class="actions">';
+  if (call > 0) {
+    html += `<button class="btn fold" data-act="fold">${t('bFold')}</button>`;
+    const allin = stack <= call;
+    html += `<button class="btn passive" data-act="call">${t(allin ? 'bCallAllin' : 'bCall', { x: bb(Math.min(call, stack)) })}</button>`;
+  } else {
+    html += `<button class="btn passive" data-act="check">${t('bCheck')}</button>`;
+  }
+  html += `<button class="btn ghost" data-act="skip">${t('bSkip')}</button></div>`;
+  const ps = presets(q);
+  if (ps.list.length) {
+    html += `<div class="sizes-label">${t(ps.kind === 'bet' ? 'betSizes' : 'raiseSizes')}</div><div class="sizes">`;
+    ps.list.forEach((p, i) => {
+      html += `<button class="size" data-act="${ps.kind}" data-to="${p.to}" title="${i + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small></button>`;
+    });
+    html += `</div><form class="custom" id="custom"><input id="custom-bb" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${t('custom')}">`
+      + `<button class="btn" type="submit">${t('go')}</button>${S.err ? `<span class="err">${esc(S.err)}</span>` : ''}</form>`;
+  }
+  return html;
+}
+
+function mixParts(f) {
+  const n = Object.values(f).reduce((x, y) => x + y, 0) || 1;
+  const g = { aggressive: 0, passive: 0, fold: 0 };
+  for (const [k, v] of Object.entries(f)) g[GROUP[k]] += v;
+  return { r: (100 * g.aggressive) / n, c: (100 * g.passive) / n, f: (100 * g.fold) / n };
+}
+
+function renderRange(d, spot, cls) {
+  const grid = d.grids[spot];
+  let html = '<div class="grid13">';
+  for (let i = 0; i < 13; i++) {
+    for (let j = 0; j < 13; j++) {
+      const c = i === j ? RANKS[i] + RANKS[j] : i < j ? `${RANKS[i]}${RANKS[j]}s` : `${RANKS[j]}${RANKS[i]}o`;
+      const f = grid[c];
+      let style = '';
+      let title = c;
+      if (f) {
+        const m = mixParts(f);
+        const a = m.r.toFixed(1);
+        const b = (m.r + m.c).toFixed(1);
+        style = `background:linear-gradient(to right,var(--raise) 0 ${a}%,var(--call) ${a}% ${b}%,var(--fold) ${b}% 100%)`;
+        title = `${c}: ${t('lgRaise')} ${Math.round(m.r)}% · ${t('lgCall')} ${Math.round(m.c)}% · ${t('lgFold')} ${Math.round(m.f)}% (n=${Object.values(f).reduce((x, y) => x + y, 0)})`;
+      }
+      html += `<div class="cell${f ? '' : ' empty'}${c === cls ? ' me' : ''}" style="${style}" title="${esc(title)}">${c}</div>`;
+    }
+  }
+  return `${html}</div>`;
+}
+
+function legend(m) {
+  return `<div class="legend"><span><i class="bg-raise"></i>${t('lgRaise')} ${Math.round(m.r)}%</span>`
+    + `<span><i class="bg-call"></i>${t('lgCall')} ${Math.round(m.c)}%</span>`
+    + `<span><i class="bg-fold"></i>${t('lgFold')} ${Math.round(m.f)}%</span></div>`;
+}
+
+function renderFeedback(d, h, q) {
+  const A = S.ans;
+  const [idx, , , , , spot] = q;
+  const a = h.a[idx];
+  const bot = d.bot;
+  const cls = handClass(h.h[h.hero]);
+  const mine = { fold: t('fold'), check: t('checks'), call: t('callsX', { x: bb(Math.min(q[2], q[3])) }) }[A.kind]
+    || (A.kind === 'bet' ? t('betsX', { x: bb(A.to), p: Math.round(A.frac * 100) }) : t('raisesTo', { x: bb(A.to) }));
+  let html = A.same ? `<div class="verdict ok">${t('same', { bot })}</div>`
+    : A.inMix ? `<div class="verdict mix">${t('inMix', { bot })}</div>`
+      : `<div class="verdict bad">${t('diff', { bot })}</div>`;
+  html += `<p class="cmp">${t('youDid', { a: esc(mine) })}<br><b>${t('botDid', { bot, a: actText(a) })}</b></p>`;
+  if (A.same && A.frac != null && a[5] && a[1] > 0) { // preflop sizes are clearer in bb, shown above
+    html += `<p class="cmp">${t('sizeCmp', { a: Math.round(A.frac * 100), bot, b: Math.round(a[5] * 100) })}</p>`;
+    if (a[2] === 'r') html += `<p class="note">${t('sizeNoteRaise')}</p>`;
+  }
+  if (A.mix) {
+    const m = mixParts(A.mix.f);
+    html += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(spot, h)), n: A.mix.n })}</p>`;
+    html += `<div class="mixbar">${m.r ? `<span class="bg-raise" style="width:${m.r}%"></span>` : ''}`
+      + `${m.c ? `<span class="bg-call" style="width:${m.c}%"></span>` : ''}${m.f ? `<span class="bg-fold" style="width:${m.f}%"></span>` : ''}</div>`;
+    html += legend(m);
+    if (A.inMix) html += `<p class="note">${t('partOfMix', { p: Math.round((100 * A.mix.mine) / A.mix.n) })}</p>`;
+    else if (!A.same) html += `<p class="note">${t('neverDoes', { bot })}</p>`;
+  }
+  if (spot && d.grids[spot]) {
+    html += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(spot, h)) })}</h3>${renderRange(d, spot, cls)}`
+      + `<p class="note">${t('rangeNote')}</p></div>`;
+  }
+  const key = mistakeKey(h, q);
+  html += `<div class="followup"><button class="btn primary" data-act="next">${t('next')}</button>`
+    + `<button class="btn" data-act="toggle-mistake">${t(hasMistake(key) ? 'removeMistake' : 'addMistake')}</button>`
+    + `${S.flash ? `<span class="flash">${esc(S.flash)}</span>` : ''}</div>`;
+  return html;
+}
+
+function renderStats() {
+  const d = S.data[S.bot];
+  const mine = stats()[S.bot] || {};
+  let rows = '';
+  let tn = 0;
+  let tm = 0;
+  for (let st = 0; st < 4; st++) {
+    const [n, m] = mine[st] || [0, 0];
+    tn += n; tm += m;
+    rows += `<tr><td>${t(`street${st}`)}</td><td>${n}</td><td>${n ? `${m} (${Math.round((100 * m) / n)}%)` : '–'}</td></tr>`;
+  }
+  rows += `<tr><td><b>${t('total')}</b></td><td><b>${tn}</b></td><td><b>${tn ? `${tm} (${Math.round((100 * tm) / tn)}%)` : '–'}</b></td></tr>`;
+  $('stats').innerHTML = `<h2>${t('statsHead', { bot: d ? d.bot : '' })}</h2>`
+    + `<table class="stats"><thead><tr><th>${t('colStreet')}</th><th>${t('colPlayed')}</th><th>${t('colMatched')}</th></tr></thead><tbody>${rows}</tbody></table>`
+    + `<p><button class="ghost" id="reset" type="button">${t(S.resetArmed ? 'resetConfirm' : 'reset')}</button></p>`;
+}
+
+function repoBase() {
+  // On GitHub Pages (user.github.io/repo/), link to the rendered Markdown on github.com.
+  const host = location.hostname;
+  if (host.endsWith('.github.io')) {
+    const user = host.split('.')[0];
+    const repo = location.pathname.split('/').filter(Boolean)[0];
+    if (repo) return `https://github.com/${user}/${repo}/blob/main/`;
+  }
+  return '';
+}
+
+function renderStatic() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('title');
+  $('title').textContent = t('title');
+  $('tagline').textContent = t('tagline');
+  $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('lbl-bot').textContent = t('lblBot');
+  $('lbl-street').textContent = t('lblStreet');
+  $('lbl-mode').textContent = t('lblMode');
+  $('bot').innerHTML = S.index.map((e) => {
+    const fmt = lang === 'zh' ? (e.key === 'pluribus' ? '6 人桌 · 100bb' : '单挑 · 200bb') : e.format;
+    return `<option value="${e.key}"${e.key === S.bot ? ' selected' : ''}>${esc(e.bot)} · ${esc(fmt)}</option>`;
+  }).join('');
+  $('street').innerHTML = Object.keys(STREET_SETS)
+    .map((k) => `<option value="${k}"${k === S.street ? ' selected' : ''}>${t(`s_${k}`)}</option>`).join('');
+  const nm = (mistakes()[S.bot] || []).length;
+  $('mode').innerHTML = `<option value="random"${S.mode === 'random' ? ' selected' : ''}>${t('m_random')}</option>`
+    + `<option value="mistakes"${S.mode === 'mistakes' ? ' selected' : ''}>${t('m_mistakes', { n: nm })}</option>`;
+  $('session').textContent = t('session', { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
+  $('how-head').textContent = t('howHead');
+  $('how').textContent = t('how');
+  $('keys').textContent = t('keys');
+  const base = repoBase();
+  $('learn').innerHTML = `<h2>${t('learnHead')}</h2><div class="learn-links">${t('links')
+    .map(([path, label]) => `<a href="${base}${path}">${esc(label)}</a>`).join('')}</div>`;
+  $('credits').textContent = t('credits');
+}
+
+function render() {
+  renderStatic();
+  const d = S.data[S.bot];
+  if (!d) return;
+  renderStats();
+  if (!S.cur) {
+    $('hand').innerHTML = `<p class="empty-state">${t(S.mode === 'mistakes' ? 'emptyMistakes' : 'emptyPool')}</p>`;
+    $('panel').innerHTML = '';
+    return;
+  }
+  const h = d.hands[S.cur[0]];
+  const q = h.q[S.cur[1]];
+  $('hand').innerHTML = renderHand(h, S.ans ? null : q[0]);
+  $('hand').classList.toggle('revealed', !!S.ans);
+  $('panel').innerHTML = S.ans ? renderFeedback(d, h, q) : renderDecision(h, q);
+}
+
+/* ---------- events ---------- */
+function customSubmit(e) {
+  e.preventDefault();
+  const d = S.data[S.bot];
+  const h = d.hands[S.cur[0]];
+  const q = h.q[S.cur[1]];
+  const [, , call, stack, sb] = q;
+  let v = parseFloat($('custom-bb').value);
+  if (!Number.isFinite(v)) return;
+  if (call === 0) {
+    if (v < Math.min(1, stack) || v > stack + 1e-9) { S.err = t('errBet', { max: bb(stack) }); render(); return; }
+    answer('bet', r2(v));
+  } else {
+    const maxTo = r2(stack + (sb - call));
+    if (v <= sb || v > maxTo + 1e-9) { S.err = t('errRaise', { min: bb(sb), max: bb(maxTo) }); render(); return; }
+    v = r2(v);
+    answer('raise', v);
+  }
+}
+
+function onClick(e) {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'next' || act === 'skip') { next(); return; }
+  if (act === 'toggle-mistake') {
+    const h = S.data[S.bot].hands[S.cur[0]];
+    const key = mistakeKey(h, h.q[S.cur[1]]);
+    setMistake(key, !hasMistake(key));
+    S.flash = '';
+    render();
+    return;
+  }
+  if (act === 'bet' || act === 'raise') { answer(act, parseFloat(el.dataset.to)); return; }
+  answer(act);
+}
+
+function onKey(e) {
+  const tgt = e.target;
+  if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (S.ans) {
+    if (k === 'enter' || k === ' ' || k === 'n') { e.preventDefault(); next(); }
+    return;
+  }
+  if (!S.cur) return;
+  const panel = $('panel');
+  const click = (sel) => { const b = panel.querySelector(sel); if (b) { e.preventDefault(); b.click(); } };
+  if (k === 'f') click('[data-act="fold"]');
+  else if (k === 'c' || k === 'x') click('[data-act="call"], [data-act="check"]');
+  else if (k === 's') click('[data-act="skip"]');
+  else if (/^[1-9]$/.test(k)) {
+    const b = panel.querySelectorAll('.size')[Number(k) - 1];
+    if (b) { e.preventDefault(); b.click(); }
+  }
+}
+
+async function init() {
+  renderStatic();
+  document.addEventListener('click', onClick);
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('submit', (e) => { if (e.target.id === 'custom') customSubmit(e); });
+  $('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
+  $('bot').addEventListener('change', (e) => { S.bot = e.target.value; save('bot', S.bot); S.mode = 'random'; loadBot().catch(fail); });
+  $('street').addEventListener('change', (e) => { S.street = e.target.value; save('street', S.street); buildPool(); next(); });
+  $('mode').addEventListener('change', (e) => { S.mode = e.target.value; buildPool(); next(); });
+  document.addEventListener('click', (e) => {
+    if (e.target.id !== 'reset') { if (S.resetArmed) { S.resetArmed = false; renderStats(); } return; }
+    if (!S.resetArmed) { S.resetArmed = true; renderStats(); return; }
+    const all = stats(); delete all[S.bot]; save('stats', all);
+    S.resetArmed = false; S.session = { n: 0, m: 0 }; render();
+  });
+  try {
+    S.index = await fetchJson('web/data/index.json');
+    if (!S.index.some((e) => e.key === S.bot)) S.bot = S.index[0].key;
+    await loadBot();
+  } catch (err) { fail(err); }
+}
+function fail(err) {
+  console.error(err);
+  $('hand').innerHTML = `<p class="err">${esc(t('loadError'))}</p>`;
+}
+
+init();

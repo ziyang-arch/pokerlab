@@ -1,0 +1,60 @@
+"""Checks on the web trainer's data (web/data/*.json, written by scripts/build_web.py).
+
+The page recomputes pots and amounts to call by adding up the exported actions, so
+these tests replay the JSON the same way and compare with the snapshots taken by
+the Python replay. They need only the committed JSON, not the raw datasets.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+WEB = Path(__file__).resolve().parents[1] / "web" / "data"
+INDEX = WEB / "index.json"
+pytestmark = pytest.mark.skipif(not INDEX.exists(), reason="run scripts/build_web.py first")
+
+
+def datasets():
+    if not INDEX.exists():
+        return []
+    return [entry for entry in json.loads(INDEX.read_text())]
+
+
+@pytest.mark.parametrize("entry", datasets(), ids=lambda e: e["key"])
+def test_web_data_is_consistent(entry):
+    data = json.loads((WEB.parent / entry["file"]).read_text())
+    assert data["hands"], "no hands exported"
+    n_quiz = 0
+    for h in data["hands"]:
+        n = len(h["p"])
+        assert n in (2, 6) and len(h["h"]) == n and len(h["net"]) == n
+        assert abs(sum(h["net"])) < 0.02, f"{h['id']}: chips not conserved"
+        assert len(h["b"]) in (0, 6, 8, 10)
+
+        # replay the exported actions the way web/app.js does
+        commit = [min(b, s) for b, s in zip(h["bl"], h["s"])]
+        stacks = [s - c for s, c in zip(h["s"], commit)]
+        pot = sum(commit)
+        street = 0
+        states = []
+        for seat, st, kind, added, to, size, allin in h["a"]:
+            if st != street:
+                street, commit = st, [0] * n
+            states.append((pot, max(commit) - commit[seat], stacks[seat], max(commit)))
+            if kind in "br":
+                assert abs(commit[seat] + added - to) < 0.02, f"{h['id']}: raise-to mismatch"
+            pot += added
+            commit[seat] += added
+            stacks[seat] -= added
+            assert bool(allin) == (added > 0 and abs(stacks[seat]) < 0.005)
+
+        for idx, q_pot, q_call, q_stack, q_bet, spot in h["q"]:
+            n_quiz += 1
+            assert h["a"][idx][0] == h["hero"], f"{h['id']}: quiz action is not the bot's"
+            got = states[idx]
+            assert all(abs(x - y) < 0.02 for x, y in zip(got, (q_pot, q_call, q_stack, q_bet))), \
+                f"{h['id']} action {idx}: page state {got} != replay {(q_pot, q_call, q_stack, q_bet)}"
+            if spot:
+                assert h["a"][idx][1] == 0 and spot in data["grids"]
+    assert n_quiz > 1000

@@ -1,0 +1,8 @@
+[
+ {
+  "key": "pluribus",
+  "bot": "Pluribus",
+  "format": "6-max, 100bb",
+  "file": "data/pluribus.json"
+ }
+]
