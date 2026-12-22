@@ -29,6 +29,7 @@ const T = {
   zh: {
     title: '扑克 AI 训练场',
     tagline: '坐在超人 AI 的座位上做决定，再看它当时是怎么打的。',
+    home: '← 主页', homeTitle: '回到我的个人主页',
     lblBot: 'AI', lblStreet: '街', lblMode: '模式',
     s_all: '全部', s_preflop: '翻前', s_flop: '翻牌', s_turn: '转牌', s_river: '河牌', s_postflop: '翻后',
     m_random: '随机练习', m_mistakes: '错题本（{n}）', m_gto: '有 GTO 解的题（{n}）',
@@ -121,6 +122,7 @@ const T = {
   en: {
     title: 'Poker AI trainer',
     tagline: "Sit in a superhuman AI's seat, decide, then see what it did.",
+    home: '← Home', homeTitle: 'Back to my homepage',
     lblBot: 'AI', lblStreet: 'Street', lblMode: 'Mode',
     s_all: 'All', s_preflop: 'Preflop', s_flop: 'Flop', s_turn: 'Turn', s_river: 'River', s_postflop: 'Postflop',
     m_random: 'Random', m_mistakes: 'Mistakes ({n})', m_gto: 'Spots with a GTO answer ({n})',
@@ -956,6 +958,8 @@ function renderStatic() {
   $('title').textContent = t('title');
   $('tagline').textContent = t('tagline');
   $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('home').textContent = t('home');
+  $('home').title = t('homeTitle');
   $('lbl-bot').textContent = t('lblBot');
   $('lbl-street').textContent = t(S.format === 'hand' ? 'lblReach' : 'lblStreet');
   $('lbl-mode').textContent = t('lblMode');
