@@ -113,3 +113,28 @@ def test_solve_a_hand(model):
         cards = lambda x: sorted([x[:2], x[2:]])  # noqa: E731
         assert cards(node["hand"]) == cards(h.hole[d.seat])
         assert len(node["ev"]) == len(node["actions"])
+
+
+def test_combo_range_scales_and_keeps_actual_hands():
+    from pokerlab.gto_passes import combo_range, norm
+
+    assert norm("2sAc") == norm("Ac2s")
+    pairs = [["AcKd", 0.5], ["QsQh", 0.25], ["7c2d", 0.0]]
+    out = dict(combo_range(pairs, [norm("Td9d")]))
+    assert out[norm("AcKd")] == 1.0 and out[norm("QsQh")] == 0.5
+    assert norm("7c2d") not in out  # zero weight dropped
+    assert out[norm("Td9d")] == 0.001  # the actual hand stays in
+
+
+@needs_data
+def test_jobs_are_self_contained(model):
+    import json
+
+    h = BOT.load_one("41b/187")
+    job = json.loads(json.dumps(gto.make_job(h, model)))  # survives the trip to another machine
+    assert [p["street"] for p in job["passes"]] == [1, 2, 3]
+    first, *later = job["passes"]
+    assert "oop_range" in first["request"] and "ip_range" in first["request"]
+    for p in later:  # ranges come from the previous pass when the job runs
+        assert not any(k in p["request"] for k in ("oop_range", "ip_range", "oop_combos", "ip_combos"))
+    assert first["request"]["report_ranges"] and not job["passes"][-1]["request"]["report_ranges"]

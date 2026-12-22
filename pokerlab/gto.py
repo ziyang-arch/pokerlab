@@ -36,20 +36,17 @@ Simplifications, as in any solver study (they keep a flop solve near a minute on
 
 from __future__ import annotations
 
-import atexit
 import fcntl
 import json
 import os
 import queue
-import subprocess
 import threading
-import time
 from collections import defaultdict
-from pathlib import Path
 
 from . import phh
 from .cards import grid_classes, hand_class
 from .datasets import ROOT, BotData
+from .gto_passes import norm, run_job
 
 SOLVER = ROOT / "solver" / "target" / "release" / "gto-solve"
 CACHE = ROOT / "data" / "gto"
@@ -68,6 +65,7 @@ PASSES = {
 }
 MAX_ITER = 1000
 MAX_MEM_GB = 6.0
+MAX_EXPL_PCT = 5.0  # a solution with any pass less accurate than this (% of pot) counts as unsolved
 MIN_CLASS_WEIGHT = 0.03  # preflop-model classes below this (relative) weight are left out of the flop ranges
 
 GROUP = {"fold": "f", "check": "c", "call": "c", "bet": "r", "raise": "r"}
@@ -194,11 +192,6 @@ def why_not(hand: phh.Hand) -> str | None:
     return None
 
 
-def _norm(hole: str) -> str:
-    a, b = hole[:2], hole[2:]
-    return a + b if a > b else b + a
-
-
 def class_range(weights: dict[str, float], keep: set[str]) -> str:
     """Range text from hand-class weights. Classes in `keep` (the actual hands) stay in at a small
     weight so the solver reports a strategy for them."""
@@ -209,16 +202,6 @@ def class_range(weights: dict[str, float], keep: set[str]) -> str:
         if w >= MIN_CLASS_WEIGHT or cls in keep:
             parts.append(f"{cls}:{min(w, 1.0):.3f}")
     return ",".join(parts)
-
-
-def combo_range(pairs: list, keep: set[str]) -> list:
-    """(hand, weight) pairs as reported by the solver, scaled so the largest weight is 1; the actual
-    hands in `keep` stay in at a small weight."""
-    top = max((w for _, w in pairs), default=0.0) or 1.0
-    w = {_norm(h): x / top for h, x in pairs}
-    for h in keep:
-        w[h] = max(w.get(h, 0.0), 0.001)
-    return [[h, round(x, 6)] for h, x in w.items() if x >= 1e-5]
 
 
 class Line:
@@ -256,9 +239,10 @@ class Line:
     def board(self, street: int) -> str:
         return "".join(self.hand.board[: street + 2])
 
-    def request(self, street: int, oop_range, ip_range) -> tuple[dict, list]:
+    def request(self, street: int, oop_range=None, ip_range=None) -> tuple[dict, list]:
         """Request for the pass that starts on `street`, and the decision index of each path step.
-        `oop_range`/`ip_range`: range text, or (hand, weight) pairs."""
+        `oop_range`/`ip_range`: range text, (hand, weight) pairs, or None for a later street, whose
+        ranges come from the previous pass when the job runs."""
         cfg = PASSES[street]
         eff = self.eff[street]
         path, steps = [], []
@@ -284,7 +268,8 @@ class Line:
             steps.append(None)
         ranges = {}
         for who, r in (("oop", oop_range), ("ip", ip_range)):
-            ranges[f"{who}_range" if isinstance(r, str) else f"{who}_combos"] = r
+            if r is not None:
+                ranges[f"{who}_range" if isinstance(r, str) else f"{who}_combos"] = r
         req = {
             **ranges,
             "board": self.board(street),
@@ -305,55 +290,48 @@ class Line:
         return req, steps
 
 
-_RUNNING: set = set()
-
-
-@atexit.register
-def _stop_solvers() -> None:
-    """Don't leave a solver running (and using every core) after the program that started it exits."""
-    for proc in list(_RUNNING):
-        proc.kill()
-
-
-def run_solver(req: dict) -> dict:
-    proc = subprocess.Popen([str(SOLVER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True)
-    _RUNNING.add(proc)
-    try:
-        stdout, stderr = proc.communicate(json.dumps(req))
-    finally:
-        _RUNNING.discard(proc)
-    try:
-        return json.loads(stdout)
-    except json.JSONDecodeError:
-        return {"ok": False, "error": f"solver crashed: {stderr.strip()[-300:] or proc.returncode}"}
+def make_job(hand: phh.Hand, model: "PreflopModel") -> dict:
+    """Everything needed to solve a heads-up hand, as plain JSON (see pokerlab/gto_passes.py)."""
+    line = Line(hand)
+    keep_cls = {hand_class(h) for h in line.holes}
+    passes = []
+    for street in line.streets:
+        rng = ([class_range(model.range_of(hand, s), keep_cls) for s in (line.oop, line.ip)]
+               if street == 1 else [None, None])
+        req, steps = line.request(street, *rng)
+        passes.append({"street": street, "steps": steps, "request": req})
+    return {"hand": hand.hand_id, "model": MODEL, "pot": line.pot[1], "stack": line.stack,
+            "keep": [norm(h) for h in line.holes], "passes": passes}
 
 
 def solve_line(hand: phh.Hand, model: "PreflopModel") -> dict:
-    """Run the passes for a heads-up hand. Returns {"passes": [...]} and "error" if a pass failed."""
-    line = Line(hand)
-    keep = {_norm(line.holes[0]), _norm(line.holes[1])}
-    keep_cls = {hand_class(h) for h in line.holes}
-    out: dict = {"passes": [], "pot": line.pot[1], "stack": line.stack}
-    ranges = None
-    for street in line.streets:
-        if street == 1:
-            rng = [class_range(model.range_of(hand, s), keep_cls) for s in (line.oop, line.ip)]
-        elif ranges is None:
-            break
-        else:
-            rng = [combo_range(ranges["oop"], keep), combo_range(ranges["ip"], keep)]
-        req, steps = line.request(street, *rng)
-        res = run_solver(req)
-        if not res.get("ok"):
-            out["error"] = f"{phh.STREETS[street]}: {res.get('error') or 'unknown solver error'}"
-            break
-        ranges = res.pop("street_ranges", [None])[-1] if res.get("street_ranges") else None
-        out["passes"].append({"street": street, "steps": steps, "result": res})
-    return out
+    """Solve a heads-up hand here and return its cache entry ("error" if a pass failed)."""
+    return run_job(make_job(hand, model), str(SOLVER))
+
+
+def eligible_hands(bot: BotData, hands: list[phh.Hand]) -> list[phh.Hand]:
+    """Solvable hands where the bot made a postflop decision, in a fixed random order with the web
+    trainer's hands first, so batches (here or remote) continue where earlier ones stopped."""
+    import random
+
+    pool = [h for h in hands if why_not(h) is None
+            and any(d.player == bot.name and d.street >= 1 for d in h.decisions)]
+    random.Random(0).shuffle(pool)
+    web = ROOT / "web" / "data" / f"{bot.key}.json"
+    if web.exists():
+        ids = {h["id"] for h in json.loads(web.read_text())["hands"]}
+        pool.sort(key=lambda h: h.hand_id not in ids)  # stable: keeps the random order within each group
+    return pool
 
 
 # ---------------------------------------------------------------- cache + API
+
+
+def good(e: dict) -> bool:
+    """A cache entry of the current model whose passes all reached MAX_EXPL_PCT. A pass stopped by its
+    time limit far from that (a slow or busy machine) gets solved again instead of being shown."""
+    return e.get("model") == MODEL and all(
+        p["result"]["exploitability_pct"] <= MAX_EXPL_PCT for p in e.get("passes", []))
 
 
 class GTO:
@@ -386,7 +364,7 @@ class GTO:
                 e = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if e.get("model") == MODEL:
+            if good(e):
                 self.entries[e["hand"]] = e
 
     def cached(self, hand: phh.Hand) -> dict | None:
@@ -403,12 +381,21 @@ class GTO:
             return {"hand": hand.hand_id, "error": reason}
         if not solver_available():
             return {"hand": hand.hand_id, "error": "solver not built: run bash scripts/build_solver.sh"}
-        t = time.time()
-        e = {"hand": hand.hand_id, "model": MODEL, **solve_line(hand, self.preflop), "wall": round(time.time() - t, 1)}
+        e = solve_line(hand, self.preflop)
         with self._lock:
             self.entries[hand.hand_id] = e
             self._append(e)
         return e
+
+    def add(self, e: dict) -> bool:
+        """Add an entry solved elsewhere (scripts/gto_remote.py). False if it's for another model or
+        not accurate enough (see good())."""
+        if not good(e):
+            return False
+        with self._lock:
+            self.entries[e["hand"]] = e
+            self._append(e)
+        return True
 
     def _append(self, e: dict) -> None:
         """Append one entry as a single locked write, so a batch run and a quiz can share the file."""

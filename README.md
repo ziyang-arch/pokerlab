@@ -100,6 +100,23 @@ python3 scripts/quiz.py --solved                                      # only spo
 python3 scripts/build_web.py                                          # web trainer: "spots with a GTO answer" mode
 ```
 
+**Solving on another machine.** Solving every hand takes hours on a laptop. `scripts/gto_remote.py` packs
+the hands still to solve as self-contained jobs (solver requests only, no hand histories), runs them on any
+machine with Python 3.9+ and Rust, and resumes where it stopped if interrupted. `scripts/gto_fetch.sh`
+brings the answers back at any time, even while the run continues:
+
+```bash
+python3 scripts/gto_remote.py pack --bot pluribus --all       # also: --bot deepstack --hands 2000
+rsync -a data/gto/remote/ myserver:poker-gto/
+ssh myserver 'cd poker-gto && cargo build --release --manifest-path solver/Cargo.toml'
+ssh myserver 'cd poker-gto && nohup setsid nice python3 gto_remote.py run jobs-*.jsonl --out results.jsonl \
+    --workers 6 --threads 8 --time-scale 5 > run.log 2>&1 < /dev/null &'
+bash scripts/gto_fetch.sh myserver:poker-gto                   # merge what's done, rebuild the web data
+```
+
+A solution with any pass less accurate than 5% of the pot (stopped by its time limit on a busy machine)
+is not shown; the hand is solved again instead.
+
 ## Headline findings: Pluribus (6-max)
 
 From [the report](analysis/pluribus/REPORT.md). "Pros" = the human players at the same tables.
@@ -142,6 +159,7 @@ pokerlab/            small library, standard library only
   cards.py           hand classes (AKs/AKo) and the 13x13 grid
   display.py         text rendering of hands
   gto.py             GTO answers: preflop model, solver requests street by street, cache
+  gto_passes.py      runs one hand's flop, turn and river passes (standard library only)
   charts.py, report.py  chart and Markdown helpers for the reports
 scripts/
   fetch_data.sh      download the data
@@ -152,6 +170,7 @@ scripts/
   build_web.py       export quiz spots (and their GTO answers) to web/data/ for the web trainer
   build_solver.sh    build the solver (Rust)
   gto_batch.py       pre-solve hands; --status shows progress
+  gto_remote.py      pack jobs, run them on another machine, merge the results; gto_fetch.sh fetches them
 solver/              gto-solve: small Rust wrapper around postflop-solver (AGPL-3.0)
 index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/)
 analysis/            generated reports, charts and stats.json for each bot

@@ -18,8 +18,6 @@ Afterwards, python3 scripts/build_web.py puts the answers into the web trainer.
 from __future__ import annotations
 
 import argparse
-import json
-import random
 import sys
 import time
 from pathlib import Path
@@ -31,18 +29,6 @@ from pokerlab import gto  # noqa: E402
 from pokerlab.datasets import BOTS  # noqa: E402
 
 
-def eligible(bot, hands) -> list:
-    """Solvable hands where the bot made a postflop decision, web-trainer hands first."""
-    pool = [h for h in hands if gto.why_not(h) is None
-            and any(d.player == bot.name and d.street >= 1 for d in h.decisions)]
-    random.Random(0).shuffle(pool)
-    web = ROOT / "web" / "data" / f"{bot.key}.json"
-    if web.exists():
-        ids = {h["id"] for h in json.loads(web.read_text())["hands"]}
-        pool.sort(key=lambda h: h.hand_id not in ids)  # stable: keeps the random order within each group
-    return pool
-
-
 def status() -> None:
     for key, bot in BOTS.items():
         if not bot.exists():
@@ -50,7 +36,7 @@ def status() -> None:
             continue
         hands = bot.load()
         g = gto.GTO(bot, hands)
-        pool = eligible(bot, hands)
+        pool = gto.eligible_hands(bot, hands)
         done = [g.cached(h) for h in pool if g.cached(h)]
         full = sum(1 for e in done if not e.get("error"))
         walls = [e["wall"] for e in done if "wall" in e]
@@ -78,7 +64,7 @@ def main() -> None:
     bot = BOTS[args.bot]
     hands = bot.load()
     g = gto.GTO(bot, hands)
-    todo = [h for h in eligible(bot, hands) if not g.cached(h)]
+    todo = [h for h in gto.eligible_hands(bot, hands) if not g.cached(h)]
     if args.hands:
         todo = todo[: args.hands]
     deadline = time.time() + args.hours * 3600 if args.hours else None
