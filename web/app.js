@@ -71,6 +71,10 @@ const T = {
     how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。翻后两人底池如果已经算好 GTO 解，会显示求解器对你这手牌的频率和每个动作的 EV：在 GTO 策略里、或者只亏底池 2% 以内的选择都不算错。',
     keys: '快捷键：F 弃牌 · C 或 X 跟注/过牌 · 1–9 选尺度 · S 跳过 · Enter 继续 / 下一题',
     learnHead: '学习资料',
+    issue: '反馈问题 / 提建议（GitHub issue）',
+    issueHint: '需要 GitHub 账号；会自动附上当前这手牌的编号和页面版本。',
+    issueBody: '<!-- 写下你遇到的问题或建议；如果是某一手牌的问题，说说哪里不对。 -->',
+    issueInfo: '页面信息（可以删掉）：',
     links: [['README.md', '项目说明'], ['docs/learning-from-pluribus.md', '从 Pluribus 学什么'],
       ['docs/learning-from-deepstack.md', '从 DeepStack 学什么'], ['docs/study-plan.md', '12 周学习计划'],
       ['analysis/pluribus/REPORT.md', 'Pluribus 数据报告'], ['docs/resources.md', '书、课程与工具']],
@@ -164,6 +168,10 @@ const T = {
     how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand. Solved heads-up postflop spots also show the solver\'s frequencies for your hand and the EV of each action: a choice that is part of the GTO strategy, or costs under 2% of the pot, is not counted as a mistake.',
     keys: 'Keys: F fold · C or X call/check · 1–9 pick a size · S skip · Enter continue / next',
     learnHead: 'Study material',
+    issue: 'Report a problem or suggest something (GitHub issue)',
+    issueHint: "Needs a GitHub account; the current hand's id and the page version are filled in.",
+    issueBody: '<!-- Describe the problem or the idea; for a problem with a hand, say what looks wrong. -->',
+    issueInfo: 'Page info (delete if you like):',
     links: [['README.md', 'About this repo'], ['docs/learning-from-pluribus.md', 'Learning from Pluribus'],
       ['docs/learning-from-deepstack.md', 'Learning from DeepStack'], ['docs/study-plan.md', '12-week study plan'],
       ['analysis/pluribus/REPORT.md', 'Pluribus report'], ['docs/resources.md', 'Books, courses and tools']],
@@ -941,6 +949,18 @@ function renderSync() {
   el.innerHTML = html;
 }
 
+const ISSUES = 'https://github.com/ziyang-arch/pokerlab/issues/new';
+// A new-issue link with the hand on screen and the page version filled in, so a report can be traced.
+function issueUrl() {
+  const h = S.cur && S.data[S.bot] ? S.data[S.bot].hands[S.cur[0]] : null;
+  const app = document.querySelector('script[src*="app.js"]');
+  const v = ((app && app.src.match(/v=([0-9a-f]+)/)) || [])[1] || '-';
+  const info = [`bot=${S.bot}`, `format=${S.format}`, `mode=${S.mode}`,
+    `street=${S.format === 'hand' ? S.handStreet : S.street}`,
+    h && `hand=${h.id}`, h && `decision=${S.cur[1] + 1}`, `lang=${lang}`, `app=${v}`].filter(Boolean).join(' · ');
+  return `${ISSUES}?body=${encodeURIComponent(`${t('issueBody')}\n\n\n---\n${t('issueInfo')} ${info}\n`)}`;
+}
+
 function repoBase() {
   // On GitHub Pages (user.github.io/repo/), link to the rendered Markdown on github.com.
   const host = location.hostname;
@@ -986,6 +1006,9 @@ function renderStatic() {
   $('learn').innerHTML = `<h2>${t('learnHead')}</h2><div class="learn-links">${t('links')
     .map(([path, label]) => `<a href="${base}${path}">${esc(label)}</a>`).join('')}</div>`;
   $('credits').textContent = t('credits');
+  $('issue').textContent = t('issue');
+  $('issue').href = issueUrl();
+  $('issue-hint').textContent = t('issueHint');
 }
 
 function render() {
