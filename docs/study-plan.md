@@ -151,7 +151,9 @@ Learn these in order; each one builds on the one before. "Done when" is a concre
 
 Add 20–30 minutes of bot study to the Drills block from week 4 onward. Each quiz mismatch is a prompt to
 ask "why?", not a verdict. The bots mix their actions, and the quiz tells you when your choice is part of
-the mix. Every quiz below also runs in the web trainer (`index.html`): pick the AI and street from the
+the mix. In heads-up postflop spots it also shows the solver's answer for your hand, with the EV each
+action loses against the best one: spend your review time on the choices that cost more than about 2% of
+the pot, not on every difference from the bot (see the README's "GTO answers"). Every quiz below also runs in the web trainer (`index.html`): pick the AI and street from the
 menus, and it keeps your score and a list of your mistakes in the browser.
 
 | Weeks | Run | Read |

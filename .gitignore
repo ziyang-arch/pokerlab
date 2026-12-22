@@ -1,5 +1,9 @@
 # downloaded datasets (re-create with scripts/fetch_data.sh)
 data/raw/
+# GTO solutions and preflop tables (re-create with scripts/gto_batch.py)
+data/gto/
+# Rust build output of the solver (scripts/build_solver.sh)
+solver/target/
 __pycache__/
 *.pyc
 .pytest_cache/

@@ -1,0 +1,17 @@
+[package]
+name = "gto-solve"
+version = "0.1.0"
+edition = "2021"
+description = "Solve one heads-up postflop spot from a JSON request with postflop-solver"
+# Links postflop-solver (AGPL-3.0-or-later), so this small wrapper is AGPL too.
+license = "AGPL-3.0-or-later"
+publish = false
+
+[dependencies]
+postflop-solver = { git = "https://github.com/b-inary/postflop-solver", rev = "9d1509fe5077d019825f833eed04b16d342dfda1", default-features = false, features = ["rayon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true

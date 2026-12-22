@@ -3,7 +3,10 @@
    Hand record: id, p (names), h (hole cards), b (board), s (stacks), bl (blinds), hero (bot seat),
    a (actions: [seat, street, kind f/x/c/b/r, added, raise_to, size, all_in]),
    sd (showdown: [seat, category, top ranks, won]), net, q (quiz: [action index, pot, to_call,
-   stack, street_bet, preflop spot]). */
+   stack, street_bet, preflop spot]), and for solved hands g (GTO: {action index: {a: actions
+   [kind f/x/c/b/r/A, street total], f: frequency with the bot's hand, l: EV loss vs. the best action,
+   r: whole-range frequency, t: action taken, x: solver accuracy in % of pot, o / hr: reliability
+   flags}}). */
 'use strict';
 
 const STORE = 'pokerlab.v1.';
@@ -26,7 +29,7 @@ const T = {
     tagline: '坐在超人 AI 的座位上做决定，再看它当时是怎么打的。',
     lblBot: 'AI', lblStreet: '街', lblMode: '模式',
     s_all: '全部', s_preflop: '翻前', s_flop: '翻牌', s_turn: '转牌', s_river: '河牌', s_postflop: '翻后',
-    m_random: '随机练习', m_mistakes: '错题本（{n}）',
+    m_random: '随机练习', m_mistakes: '错题本（{n}）', m_gto: '有 GTO 解的题（{n}）',
     loading: '加载中…',
     loadError: '数据加载失败。在本地请先在 repo 目录运行 python3 -m http.server，再打开 http://localhost:8000',
     session: '本次 {m}/{n} 一致 · 题库 {pool} 题',
@@ -62,7 +65,7 @@ const T = {
     statsHead: '我的成绩（{bot}，保存在这个浏览器里）', colStreet: '街', colPlayed: '做题', colMatched: '一致', total: '合计',
     reset: '清空成绩', resetConfirm: '再点一次确认清空',
     howHead: '怎么算“对”？',
-    how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。',
+    how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。翻后两人底池如果已经算好 GTO 解，会显示求解器对你这手牌的频率和每个动作的 EV：在 GTO 策略里、或者只亏底池 2% 以内的选择都不算错。',
     keys: '快捷键：F 弃牌 · C 或 X 跟注/过牌 · 1–9 选尺度 · S 跳过 · Enter 下一题',
     learnHead: '学习资料',
     links: [['README.md', '项目说明'], ['docs/learning-from-pluribus.md', '从 Pluribus 学什么'],
@@ -71,13 +74,29 @@ const T = {
     credits: '数据：Pluribus 对职业玩家的 10,000 手（Brown & Sandholm, Science 2019，由 uoftcprg/phh-dataset 转换）。DeepStack 对职业玩家的手牌（Moravčík 等, Science 2017）。',
     spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
     sample: '（随机抽样 {n} 手）',
+    emptyGto: '还没有算好 GTO 解的题。在电脑上运行 python3 scripts/gto_batch.py，再运行 python3 scripts/build_web.py。',
+    diffGtoOk: '≈ 和 {bot} 不同，但 GTO 认可你的选择',
+    gtoHead: 'GTO 解：你的手牌 {cards}',
+    gtoCols: ['动作', 'GTO 频率', 'EV（和最佳比）', '整个范围'],
+    gF: '弃牌', gX: '过牌', gC: '跟注', gB: '下注 {x}（{p}%）', gR: '加注到 {x}', gA: '全下 {x}',
+    gBest: '最佳', gYou: '你', gBoth: '你和 {bot}',
+    gtoOk: '✓ 在 GTO 策略里（{p}% 的时候这样打）',
+    gtoSmall: '≈ 小偏差：GTO {how}，但只亏 {x}（底池的 {p}%）',
+    gtoBad: '✗ GTO {how}，比最佳选择亏 {x}（底池的 {p}%）',
+    gNever: '从不这样打', gSometimes: '只有 {p}% 的时候这样打',
+    gtoYou: '你：{v}', gtoBot: '{bot}：{v}', gtoNoMatch: '你的动作不在求解器的选项里。',
+    gtoNearest: '（你的尺度按最接近的求解器选项算：{a}）',
+    gtoAcc: '求解器精度约为底池的 {x}%。双方进入翻牌的范围是按 AI 的翻前频率估计的，下注尺度只能从一份固定菜单里选。',
+    gtoOff: '对手只有很少一部分范围会这样走到这里，这个点偏离均衡路径，结论没那么可靠。',
+    gtoRare: 'GTO 很少拿着这手牌走到这里：它在前面的街通常会换一种打法。',
+    gtoMissing: '这一手没有 GTO 解：多人底池求解器算不了，或者这手还没有计算。',
   },
   en: {
     title: 'Poker AI trainer',
     tagline: "Sit in a superhuman AI's seat, decide, then see what it did.",
     lblBot: 'AI', lblStreet: 'Street', lblMode: 'Mode',
     s_all: 'All', s_preflop: 'Preflop', s_flop: 'Flop', s_turn: 'Turn', s_river: 'River', s_postflop: 'Postflop',
-    m_random: 'Random', m_mistakes: 'Mistakes ({n})',
+    m_random: 'Random', m_mistakes: 'Mistakes ({n})', m_gto: 'Spots with a GTO answer ({n})',
     loading: 'Loading…',
     loadError: 'Could not load the data. Locally, run python3 -m http.server in the repo, then open http://localhost:8000',
     session: 'Session {m}/{n} matched · {pool} in pool',
@@ -113,7 +132,7 @@ const T = {
     statsHead: 'My results ({bot}, saved in this browser)', colStreet: 'Street', colPlayed: 'Played', colMatched: 'Matched', total: 'Total',
     reset: 'Reset results', resetConfirm: 'Click again to reset',
     howHead: 'How is a match scored?',
-    how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand.',
+    how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand. Solved heads-up postflop spots also show the solver\'s frequencies for your hand and the EV of each action: a choice that is part of the GTO strategy, or costs under 2% of the pot, is not counted as a mistake.',
     keys: 'Keys: F fold · C or X call/check · 1–9 pick a size · S skip · Enter next',
     learnHead: 'Study material',
     links: [['README.md', 'About this repo'], ['docs/learning-from-pluribus.md', 'Learning from Pluribus'],
@@ -122,6 +141,22 @@ const T = {
     credits: 'Data: Pluribus vs. pros, 10,000 hands (Brown & Sandholm, Science 2019, converted by uoftcprg/phh-dataset). DeepStack vs. pros (Moravčík et al., Science 2017).',
     spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
     sample: ' (random sample of {n} hands)',
+    emptyGto: 'No spots have a GTO answer yet. On your computer, run python3 scripts/gto_batch.py, then python3 scripts/build_web.py.',
+    diffGtoOk: '≈ Different from {bot}, but GTO approves your choice',
+    gtoHead: 'GTO answer for your hand {cards}',
+    gtoCols: ['Action', 'GTO frequency', 'EV vs. best', 'Whole range'],
+    gF: 'fold', gX: 'check', gC: 'call', gB: 'bet {x} ({p}%)', gR: 'raise to {x}', gA: 'all-in {x}',
+    gBest: 'best', gYou: 'you', gBoth: 'you and {bot}',
+    gtoOk: '✓ Part of the GTO strategy ({p}% of the time)',
+    gtoSmall: '≈ Small deviation: GTO {how}, but it costs just {x} ({p}% of the pot)',
+    gtoBad: '✗ GTO {how}; it costs {x} ({p}% of the pot) against the best option',
+    gNever: 'never does this', gSometimes: 'does this only {p}% of the time',
+    gtoYou: 'You: {v}', gtoBot: '{bot}: {v}', gtoNoMatch: "Your action isn't among the solver's options.",
+    gtoNearest: '(your size is matched to the nearest solver option: {a})',
+    gtoAcc: "Solver accuracy: about {x}% of the pot. The ranges each player brings to the flop are estimated from the AI's preflop frequencies, and bet sizes come from a fixed menu.",
+    gtoOff: "Only a small part of the opponent's range gets here in the solution, so this spot is off the equilibrium path and the answer is less reliable.",
+    gtoRare: 'GTO rarely holds this hand here: it would usually have played it differently on an earlier street.',
+    gtoMissing: 'No GTO answer for this hand: either 3+ players saw the flop (two-player solvers only) or it has not been solved yet.',
   },
 };
 
@@ -227,6 +262,7 @@ async function loadBot() {
     S.bot = entry.key;
     const d = await fetchJson(`web/${entry.file}`);
     d.byId = new Map(d.hands.map((h, i) => [h.id, i]));
+    d.gtoCount = d.hands.reduce((n, h) => n + h.q.filter((q) => h.g && h.g[q[0]]).length, 0);
     S.data[S.bot] = d;
   }
   buildPool();
@@ -247,7 +283,10 @@ function buildPool() {
       if (qi >= 0 && want.includes(h.a[h.q[qi][0]][1])) pool.push([hi, qi]);
     }
   } else {
-    d.hands.forEach((h, hi) => h.q.forEach((q, qi) => { if (want.includes(h.a[q[0]][1])) pool.push([hi, qi]); }));
+    const gtoOnly = S.mode === 'gto';
+    d.hands.forEach((h, hi) => h.q.forEach((q, qi) => {
+      if (want.includes(h.a[q[0]][1]) && (!gtoOnly || (h.g && h.g[q[0]]))) pool.push([hi, qi]);
+    }));
   }
   S.pool = shuffle(pool);
   S.pos = 0;
@@ -283,17 +322,89 @@ function answer(kind, to) {
       mix = { f, n, mine };
     }
   }
+  const gto = gtoAnswer(h, q, kind, to);
   const inMix = !same && mix && mix.mine > 0;
-  S.ans = { kind, to, frac, same, mix, inMix };
+  const gtoOk = !same && gto && gto.ok;
+  S.ans = { kind, to, frac, same, mix, inMix, gto, gtoOk };
   S.session.n += 1; S.session.m += same ? 1 : 0;
   bumpStats(a[1], same);
   const key = mistakeKey(h, q);
-  if (!same && !inMix && !hasMistake(key)) { setMistake(key, true); S.flash = t('autoAdded'); }
+  if (!same && !inMix && !gtoOk && !hasMistake(key)) { setMistake(key, true); S.flash = t('autoAdded'); }
   if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = t('removed'); }
   render();
   // The hand above grows when revealed: bring the verdict up, with the hand's result just above it.
   const top = $('panel').getBoundingClientRect().top + window.scrollY;
   window.scrollTo({ top: Math.max(0, top - window.innerHeight * 0.4), behavior: 'smooth' });
+}
+
+/* The solver action closest to an answer: same kind for fold/check/call, nearest amount for bets and
+   raises (`to` and the solver's amounts are both street totals in bb). */
+function gtoAnswer(h, q, kind, to) {
+  const node = h.g && h.g[q[0]];
+  if (!node) return null;
+  const k = { fold: 'f', check: 'x', call: 'c' }[kind];
+  let you = -1;
+  if (k) you = node.a.findIndex((x) => x[0] === k);
+  else {
+    let bd = Infinity;
+    node.a.forEach((x, i) => {
+      if ('brA'.includes(x[0]) && Math.abs(x[1] - to) < bd) { bd = Math.abs(x[1] - to); you = i; }
+    });
+  }
+  const pot = q[1];
+  const ok = you >= 0 && (Math.round(100 * node.f[you]) >= 10 || (100 * node.l[you]) / pot < 2);
+  return { node, you, ok, pot };
+}
+
+function gtoLabel(x, pot) {
+  const [k, amt] = x;
+  if (k === 'f') return t('gF');
+  if (k === 'x') return t('gX');
+  if (k === 'c') return t('gC');
+  if (k === 'b') return t('gB', { x: bb(amt), p: Math.round((100 * amt) / pot) });
+  if (k === 'r') return t('gR', { x: bb(amt) });
+  return t('gA', { x: bb(amt) });
+}
+
+function gtoVerdict(node, i, pot) {
+  const f = node.f[i];
+  const loss = node.l[i];
+  const pct = (100 * loss) / pot;
+  const p = Math.round(100 * f); // judge the number shown in the table
+  if (p >= 10) return t('gtoOk', { p });
+  const how = p === 0 ? t('gNever') : t('gSometimes', { p });
+  if (pct < 2) return t('gtoSmall', { how, x: bb(loss), p: pct.toFixed(1) });
+  return t('gtoBad', { how, x: bb(loss), p: Math.round(pct) });
+}
+
+function renderGto(d, h, A) {
+  const { node, you, pot } = A.gto;
+  const bot = d.bot;
+  const cols = t('gtoCols');
+  let rows = '';
+  node.a.forEach((x, i) => {
+    const f = Math.round(100 * node.f[i]);
+    const ev = node.l[i] < 0.005 ? t('gBest') : `−${bb(node.l[i])}`;
+    const mark = i === you && i === node.t ? t('gBoth', { bot }) : i === you ? t('gYou') : i === node.t ? bot : '';
+    rows += `<tr class="${i === you ? 'me' : ''}"><td>${esc(gtoLabel(x, pot))}</td>`
+      + `<td><span class="fbar"><span style="width:${f}%"></span></span>${f}%</td>`
+      + `<td>${ev}</td><td>${Math.round(100 * node.r[i])}%</td><td class="mark">${esc(mark)}</td></tr>`;
+  });
+  let html = `<div class="gto"><h3>${t('gtoHead', { cards: cardsHtml(h.h[h.hero]) })}</h3>`
+    + `<table class="gto-table"><thead><tr><th>${cols[0]}</th><th>${cols[1]}</th><th>${cols[2]}</th><th>${cols[3]}</th><th></th></tr></thead>`
+    + `<tbody>${rows}</tbody></table>`;
+  if (you < 0) html += `<p class="cmp">${t('gtoNoMatch')}</p>`;
+  else {
+    if ('brA'.includes(node.a[you][0]) && A.to != null && Math.abs(node.a[you][1] - A.to) > 0.1 * pot) {
+      html += `<p class="note">${t('gtoNearest', { a: esc(gtoLabel(node.a[you], pot)) })}</p>`;
+    }
+    html += `<p class="cmp">${t('gtoYou', { v: gtoVerdict(node, you, pot) })}</p>`;
+  }
+  if (you !== node.t) html += `<p class="cmp">${t('gtoBot', { bot, v: gtoVerdict(node, node.t, pot) })}</p>`;
+  if (node.o) html += `<p class="note">${t('gtoOff')}</p>`;
+  if (node.hr) html += `<p class="note">${t('gtoRare')}</p>`;
+  html += `<p class="note">${t('gtoAcc', { x: node.x })}</p></div>`;
+  return html;
 }
 
 function presets(q) {
@@ -455,13 +566,16 @@ function renderFeedback(d, h, q) {
   const mine = { fold: t('fold'), check: t('checks'), call: t('callsX', { x: bb(Math.min(q[2], q[3])) }) }[A.kind]
     || (A.kind === 'bet' ? t('betsX', { x: bb(A.to), p: Math.round(A.frac * 100) }) : t('raisesTo', { x: bb(A.to) }));
   let html = A.same ? `<div class="verdict ok">${t('same', { bot })}</div>`
-    : A.inMix ? `<div class="verdict mix">${t('inMix', { bot })}</div>`
-      : `<div class="verdict bad">${t('diff', { bot })}</div>`;
+    : A.gtoOk ? `<div class="verdict mix">${t('diffGtoOk', { bot })}</div>`
+      : A.inMix ? `<div class="verdict mix">${t('inMix', { bot })}</div>`
+        : `<div class="verdict bad">${t('diff', { bot })}</div>`;
   html += `<p class="cmp">${t('youDid', { a: esc(mine) })}<br><b>${t('botDid', { bot, a: actText(a) })}</b></p>`;
   if (A.same && A.frac != null && a[5] && a[1] > 0) { // preflop sizes are clearer in bb, shown above
     html += `<p class="cmp">${t('sizeCmp', { a: Math.round(A.frac * 100), bot, b: Math.round(a[5] * 100) })}</p>`;
     if (a[2] === 'r') html += `<p class="note">${t('sizeNoteRaise')}</p>`;
   }
+  if (A.gto) html += renderGto(d, h, A);
+  else if (a[1] > 0) html += `<p class="note">${t('gtoMissing')}</p>`;
   if (A.mix) {
     const m = mixParts(A.mix.f);
     html += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(spot, h)), n: A.mix.n })}</p>`;
@@ -527,7 +641,8 @@ function renderStatic() {
     .map((k) => `<option value="${k}"${k === S.street ? ' selected' : ''}>${t(`s_${k}`)}</option>`).join('');
   const nm = (mistakes()[S.bot] || []).length;
   $('mode').innerHTML = `<option value="random"${S.mode === 'random' ? ' selected' : ''}>${t('m_random')}</option>`
-    + `<option value="mistakes"${S.mode === 'mistakes' ? ' selected' : ''}>${t('m_mistakes', { n: nm })}</option>`;
+    + `<option value="mistakes"${S.mode === 'mistakes' ? ' selected' : ''}>${t('m_mistakes', { n: nm })}</option>`
+    + `<option value="gto"${S.mode === 'gto' ? ' selected' : ''}>${t('m_gto', { n: (S.data[S.bot] || {}).gtoCount || 0 })}</option>`;
   $('session').textContent = t('session', { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
   $('how-head').textContent = t('howHead');
   $('how').textContent = t('how');
@@ -544,7 +659,8 @@ function render() {
   if (!d) return;
   renderStats();
   if (!S.cur) {
-    $('hand').innerHTML = `<p class="empty-state">${t(S.mode === 'mistakes' ? 'emptyMistakes' : 'emptyPool')}</p>`;
+    const empty = { mistakes: 'emptyMistakes', gto: 'emptyGto' }[S.mode] || 'emptyPool';
+    $('hand').innerHTML = `<p class="empty-state">${t(empty)}</p>`;
     $('panel').innerHTML = '';
     return;
   }

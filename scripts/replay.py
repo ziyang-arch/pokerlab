@@ -6,6 +6,11 @@
     python3 scripts/replay.py --river-overbets 5 # hands where Pluribus overbet the river
     python3 scripts/replay.py --turn-donks 5     # hands where Pluribus led the turn into the flop bettor
     python3 scripts/replay.py --bot deepstack --random 2
+    python3 scripts/replay.py 41b/187 --gto      # add the GTO answer under every decision
+
+With --gto, each heads-up postflop decision gets the solver's mix for that player's hand and how the
+action played scores; preflop decisions get the bot's own (smoothed) frequencies as an approximation.
+A hand that isn't solved yet is solved first: about 20 s for Pluribus, about a minute for DeepStack.
 """
 
 from __future__ import annotations
@@ -22,6 +27,31 @@ from pokerlab import phh  # noqa: E402
 from pokerlab.datasets import BOTS  # noqa: E402
 from pokerlab.display import render  # noqa: E402
 
+GTO_NOTE_MIN = 0.97  # preflop: skip decisions the bot makes this reliably (e.g. folding 72o)
+
+
+def gto_notes(g, h: phh.Hand) -> dict[int, str]:
+    from pokerlab import gto
+
+    notes = {}
+    reason = gto.why_not(h)
+    if reason is None:
+        if not g.cached(h):
+            print(f"Solving hand {h.hand_id}…", file=sys.stderr, flush=True)
+        e = g.solve(h)
+        if e.get("error"):
+            print(f"  ({e['error']})", file=sys.stderr)
+        for idx, node in g.nodes(h).items():
+            notes[idx] = gto.compact(node, h.decisions[idx])
+    for d in h.decisions:
+        if d.street == 0:
+            mix, _ = g.preflop.decision_mix(d)
+            if max(mix) < GTO_NOTE_MIN:
+                notes[d.index] = gto.preflop_compact(mix, d)
+        elif reason and d.index not in notes:
+            notes[d.index] = f"GTO: not solved ({reason})"
+    return notes
+
 
 
 def main() -> None:
@@ -35,13 +65,23 @@ def main() -> None:
     ap.add_argument("--turn-donks", type=int, metavar="N")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--hide", action="store_true", help="hide hole cards other than the bot's")
+    ap.add_argument("--gto", action="store_true", help="show the GTO answer under each decision")
     args = ap.parse_args()
 
     bot = BOTS[args.bot]
     BOT = bot.name
+    g = None
+    if args.gto:
+        from pokerlab.gto import GTO
+
+        g = GTO(bot)
+
+    def show(h: phh.Hand) -> None:
+        notes = gto_notes(g, h) if g else None
+        print(render(h, hero=h.seat_of(BOT), reveal=not args.hide, notes=notes))
+
     if args.hand_id:
-        h = bot.load_one(args.hand_id)
-        print(render(h, hero=h.seat_of(BOT), reveal=not args.hide))
+        show(bot.load_one(args.hand_id))
         return
 
     hands = bot.load()
@@ -70,7 +110,7 @@ def main() -> None:
         ap.print_help()
         return
     for h in pick:
-        print(render(h, hero=h.seat_of(BOT), reveal=not args.hide))
+        show(h)
         print("\n" + "─" * 60 + "\n")
 
 

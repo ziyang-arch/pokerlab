@@ -24,6 +24,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 | If you want to… | Read / run |
 |---|---|
 | Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`), or `python3 scripts/quiz.py` |
+| See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
 | Look up any stat (preflop ranges, c-bets, sizes, river bluffs) | [analysis/pluribus/REPORT.md](analysis/pluribus/REPORT.md), [analysis/deepstack/REPORT.md](analysis/deepstack/REPORT.md) |
@@ -52,6 +53,50 @@ pip install -r requirements.txt            # only for charts and tests
 python3 scripts/pluribus_report.py         # rebuild analysis/pluribus/
 python3 scripts/deepstack_report.py        # rebuild analysis/deepstack/
 python3 -m pytest -q                       # replay checked against every recorded result
+```
+
+## GTO answers
+
+For every heads-up postflop decision, the quiz, the replay (`--gto`) and the web trainer can show what
+a solver plays with that exact hand: how often it takes each action, and how much each action is worth
+compared with the best one. That tells you whether a choice that differs from the bot's is still fine
+(part of the mix, or costs almost nothing) or a real mistake.
+
+```
+   GTO with A♦ T♦   (frequency · EV against the best option · whole range)   solver accuracy ≈0.5% of the pot
+   check                0%  −0.09bb   range  41%  ← you
+   bet 1.49bb (33%)    73%  best      range  27%
+   bet 2.25bb (50%)     9%  best      range   4%  ← Pluribus
+   bet 3.38bb (75%)    17%  −0.02bb   range  24%
+   bet 6.75bb (150%)    0%  −0.16bb   range   5%
+```
+
+How it works ([pokerlab/gto.py](pokerlab/gto.py)):
+
+- **Solver**: [postflop-solver](https://github.com/b-inary/postflop-solver), the open-source engine behind
+  WASM Postflop, wrapped by a small Rust program in `solver/`. Build it once with
+  `bash scripts/build_solver.sh` (needs Rust: `brew install rust`).
+- **Street by street**, like DeepStack: the hand is solved from the flop, then re-solved from the turn and
+  from the river with the ranges the previous street left, always following the line actually played.
+- **Ranges** entering the flop are estimated from the bot's own preflop frequencies in each seat, so the
+  answer is "what equilibrium play does here", whoever sat in the seat.
+- **Preflop** has no solver: the quiz shows the bot's own (smoothed) frequency with that hand in that spot.
+- **Multiway pots** (3+ players at the flop, 12% of Pluribus's postflop decisions) get no answer: two-player
+  solvers can't handle them.
+- **Limits**: bet sizes come from a menu (plus the size actually played), the ranges are estimates, and each
+  pass stops at an accuracy target or a time limit. Pluribus's flops usually reach about 1% of the pot,
+  DeepStack's deeper 200bb flops about 1–3%; the accuracy is printed with every answer.
+
+A hand is solved the first time you need it: about 20 s for Pluribus, a minute for DeepStack, using every
+CPU core (the quiz solves the next spots while you think). Answers are cached in `data/gto/`. To build a
+pool in advance, and to put the answers into the web trainer:
+
+```bash
+bash scripts/build_solver.sh
+caffeinate -i python3 scripts/gto_batch.py --bot pluribus --all      # about 9 hours; Ctrl-C keeps what's done
+python3 scripts/gto_batch.py --status
+python3 scripts/quiz.py --solved                                      # only spots with an answer ready
+python3 scripts/build_web.py                                          # web trainer: "spots with a GTO answer" mode
 ```
 
 ## Headline findings: Pluribus (6-max)
@@ -95,6 +140,7 @@ pokerlab/            small library, standard library only
   evaluator.py       7-card hand evaluator
   cards.py           hand classes (AKs/AKo) and the 13x13 grid
   display.py         text rendering of hands
+  gto.py             GTO answers: preflop model, solver requests street by street, cache
   charts.py, report.py  chart and Markdown helpers for the reports
 scripts/
   fetch_data.sh      download the data
@@ -102,12 +148,16 @@ scripts/
   deepstack_report.py build analysis/deepstack/
   replay.py          print hands (by id, random, biggest pots, river overbets, turn donks); --bot deepstack
   quiz.py            interactive "what would the bot do?" trainer; --bot deepstack
-  build_web.py       export quiz spots to web/data/ for the web trainer
+  build_web.py       export quiz spots (and their GTO answers) to web/data/ for the web trainer
+  build_solver.sh    build the solver (Rust)
+  gto_batch.py       pre-solve hands; --status shows progress
+solver/              gto-solve: small Rust wrapper around postflop-solver (AGPL-3.0)
 index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/)
 analysis/            generated reports, charts and stats.json for each bot
 docs/                knowledge base
-tests/               replay and evaluator checks against the recorded results; web data checks
+tests/               replay and evaluator checks against the recorded results; web data and GTO checks
 data/raw/            downloaded datasets (git-ignored)
+data/gto/            cached GTO solutions (git-ignored)
 ```
 
 ## Data and credits
@@ -122,3 +172,5 @@ data/raw/            downloaded datasets (git-ignored)
   poker", *Science* 356 (2017), supplementary data from the
   [University of Alberta CPRG](http://poker.cs.ualberta.ca/17science.html) (no licence stated; research use).
 - Player names are as published in each release: pseudonyms for Pluribus, account names for DeepStack.
+- Solver: [postflop-solver](https://github.com/b-inary/postflop-solver) by Wataru Inariba (AGPL-3.0-or-later),
+  fetched by Cargo when `solver/` is built. The wrapper in `solver/` is AGPL-3.0-or-later as well.

@@ -6,7 +6,8 @@
 Writes web/data/<bot>.json and web/data/index.json. Each hand carries what the
 page needs to draw it, and the list of the bot's decisions worth quizzing, with
 the state snapshot the Python replay computed (pot, amount to call, stack).
-All amounts are in big blinds.
+Hands already solved (scripts/gto_batch.py, cached in data/gto/) also carry the
+GTO answer at each of the bot's postflop decisions. All amounts are in big blinds.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from pokerlab import phh  # noqa: E402
+from pokerlab import gto, phh  # noqa: E402
 from pokerlab.datasets import BOTS  # noqa: E402
 from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
@@ -38,14 +39,38 @@ def r2(x: float) -> float:
     return int(v) if v == int(v) else v
 
 
-def export_hand(h: phh.Hand, hero: int, grids: dict) -> dict | None:
+GTO_KINDS = {"fold": "f", "check": "x", "call": "c", "bet": "b", "raise": "r", "allin": "A"}
+
+
+def gto_record(node: dict, bb: int) -> dict:
+    """A solver node for the page: actions [kind, street total in bb], GTO frequency with the bot's
+    hand, EV loss against the best action (bb), whole-range frequency, the action taken, accuracy
+    (% of pot), and flags: o = off the equilibrium path, hr = GTO rarely holds this hand here."""
+    best = max(node["ev"])
+    return {
+        "a": [[GTO_KINDS[a["kind"]], r2(a["amount"] / bb)] for a in node["actions"]],
+        "f": [round(x, 3) for x in node["strategy"]],
+        "l": [r2((best - v) / bb) for v in node["ev"]],
+        "r": [round(x, 3) for x in node["range_strategy"]],
+        "t": node["taken"],
+        "x": round(node["expl"], 1),
+        "o": int(node.get("opp_reach", 1) < 0.03),
+        "hr": int((node.get("hand_reach") or 1) < 0.05),
+    }
+
+
+def export_hand(h: phh.Hand, hero: int, grids: dict, nodes: dict | None = None) -> dict | None:
     bb = h.big_blind
     quiz = []
+    solved = {}
     for d in h.decisions:
         if d.seat != hero or not interesting(d, grids):
             continue
         quiz.append([d.index, r2(d.pot_before / bb), r2(d.to_call / bb), r2(d.stack_before / bb),
                      r2(d.street_bet_before / bb), preflop_spot(d)])
+        node = (nodes or {}).get(d.index)
+        if node and node.get("strategy") and node.get("ev"):
+            solved[str(d.index)] = gto_record(node, bb)
     if not quiz:
         return None
     actions = []
@@ -60,7 +85,7 @@ def export_hand(h: phh.Hand, hero: int, grids: dict) -> dict | None:
             cat, *ranks = best(h.hole[s], h.board)
             top = "".join(RANK_CHAR[v] for v in ranks[:2])  # e.g. two pair Q and J -> "QJ"
             showdown.append([s, cat, top, int(h.won_chips(s) > 0)])
-    return {
+    rec = {
         "id": h.hand_id,
         "p": h.players,
         "h": h.hole,
@@ -73,12 +98,16 @@ def export_hand(h: phh.Hand, hero: int, grids: dict) -> dict | None:
         "net": [r2(h.net(s) / bb) for s in range(h.n)],
         "q": quiz,
     }
+    if solved:
+        rec["g"] = solved
+    return rec
 
 
 def build(key: str, max_hands: int | None, seed: int) -> dict:
     bot = BOTS[key]
     hands = bot.load()
     grids = load_grids(bot, hands)
+    g = gto.GTO(bot, hands)
     out = []
     for h in hands:
         if phh.validate(h):
@@ -86,12 +115,15 @@ def build(key: str, max_hands: int | None, seed: int) -> dict:
         hero = h.seat_of(bot.name)
         if hero is None:
             continue
-        rec = export_hand(h, hero, grids)
+        rec = export_hand(h, hero, grids, g.nodes(h))
         if rec:
             out.append(rec)
     total = len(out)
     if max_hands and total > max_hands:
-        out = sorted(random.Random(seed).sample(out, max_hands), key=lambda r: int(r["id"]))
+        solved = [r for r in out if "g" in r]  # keep every solved hand, sample the rest
+        rest = [r for r in out if "g" not in r]
+        keep = random.Random(seed).sample(rest, max(0, max_hands - len(solved)))
+        out = sorted(solved + keep, key=lambda r: int(r["id"]))
     grids_out = {g: grids[g] for g in PREFLOP_GRIDS if g in grids}
     return {
         "bot": bot.name,
@@ -119,8 +151,9 @@ def main() -> None:
         path = OUT / f"{key}.json"
         path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
         n_q = sum(len(h["q"]) for h in data["hands"])
-        print(f"{key}: {len(data['hands']):,} hands, {n_q:,} decisions -> {path.relative_to(ROOT)} "
-              f"({path.stat().st_size / 1e6:.1f} MB)")
+        n_g = sum(len(h.get("g", {})) for h in data["hands"])
+        print(f"{key}: {len(data['hands']):,} hands, {n_q:,} decisions ({n_g:,} with a GTO answer) -> "
+              f"{path.relative_to(ROOT)} ({path.stat().st_size / 1e6:.1f} MB)")
         index.append({"key": key, "bot": data["bot"], "format": data["format"], "file": f"data/{key}.json"})
     for stale in OUT.glob("*.json"):
         if stale.stem not in keys and stale.name != "index.json":

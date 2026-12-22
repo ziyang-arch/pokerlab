@@ -35,9 +35,11 @@ def render(
     hero: int | None = None,
     reveal: bool = True,
     show_result: bool = True,
+    notes: dict[int, str] | None = None,
 ) -> str:
     """Text of the hand. `upto` stops before decision number `upto`;
-    `hero` marks a seat; reveal=False hides every hole card but the hero's."""
+    `hero` marks a seat; reveal=False hides every hole card but the hero's;
+    `notes` adds a line under a decision, keyed by its index (e.g. the GTO answer)."""
     bb = hand.big_blind
     nw = _name_width(hand)
     lines = [
@@ -69,6 +71,8 @@ def render(
             d = decisions[i]
             mark = "→" if d.seat == hero else " "
             lines.append(f" {mark} {d.position:<4} {d.player:<{nw}}  {action_text(d)}")
+            if notes and d.index in notes:
+                lines.append(f"   {'':<4} {'':<{nw}}  ↳ {notes[d.index]}")
             pot += d.added
             if d.kind == "fold":
                 live.discard(d.seat)

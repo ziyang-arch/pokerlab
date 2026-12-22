@@ -201,3 +201,14 @@ table.stats th:first-child, table.stats td:first-child { text-align: left; }
   .cell { font-size: 8px; }
   .session { margin-left: 0; }
 }
+
+/* ---------- GTO answer ---------- */
+.gto { margin: 14px 0 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.gto h3 { font-size: 14px; margin: 0 0 8px; }
+table.gto-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+table.gto-table th { font-weight: 600; color: var(--muted); font-size: 12px; text-align: left; padding: 2px 6px; }
+table.gto-table td { padding: 4px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+table.gto-table tr.me td { background: var(--hero-bg); }
+table.gto-table td.mark { color: var(--accent); font-weight: 600; }
+.fbar { display: inline-block; width: 60px; height: 8px; margin-right: 6px; border-radius: 4px; background: var(--empty); overflow: hidden; vertical-align: 0; }
+.fbar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
