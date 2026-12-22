@@ -265,6 +265,15 @@ data/raw/            downloaded datasets (git-ignored)
 data/gto/            cached GTO solutions (git-ignored)
 ```
 
+## Visitor statistics
+
+The public site counts visits with [GoatCounter](https://www.goatcounter.com): no cookies, no IP addresses
+or other personal data kept, so no consent banner. Besides pageviews (with referrer, country, browser and
+screen size) `web/analytics.js` counts a few events, each at most once per visit: answering 1, 10 or 50
+spots, opening and starting the challenge, switching language, exporting or importing mistakes, and the
+issue and homepage links. It sends nothing from a local copy or a fork's site. To leave your own visits
+out, open <https://ziyang-arch.github.io/pokerlab/#toggle-goatcounter> once in each browser.
+
 ## Data and credits
 
 - Hands: Brown & Sandholm, "Superhuman AI for multiplayer poker", *Science* 365 (2019), supplementary data,
