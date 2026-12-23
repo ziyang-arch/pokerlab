@@ -96,6 +96,51 @@ Object.assign(T.zh, {
   rBack: '← 回大厅', rAgain: '再打一场',
   rPartial: '详细的风格报告（数据统计、频率对比、漏洞）还在做；现在先显示分数和每手的结果。',
   aF: '弃牌', aX: '过牌', aC: '跟注', aB: '下注 {x}', aR: '加注到 {x}',
+  // the chips timeline and the grade of every hand (tlHtml, tlDraw)
+  tlHead: '筹码走势和每手评价',
+  tlCaption: '横轴是第几手，纵轴是到这一手为止的盈亏（bb，0 = 起始筹码）。',
+  tlCaption2: '图下面的色条是每一手的评价，线上的圆点是其中最严重的几手；空心的按频率评，没那么确定。',
+  tlYou: '你的筹码', tlEV: '你，按全下时的胜率', tlPlu: 'Pluribus，同一副牌', tlDots: '最严重的几手',
+  tlEndYou: '你', tlEndEV: '按胜率', tlEndPlu: 'Pluribus',
+  tlStrip: '评价', tlHand: '手', tlRebuy: '买入', tlDQ: 'DQ',
+  tlAria: '筹码走势图。左右方向键逐手查看，Enter 打开那一手的回顾。',
+  tlTipHead: '第 {i} 手', tlTipNet: '这一手 {x}', tlTipStack: '打完这一手：筹码 {x}', tlTipBroke: '输光了，重新买入 {x}', tlTipDQ: '输光了，出局（DQ）',
+  tlTipLuck: '全下运气 {x}', tlTipDup: '比 Pluribus {x}（按全下胜率）',
+  tlTipOpen: '点一下打开这一手的回顾', tlTipKey: '按 Enter 打开这一手的回顾', tlTipBtn: '打开第 {i} 手的回顾 ↓',
+  tlRun: '到这一手为止：你 {you}，按全下胜率 {ev}，Pluribus {plu}',
+  tlRange: '你的盈亏{hi}，{lo}，结束时 {end}；Pluribus 拿同样的牌结束时 {plu}。',
+  tlHi: '最高到 {x}（第 {i} 手）', tlHiNone: '一直没有高过起始筹码', tlLo: '最低到 {x}（第 {i} 手）', tlLoNone: '一直没有低于起始筹码',
+  tlRange1: '这一手你 {end}，Pluribus 拿同样的牌 {plu}。',
+  tlSame: '每一手的结果都和 Pluribus 一样，两条线重合。',
+  tlWorst: '输得最多的一手是第 {i} 手（{x}）', tlRebuyList: '第 {list} 手输光后重新买入', tlStopped: '第 {i} 手输光后没有再买入（DQ）',
+  tlLuckDown: '全下时的运气让你少了 {x}', tlLuckUp: '全下时的运气让你多了 {x}',
+  tlCounts: '每手评价：', tlCountF: '（{sw}按频率 {n}）',
+  tlNoData: '这份报告没有逐个决定的数据，没法给每一手评价。',
+  tlNoPlu: '这份报告里没有 Pluribus 的翻前频率：翻前只按职业玩家模型来评，所以翻前的决定评不到“最佳”。',
+  tlAccLine: 'GTO 能评的 {n} 个决定里，评为最佳或合理的：你 {a}，Pluribus {b}。',
+  tlMore: '评价规则，和 Pluribus 逐级比较',
+  tlVsHead: '同样的 {n} 个决定，GTO 给你和 Pluribus 的评价', tlVsCols: ['评价', '你', 'Pluribus'], tlAcc: '准确率',
+  tlVsSkip: '另有 {n} 个决定，GTO 的解对你不适用（你的下注尺度和它算过的差太多，或者你的筹码比 100bb 少太多），没有算在里面。',
+  tlVsNone: '这场没有 GTO 能评的决定（要单挑翻后、还在牌谱上，尺度和筹码也要和 GTO 算的差不多），没法在同样的决定上和 Pluribus 比。',
+  tlNote: '每个决定按 GTO 算的少赢多少评，按当时底池的比例：不到 0.5% 是最佳；不到 2%、或者 GTO 自己至少 10% 的时候也这样打，是合理；'
+    + '不到 8% 是小失误，不到 25% 是失误，再多是大错。一手的评价取它最差的那个决定。GTO 没有解的决定（翻前、多人底池、你离开牌谱以后，'
+    + '还有下注尺度和 GTO 算过的差太多、或者你的筹码不到 80bb 的时候）按 Pluribus 和职业玩家多常这样打来评，标“按频率”、用空心标记：'
+    + '没那么确定，最差只评到失误。准确率是评为最佳或合理的决定所占的比例。',
+  gNames: { best: '最佳', good: '合理', inaccuracy: '小失误', mistake: '失误', blunder: '大错', none: '无决定', na: '未评' },
+  gByFreq: '按频率',
+  gwBest: '按 GTO 没有少赢', gwLoss: '少赢 {x}，底池的 {p}', gwMix: 'GTO 自己 {f} 的时候也这样打，少赢 {x}',
+  // how often Pluribus's chart has your choice ({f}: a share, or a count when it saw the hand fewer than 20 times)
+  gwPlu: 'Pluribus 拿这手牌{f}这样打', gwPluFew: 'Pluribus 拿这手牌{f}这样打，职业玩家 {q}',
+  gwPluRare: 'Pluribus 拿这手牌几乎不这样打（{p}），职业玩家 {q}',
+  gwPluSame: '和 Pluribus 这一手的选择一样，不过它拿这手牌{f}这样打（职业玩家 {q}）',
+  gwF: ' {p} 的时候', gwFOnly: '只有 {p} 的时候', gwN: ' {n} 次里有 {k} 次', gwNAll: ' {n} 次都', gwNOnly: ' {n} 次里只有 {k} 次', gwN0: ' {n} 次里一次也没有',
+  gwNBare: '{n} 次里 {k} 次',
+  gwPros: '职业玩家 {q} 的时候这样打', gwProsFew: '职业玩家只有 {q} 这样打', gwRare: '很少有人这样打（{who}）',
+  gwProsSame: '和 Pluribus 这一手的选择一样，不过职业玩家只有 {q} 这样打',
+  gwSame: '和 Pluribus 的选择一样', gwSameSize: '和 Pluribus 一样{v}，尺度不同（它{a}）', gwVerb: { bet: '下注', raise: '加注' },
+  gwWho: 'Pluribus {p}，职业玩家 {q}', gwWhoPros: '职业玩家 {q}',
+  gwNoSize: 'GTO 没有算过这个尺度（最接近的是{a}）', gwNoStack: 'GTO 按 100bb 算，你这一手开始时只有 {s}',
+  pF: '弃牌', pX: '过牌', pC: '跟注', pB: '下注 {x}', pR: '加注到 {x}', // Pluribus's recorded action (past tense in English)
 });
 Object.assign(T.en, {
   tabTrain: 'Practice', tabTourney: 'Challenge', tYouName: 'You',
@@ -188,6 +233,49 @@ Object.assign(T.en, {
   rBack: '← Lobby', rAgain: 'Play another',
   rPartial: 'The full style report (stats, frequencies, leaks) is still being built; for now, the scores and each hand\'s result.',
   aF: 'fold', aX: 'check', aC: 'call', aB: 'bet {x}', aR: 'raise to {x}',
+  tlHead: 'Your chips over the session, and a grade for every hand',
+  tlCaption: 'Across: the hands. Up and down: your result so far (bb, 0 = your starting chips).',
+  tlCaption2: 'The strip under the chart grades every hand, and the dots on your line mark the worst few; hollow ones are graded by frequency and less certain.',
+  tlYou: 'Your chips', tlEV: 'You, all-in adjusted', tlPlu: 'Pluribus, same cards', tlDots: 'the worst few hands',
+  tlEndYou: 'you', tlEndEV: 'all-in adj.', tlEndPlu: 'Pluribus',
+  tlStrip: 'Grade', tlHand: 'hand', tlRebuy: 'rebuy', tlDQ: 'DQ',
+  tlAria: 'Chips chart. Left and right arrow keys step through the hands, Enter opens one in the review below.',
+  tlTipHead: 'Hand {i}', tlTipNet: 'this hand {x}', tlTipStack: 'after this hand: {x} in chips', tlTipBroke: 'out of chips, bought in again for {x}', tlTipDQ: 'out of chips: disqualified (DQ)',
+  tlTipLuck: 'all-in luck {x}', tlTipDup: '{x} vs. Pluribus (all-in adjusted)',
+  tlTipOpen: 'Click to open this hand below', tlTipKey: 'Enter opens this hand below', tlTipBtn: 'Open hand {i} below ↓',
+  tlRun: 'So far: you {you}, all-in adjusted {ev}, Pluribus {plu}',
+  tlRange: 'Your result {hi}, {lo}, and ended at {end}; with the same cards, Pluribus ended at {plu}.',
+  tlHi: 'peaked at {x} (hand {i})', tlHiNone: 'never rose above your starting chips', tlLo: 'bottomed out at {x} (hand {i})', tlLoNone: 'never fell below your starting chips',
+  tlRange1: 'In this one hand you got {end}; with the same cards, Pluribus got {plu}.',
+  tlSame: 'Every hand ended as it did for Pluribus, so the two lines coincide.',
+  tlWorst: 'The costliest hand was hand {i} ({x})', tlRebuyList: 'you bought in again after running out at hands {list}', tlStopped: 'you ran out at hand {i} and stopped (DQ)',
+  tlLuckDown: 'all-in luck cost you {x}', tlLuckUp: 'all-in luck gave you {x}',
+  tlCounts: 'Hands by grade:', tlCountF: ' ({sw}{n} by frequency)',
+  tlNoData: 'This report has no data on single decisions, so the hands cannot be graded.',
+  tlNoPlu: 'This report has no preflop frequencies for Pluribus: preflop decisions are graded by the pros model alone, so none of them can be graded best.',
+  tlAccLine: 'Of the {n} decisions GTO can grade, best or good: you {a}, Pluribus {b}.',
+  tlMore: 'How the grades work, and you vs. Pluribus grade by grade',
+  tlVsHead: 'The same {n} decisions, graded by GTO for you and for Pluribus', tlVsCols: ['Grade', 'You', 'Pluribus'], tlAcc: 'Accuracy',
+  tlVsSkip: '{n} more decisions have a GTO answer that does not fit yours (your bet size is far from any it tried, or you had far less than 100bb), so they are left out.',
+  tlVsNone: 'No decision this session could be graded by GTO (it takes heads-up postflop play still on the record, at sizes and stacks close to what GTO solved), so there is no comparison with Pluribus on the same decisions.',
+  tlNote: 'Each decision is graded by the EV it gives up by GTO, as a share of the pot then: under 0.5% is best; under 2%, or a play GTO itself makes at least 10% of the time, is good; '
+    + 'under 8% an inaccuracy, under 25% a mistake, more a blunder. A hand takes the grade of its worst decision. Decisions GTO has no answer for (preflop, multiway pots, after you left the record, '
+    + 'and bet sizes far from any GTO tried or stacks under 80bb) are graded by how often Pluribus and the pros make that choice: marked "by frequency", with a hollow marker, '
+    + 'they are less certain and never worse than a mistake. Accuracy is the share of decisions graded best or good.',
+  gNames: { best: 'best', good: 'good', inaccuracy: 'inaccuracy', mistake: 'mistake', blunder: 'blunder', none: 'no decision', na: 'not graded' },
+  gByFreq: 'by frequency',
+  gwBest: 'no EV given up by GTO', gwLoss: '{x} lost, {p} of the pot', gwMix: 'GTO itself plays this {f} of the time; {x} lost',
+  gwPlu: 'Pluribus played this hand this way{f}', gwPluFew: 'Pluribus played this hand this way{f}; the pros {q}',
+  gwPluRare: 'Pluribus almost never played this hand this way ({p}); the pros {q}',
+  gwPluSame: 'what Pluribus did in this hand, though it played this hand this way{f} (the pros {q})',
+  gwF: ' {p} of the time', gwFOnly: ' only {p} of the time', gwN: ' {k} of {n} times', gwNAll: ' all {n} times', gwNOnly: ' only {k} of {n} times', gwN0: ' in none of {n} times',
+  gwNBare: '{k} of {n} times',
+  gwPros: 'the pros play it this way {q} of the time', gwProsFew: 'the pros play it this way only {q} of the time', gwRare: 'hardly anyone plays it this way ({who})',
+  gwProsSame: 'what Pluribus did in this hand, though the pros play it this way only {q} of the time',
+  gwSame: 'the same choice as Pluribus', gwSameSize: '{v} like Pluribus, at another size (it {a})', gwVerb: { bet: 'bet', raise: 'raised' },
+  gwWho: 'Pluribus {p}, the pros {q}', gwWhoPros: 'the pros {q}',
+  gwNoSize: 'GTO did not try this size (the nearest: {a})', gwNoStack: 'GTO assumes 100bb; you started this hand with {s}',
+  pF: 'folded', pX: 'checked', pC: 'called', pB: 'bet {x}', pR: 'raised to {x}',
 });
 
 const TOUR = {
@@ -392,7 +480,7 @@ function tourneyRender() {
   if (!TOUR.lib) { box.innerHTML = `<section class="card-box"><p class="muted">${t('tLoading')}</p></section>`; return; }
   if (TOUR.state === 'play' && TOUR.v) box.innerHTML = playHtml();
   else if (TOUR.state === 'broke' && TOUR.T) box.innerHTML = brokeHtml();
-  else if (TOUR.state === 'report' && TOUR.report) box.innerHTML = reportHtml(TOUR.report.T, TOUR.report.data);
+  else if (TOUR.state === 'report' && TOUR.report) { box.innerHTML = reportHtml(TOUR.report.T, TOUR.report.data); tlMount(box); }
   else { TOUR.state = 'lobby'; box.innerHTML = lobbyHtml(); }
   const to = had && $('t-panel') && $('t-panel').querySelector('h2, .verdict');
   if (to) to.focus({ preventScroll: true });
@@ -551,6 +639,12 @@ function actName(x) {
   const [k, to] = x;
   return { fold: t('aF'), check: t('aX'), call: t('aC'), bet: t('aB', { x: bb(to) }), raise: t('aR', { x: bb(to) }) }[k] || k;
 }
+// Pluribus's recorded action, after its name (English: "Pluribus raised to 6bb")
+function pluActName(x) {
+  if (!x) return '–';
+  const [k, to] = x;
+  return { fold: t('pF'), check: t('pX'), call: t('pC'), bet: t('pB', { x: bb(to) }), raise: t('pR', { x: bb(to) }) }[k] || k;
+}
 const fmtZ = (z) => (z == null ? '–' : (Math.round(10 * z) / 10).toFixed(1).replace('-', '−'));
 const signedPct = (x) => (x == null ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.round(100 * Math.abs(x))}%`);
 // one cell of raise / call / fold: a small bar and the three numbers, red when |z| >= 2 on some action
@@ -616,15 +710,564 @@ function leakHtml(l) {
   return `<li>${line}</li>`;
 }
 
-function decisionHtml(d) {
-  let line = `<b>${t(`street${d.street}`)}</b> · ${t('rYou')} ${esc(actName(d.you))}`;
-  if (d.onRecord && d.pluribus) line += ` · Pluribus ${esc(actName(d.pluribus))}`;
+// One decision in the hand review, in a hand you started with `stack` bb
+function decisionHtml(d, stack = null) {
+  const g = gradeDecision(d, stack);
+  let line = `${gradeBadge(g.grade, g.basis, true)} <b>${t(`street${d.street}`)}</b> · ${t('rYou')} ${esc(actName(d.you))}`;
+  if (d.onRecord && d.pluribus) line += ` · Pluribus ${esc(pluActName(d.pluribus))}`;
   if (d.gto && d.gto.a) {
     line += ` · ${t('rGto')} ${esc(d.gto.a.map((x, k) => `${gtoShort(x)} ${pc(d.gto.f[k])}%`).join(lang === 'zh' ? '，' : ', '))}`;
   }
-  if (d.evLoss) line += ` · <span class="lose">${t('rEvLoss', { x: bb(d.evLoss) })}</span>`;
+  line += ` · <span class="tl-why">${esc(gradeReason(d, g))}</span>`;
   if (d.onRecord && d.followed === false) line += ` <span class="tag">${t('rLeft')}</span>`;
   return `<li>${line}</li>`;
+}
+
+/* ---------- the report: a grade for every decision and every hand ---------- */
+/* Five grades, best to worst, each with a basis: 'ev' when GTO covers the decision (heads-up postflop, still on
+   the record), else 'freq': how often Pluribus and the pros make that choice, which is less certain and never a
+   blunder. The EV thresholds are shares of the pot. Over the 14,933 solver options in the data the median option
+   gives up 0.6% of the pot, the 75th percentile 3.1% and the 90th 9.9%; 95% of Pluribus's own choices give up
+   under 1.6%, 99% under 5.9%. GTO's answer counts only where it answers your decision: not for a bet or raise
+   far from every size the solver tried (the engine matches it to the nearest one), and not in a hand you started
+   much shorter than the record's 100bb (the solves assume 100bb); those are graded by frequency too. */
+const GRADES = ['best', 'good', 'inaccuracy', 'mistake', 'blunder'];
+const GRADE_MARK = { best: MARK.ok, good: MARK.ok, inaccuracy: MARK.mix, mistake: MARK.bad, blunder: MARK.bad };
+const REC_STACK = 100; // bb: every stack in the record, the depth GTO's solves assume
+const actGroup = (kind) => (kind === 'fold' ? 'f' : kind === 'check' || kind === 'call' ? 'c' : 'r');
+// By GTO: `loss` (bb) given up in a pot of `pot`; f = how often GTO itself plays the same action there
+function evGrade(loss, f, pot) {
+  const x = (100 * loss) / pot;
+  if (x < 0.5) return 'best';
+  if (x < 2 || Math.round(100 * f) >= 10) return 'good'; // the practice mode's "not wrong" (app.js gtoAnswer)
+  return x < 8 ? 'inaccuracy' : x < 25 ? 'mistake' : 'blunder';
+}
+// Why GTO's answer does not fit your decision, or null if it does: 'stack' when you started the hand with under
+// 80% of the record's stack, 'size' when your bet or raise is over 35% away from the solver size it was matched to
+function gtoGap(d, stack) {
+  if (stack != null && stack < 0.8 * REC_STACK) return 'stack';
+  const near = d.gto && d.gto.you >= 0 ? d.gto.a[d.gto.you] : null;
+  const sized = d.you && (d.you[0] === 'bet' || d.you[0] === 'raise');
+  return sized && near && near[1] > 0 && Math.abs(d.you[1] - near[1]) > 0.35 * near[1] ? 'size' : null;
+}
+// One decision of PokerEngine.report, in a hand you started with `stack` bb (null: not known): { grade, basis, and
+// the numbers behind it: x (% of the pot) and f (GTO's frequency); p and n (Pluribus's chart), q (the pros model);
+// same (what Pluribus did in this hand); gap (why GTO's answer was not used) }
+function gradeDecision(d, stack = null) {
+  const gap = d.evLoss != null && d.pot > 0 ? gtoGap(d, stack) : null;
+  if (d.evLoss != null && d.pot > 0 && !gap) {
+    const f = d.gto && d.gto.you >= 0 ? d.gto.f[d.gto.you] || 0 : 0;
+    return { grade: evGrade(d.evLoss, f, d.pot), basis: 'ev', x: (100 * d.evLoss) / d.pot, f };
+  }
+  const k = actGroup(d.you && d.you[0]);
+  const q = (d.pros && d.pros[k]) || 0; // the pros model's share of your action group (fold / check-call / bet-raise)
+  const byPros = q >= 0.25 ? 'good' : q >= 0.08 ? 'inaccuracy' : 'mistake';
+  const same = !!(d.pluribus && actGroup(d.pluribus[0]) === k); // Pluribus's recorded action (only while on the record)
+  const base = { basis: 'freq', q, same, gap, stack: gap === 'stack' ? stack : null };
+  if (d.street === 0) { // preflop: Pluribus's chart for this hand, if it saw the hand at least 5 times
+    const p = d.plu && d.plu.n >= 5 ? d.plu[k] || 0 : null;
+    if (p == null) return { ...base, grade: byPros };
+    return { ...base, grade: p >= 0.5 ? 'best' : p >= 0.1 ? 'good' : q >= 0.25 ? 'inaccuracy' : 'mistake', p, n: d.plu.n };
+  }
+  return { ...base, grade: same ? 'good' : byPros };
+}
+// Pluribus's own choice on a decision GTO covers, by the same rule (null if there is none)
+function pluribusGrade(d) {
+  const g = d.gto;
+  if (!g || g.bot == null || g.bot < 0 || g.l[g.bot] == null || !(d.pot > 0)) return null;
+  return evGrade(g.l[g.bot], g.f[g.bot] || 0, d.pot);
+}
+// A hand you started with `stack` bb: its worst decision's grade (on a tie, one graded by GTO, then the costlier),
+// and that decision is its key moment. 'none': no decision of yours; 'na': a report without the decisions.
+function gradeHand(h, stack = null) {
+  if (!Array.isArray(h.decisions)) return { grade: 'na', basis: null, d: null, g: null };
+  let key = null;
+  for (const d of h.decisions) {
+    const g = gradeDecision(d, stack);
+    const r = GRADES.indexOf(g.grade);
+    const kr = key ? GRADES.indexOf(key.g.grade) : -1;
+    if (r > kr || (r === kr && g.basis === 'ev' && (key.g.basis !== 'ev' || d.evLoss > key.d.evLoss))) key = { d, g };
+  }
+  return key ? { grade: key.g.grade, basis: key.g.basis, d: key.d, g: key.g } : { grade: 'none', basis: null, d: null, g: null };
+}
+
+const share = (x) => (x > 0 && x < 0.005 ? '<1%' : pct(x)); // a frequency (0-1)
+// a share of the pot, already in %: cut rather than rounded, so it never reads as the other side of a grade's line
+const potShare = (x) => (x > 0 && x < 0.1 ? '<0.1%' : `${x < 10 ? (Math.floor(10 * x) / 10).toFixed(1) : Math.floor(x)}%`);
+// How often Pluribus's chart has your choice for this hand: a count when it saw the hand fewer than 20 times, else a
+// share; `only` for a rare one ("only 1 of 7 times")
+function pluFreq(g, only) {
+  const k = Math.round(g.p * g.n);
+  if (k === 0) return t('gwN0', { n: g.n });
+  if (g.n < 20) return t(only ? 'gwNOnly' : k === g.n ? 'gwNAll' : 'gwN', { n: g.n, k });
+  return t(only ? 'gwFOnly' : 'gwF', { p: share(g.p) });
+}
+const pluBare = (g) => (g.n < 20 ? t('gwNBare', { n: g.n, k: Math.round(g.p * g.n) }) : share(g.p));
+// The reason for a grade, in a few words
+function gradeReason(d, g) {
+  if (g.basis === 'ev') {
+    if (g.grade === 'best' && d.evLoss < 0.005) return t('gwBest');
+    if (g.grade === 'good' && g.x >= 2) return t('gwMix', { f: share(g.f), x: bb(d.evLoss) });
+    return t('gwLoss', { x: bb(d.evLoss), p: potShare(g.x) });
+  }
+  const q = share(g.q);
+  const fine = g.grade === 'best' || g.grade === 'good';
+  let s;
+  if (g.p != null) { // preflop, by Pluribus's chart for this hand (and the pros where it rarely plays this way)
+    if (fine) s = t('gwPlu', { f: pluFreq(g, false) });
+    else if (g.same) s = t('gwPluSame', { f: pluFreq(g, true), q });
+    else if (g.grade === 'inaccuracy') s = t('gwPluFew', { f: pluFreq(g, true), q });
+    else s = g.q >= 0.08 ? t('gwPluRare', { p: pluBare(g), q }) : t('gwRare', { who: t('gwWho', { p: pluBare(g), q }) });
+  } else if (g.same && d.street > 0) { // postflop: Pluribus's choice in this hand, maybe at another size
+    const sized = d.you[0] === 'bet' || d.you[0] === 'raise';
+    s = sized && d.followed === false ? t('gwSameSize', { v: t('gwVerb')[d.you[0]], a: pluActName(d.pluribus) }) : t('gwSame');
+  } else if (g.same && !fine) s = t('gwProsSame', { q });
+  else if (fine) s = t('gwPros', { q });
+  else s = g.grade === 'inaccuracy' ? t('gwProsFew', { q }) : t('gwRare', { who: t('gwWhoPros', { q }) });
+  const sep = lang === 'zh' ? '；' : '; ';
+  if (g.gap === 'size') s += sep + t('gwNoSize', { a: gtoShort(d.gto.a[d.gto.you]) });
+  if (g.gap === 'stack') s += sep + t('gwNoStack', { s: bb(g.stack) });
+  return s;
+}
+// A hand's key moment in one line: the street, your action, the reference (GTO's own choice, or Pluribus's), the reason
+function keyMoment(d, g) {
+  const parts = [`${t(`street${d.street}`)}${lang === 'zh' ? '：' : ': '}${t('rYou')} ${actName(d.you)}`];
+  if (g.basis === 'ev' && d.gto && d.gto.a) {
+    const top = d.gto.f.indexOf(Math.max(...d.gto.f));
+    if (top >= 0 && top !== d.gto.you) parts.push(`${t('rGto')} ${gtoShort(d.gto.a[top])} ${pc(d.gto.f[top])}%`);
+  } else if (d.onRecord && d.pluribus) parts.push(`Pluribus ${pluActName(d.pluribus)}`);
+  parts.push(gradeReason(d, g));
+  return parts.join(' · ');
+}
+// A grade: its marker (filled: by GTO; hollow: by frequency), the trainer's mark and the word
+function gradeBadge(grade, basis, tag = false) {
+  const freq = basis === 'freq';
+  return `<span class="tl-g g-${grade}${freq ? ' f' : ''}"><i class="tl-sw"></i>${GRADE_MARK[grade] ? `${GRADE_MARK[grade]} ` : ''}`
+    + `${esc(t('gNames')[grade])}${freq && tag ? ` <span class="tl-freq">${t('gByFreq')}</span>` : ''}</span>`;
+}
+
+/* ---------- the report: the chips timeline ---------- */
+// Everything the timeline, its summary and the hand review show, from the report and the challenge (no DOM).
+function tlData(T, R) {
+  const hs = handsOf(T);
+  const rebuys = R.rebuys || T.rebuys || [];
+  const dq = R.busted ? R.bustedAt : null;
+  const start = (k) => (hs[k] && hs[k].stack != null ? hs[k].stack : null); // your chips when hand k started (null in old saves)
+  let you = 0;
+  let ev = 0;
+  let plu = 0;
+  const pts = R.review.map((h, k) => {
+    const net = h.net || 0;
+    you += net; ev += h.netEV ?? net; plu += h.pluribusNet ?? 0;
+    const i = h.i ?? k;
+    const s0 = start(k);
+    return { k, i, h, net, you, ev, plu, start: s0, stack: s0 == null ? null : Math.max(0, r2(s0 + net)),
+      luck: h.netEV == null ? 0 : net - h.netEV, dup: h.netEV == null || h.pluribusEV == null ? null : h.netEV - h.pluribusEV,
+      rebuy: rebuys.includes(i + 1), dq: dq === i + 1, ...gradeHand(h, s0) };
+  });
+  const counts = Object.fromEntries([...GRADES, 'none', 'na'].map((g) => [g, 0]));
+  const byFreq = Object.fromEntries(GRADES.map((g) => [g, 0])); // of those, how many graded by frequency
+  pts.forEach((p) => { counts[p.grade] += 1; if (p.basis === 'freq') byFreq[p.grade] += 1; });
+  // you and Pluribus on the same decisions: those where GTO's answer fits yours and has Pluribus's own choice
+  const ds = R.review.flatMap((h, k) => (h.decisions || []).map((d) => ({ d, g: gradeDecision(d, start(k)), pg: pluribusGrade(d) })));
+  const solved = ds.filter((x) => x.g.basis === 'ev' && x.pg);
+  const tally = (f) => { const c = Object.fromEntries(GRADES.map((g) => [g, 0])); solved.forEach((x) => { c[f(x)] += 1; }); return c; };
+  const vs = { n: solved.length, skipped: ds.filter((x) => x.g.gap && x.pg).length, you: tally((x) => x.g.grade), plu: tally((x) => x.pg) };
+  const acc = (c) => (solved.length ? (c.best + c.good) / solved.length : null);
+  vs.accYou = acc(vs.you);
+  vs.accPlu = acc(vs.plu);
+  const pre = ds.filter((x) => x.d.street === 0);
+  return { pts, rebuys, dq, stack0: R.stack0 ?? T.stack0 ?? null, counts, byFreq, vs, same: pts.every((p) => Math.abs(p.you - p.plu) < 0.005),
+    graded: R.review.some((h) => Array.isArray(h.decisions)), // false: a report without the decisions (no PokerEngine.report)
+    noPlu: pre.length > 0 && !pre.some((x) => 'plu' in x.d) }; // an engine without Pluribus's preflop charts in the report
+}
+// One or two plain sentences from the numbers: high, low (against the start, 0) and end; the costliest hand; rebuys
+// or DQ; all-in luck
+function tlFacts(D) {
+  const P = D.pts;
+  const last = P[P.length - 1];
+  let [hi, lo, worst] = [P[0], P[0], P[0]];
+  for (const p of P) {
+    if (p.you > hi.you) hi = p;
+    if (p.you < lo.you) lo = p;
+    if (p.net < worst.net) worst = p;
+  }
+  const range = P.length === 1 ? t('tlRange1', { end: sgn(last.you), plu: sgn(last.plu) })
+    : t('tlRange', { hi: hi.you > 0 ? t('tlHi', { x: sgn(hi.you), i: hi.i + 1 }) : t('tlHiNone'),
+      lo: lo.you < 0 ? t('tlLo', { x: sgn(lo.you), i: lo.i + 1 }) : t('tlLoNone'), end: sgn(last.you), plu: sgn(last.plu) });
+  const out = [range + (D.same ? `${lang === 'zh' ? '' : ' '}${t('tlSame')}` : '')];
+  const parts = [];
+  if (worst.net < 0) parts.push(t('tlWorst', { i: worst.i + 1, x: sgn(worst.net) }));
+  if (D.rebuys.length) parts.push(t('tlRebuyList', { list: D.rebuys.join(lang === 'zh' ? '、' : ', ') }));
+  if (D.dq) parts.push(t('tlStopped', { i: D.dq }));
+  const luck = last.you - last.ev;
+  if (Math.abs(luck) >= 0.5) parts.push(t(luck < 0 ? 'tlLuckDown' : 'tlLuckUp', { x: bb(Math.abs(luck)) }));
+  if (parts.length) {
+    const s = parts.join(lang === 'zh' ? '；' : '; ');
+    out.push(`${s.charAt(0).toUpperCase()}${s.slice(1)}${lang === 'zh' ? '。' : '.'}`);
+  }
+  return out;
+}
+// The running totals under a hand in the review (the chart's numbers, readable without it)
+function tlRunText(p) {
+  const parts = [t('tlRun', { you: sgn(p.you), ev: sgn(p.ev), plu: sgn(p.plu) })];
+  if (p.stack != null) parts.push(t('tlTipStack', { x: bb(p.stack) }));
+  if (Math.abs(p.luck) >= 0.005) parts.push(t('tlTipLuck', { x: sgn(p.luck) }));
+  if (p.dup != null) parts.push(t('tlTipDup', { x: sgn(p.dup) }));
+  return parts.join(' · ');
+}
+function tlVsHtml(V) {
+  const skip = V.skipped ? `<p class="note">${t('tlVsSkip', { n: V.skipped })}</p>` : '';
+  if (!V.n) return `<div class="tl-vs"><p class="note">${t('tlVsNone')}</p>${skip}</div>`;
+  const rows = GRADES.map((g) => `<tr><td>${gradeBadge(g, 'ev')}</td><td class="num">${V.you[g]}</td><td class="num">${V.plu[g]}</td></tr>`).join('');
+  return `<div class="tl-vs"><p class="tl-vs-h">${t('tlVsHead', { n: V.n })}</p><table class="stats tl-vst"><thead><tr>`
+    + `${t('tlVsCols').map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}<tr class="tl-acc"><td>${t('tlAcc')}</td>`
+    + `<td class="num">${pct(V.accYou)}</td><td class="num">${pct(V.accPlu)}</td></tr></tbody></table>${skip}</div>`;
+}
+/* The timeline's section of the report; the chart itself is drawn by tlMount once the section is on the page.
+   Under the chart: the strip's legend with the hands in each grade, the sentences from the numbers and the share of
+   decisions graded best or good for you and Pluribus; the rules and the grade-by-grade comparison fold away. */
+function tlHtml(D) {
+  const key = (cls, label) => `<span class="tl-key"><i class="tl-lk ${cls}"></i>${esc(label)}</span>`;
+  let html = `<section class="tl" aria-labelledby="tl-head"><h3 id="tl-head">${t('tlHead')}</h3>`
+    + `<p class="note tl-cap">${t('tlCaption')}${D.graded ? `${lang === 'zh' ? '' : ' '}${t('tlCaption2')}` : ''}</p>`
+    + `<div class="tl-legend">${key('tl-you', t('tlYou'))}${key('tl-ev', t('tlEV'))}${key('tl-plu', t('tlPlu'))}`
+    + '<span class="tl-key tl-dotkey" hidden></span></div>' // tlDraw fills it with the kinds of dots it draws
+    + `<div class="tl-chart" tabindex="0" role="slider" aria-label="${esc(t('tlAria'))}" aria-valuemin="1"`
+    + ` aria-valuemax="${D.pts.length}" aria-valuenow="1"></div>`;
+  const facts = `<div class="tl-facts">${tlFacts(D).map((s) => `<p class="cmp">${esc(s)}</p>`).join('')}</div>`;
+  if (!D.graded) return `${html}<p class="note">${t('tlNoData')}</p>${facts}</section>`;
+  // the strip's legend, with the number of hands in each grade (and of those, how many graded by frequency)
+  const count = (g) => `<span><i class="tl-sw g-${g}"></i>${esc(t('gNames')[g])} <b>${D.counts[g]}</b>`
+    + `${D.byFreq[g] ? `<span class="tl-cf">${t('tlCountF', { sw: `<i class="tl-sw g-${g} f"></i>`, n: D.byFreq[g] })}</span>` : ''}</span>`;
+  html += `<div class="tl-counts"><span>${t('tlCounts')}</span>${[...GRADES, 'none'].map(count).join('')}`
+    + `${D.counts.na ? `<span><i class="tl-sw g-na"></i>${esc(t('gNames').na)} <b>${D.counts.na}</b></span>` : ''}</div>`;
+  if (D.noPlu) html += `<p class="note">${t('tlNoPlu')}</p>`;
+  html += facts;
+  if (D.vs.n) html += `<p class="cmp">${t('tlAccLine', { n: D.vs.n, a: pct(D.vs.accYou), b: pct(D.vs.accPlu) })}</p>`;
+  return `${html}<details class="tl-more"><summary>${t('tlMore')}</summary><div class="tl-sum"><p class="note">${t('tlNote')}</p>`
+    + `${tlVsHtml(D.vs)}</div></details></section>`;
+}
+
+/* The chart: inline SVG at the box's own width, drawn again when the box changes width, so its text stays at
+   its real size on a phone. One y axis, the result so far in bb; one band per hand along x; the grade strip
+   under the plot. A crosshair snaps to the nearest hand on hover, touch and the arrow keys. */
+const TL = { data: null, geo: null, ro: null, w: 0, at: null, shown: false, via: 'mouse', gesture: null, docBound: false };
+let tlCanvas = null;
+function tlTextWidth(s, font) {
+  tlCanvas = tlCanvas || document.createElement('canvas');
+  const c = tlCanvas.getContext('2d');
+  c.font = font;
+  return c.measureText(s).width;
+}
+// Round ticks for the y axis: about n steps of 1, 2, 2.5 or 5 times a power of ten, with 0 always among them
+function tlTicks(lo, hi, n) {
+  if (hi - lo < 2) { lo -= 1; hi += 1; }
+  const raw = (hi - lo) / n;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw - 1e-9);
+  const out = [];
+  for (let k = Math.floor(lo / step); k <= Math.ceil(hi / step); k++) out.push(Math.round(k * step * 100) / 100);
+  return out;
+}
+
+function tlDraw(el) {
+  const D = TL.data;
+  const W = Math.floor(el.clientWidth);
+  if (!D || !W) return;
+  TL.w = W;
+  const P = D.pts;
+  const N = P.length;
+  const font = `11px ${getComputedStyle(el).fontFamily}`;
+  const tw = (s, bold = false) => tlTextWidth(s, bold ? `600 ${font}` : font);
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const crisp = (v) => Math.round(v) + 0.5;
+  const wide = W >= 560;
+  let lo = 0;
+  let hi = 0;
+  for (const p of P) { lo = Math.min(lo, p.you, p.ev, p.plu); hi = Math.max(hi, p.you, p.ev, p.plu); }
+  const plotH = Math.round(Math.max(150, Math.min(220, W * 0.28)));
+  const yt = tlTicks(lo, hi, Math.max(3, Math.min(6, Math.floor(plotH / 45))));
+  const ylab = yt.map((v, j) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}${j === yt.length - 1 ? 'bb' : ''}`);
+  const last = P[N - 1];
+  // on a wide chart each line ends in a short name and its value (one decimal; the axis has the unit)
+  const v1 = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v) * 10) / 10}`;
+  const ends = wide ? [['you', 'tlEndYou'], ['ev', 'tlEndEV'], ['plu', 'tlEndPlu']].map(([k, name]) => ({ v: last[k], s: `${t(name)} ${v1(last[k])}` })) : [];
+  const L = Math.ceil(Math.max(...ylab.map(tw), tw(t('tlStrip')), tw(t('tlHand')))) + 8;
+  const Rm = ends.length ? Math.ceil(Math.max(...ends.map((e) => tw(e.s, true)))) + 16 : 6;
+  const marks = [...D.rebuys.map((k) => ({ k, s: t('tlRebuy') })), ...(D.dq ? [{ k: D.dq, s: t('tlDQ') }] : [])];
+  const top = marks.length ? 20 : 8;
+  const pw = W - L - Rm;
+  const band = pw / N;
+  const stripH = !D.graded ? 0 : wide ? 12 : 10; // no strip in a report without the decisions
+  const sy = top + plotH + 8; // the grade strip (or, without one, the gap above the hand numbers)
+  const H = sy + stripH + 20;
+  const x = (k) => L + (k + 0.5) * band;
+  const [y0, y1] = [yt[0], yt[yt.length - 1]];
+  const y = (v) => top + ((y1 - v) / (y1 - y0)) * plotH;
+  let s = `<svg class="tl-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">`;
+  // gridlines; the zero line (your starting chips) a step stronger
+  yt.forEach((v, j) => {
+    const yy = crisp(y(v));
+    s += `<line class="${v === 0 ? 'tl-zero' : 'tl-grid'}" x1="${L}" x2="${L + pw}" y1="${yy}" y2="${yy}"/>`
+      + `<text x="${L - 6}" y="${yy + 4}" text-anchor="end">${esc(ylab[j])}</text>`;
+  });
+  // rebuys and the DQ: a dashed line after the hand you ran out at, named above the plot where the name fits
+  let free = -Infinity;
+  for (const m of marks) {
+    const idx = P.findIndex((p) => p.i + 1 === m.k);
+    if (idx < 0) continue;
+    const mx = crisp(L + (idx + 1) * band);
+    s += `<line class="tl-mark" x1="${mx}" x2="${mx}" y1="${top - 4}" y2="${sy + stripH}"/>`;
+    const w = tw(m.s);
+    const lx = Math.min(Math.max(mx - w / 2, 0), W - w);
+    if (lx >= free + 6) { s += `<text class="tl-ml" x="${f1(lx)}" y="${top - 8}">${esc(m.s)}</text>`; free = lx + w; }
+  }
+  // the lines, from 0 before the first hand: Pluribus, then you all-in adjusted, then your chips on top
+  const path = (key) => `M${L},${f1(y(0))}${P.map((p, k) => `L${f1(x(k))},${f1(y(p[key]))}`).join('')}`;
+  s += `<path class="tl-l tl-plu" d="${path('plu')}"/><path class="tl-l tl-ev" d="${path('ev')}"/><path class="tl-l tl-you" d="${path('you')}"/>`;
+  /* dots on your line for the worst few hands, so the line stays readable: every blunder and mistake graded by GTO,
+     then a few graded by frequency (3 on a narrow chart, 6 on a wide one); blunders first, then by the EV lost (by
+     GTO) or the pot (by frequency). At most one per 70px of plot and never closer than 24px: the strip below has
+     every hand. */
+  const worse = (a, b) => (b.grade === 'blunder') - (a.grade === 'blunder') || (a.basis === 'ev' ? 0 : 1) - (b.basis === 'ev' ? 0 : 1)
+    || (a.basis === 'ev' ? b.d.evLoss - a.d.evLoss : b.d.pot - a.d.pot);
+  const kept = [];
+  let nFreq = 0;
+  for (const p of P.filter((q) => q.grade === 'mistake' || q.grade === 'blunder').sort(worse)) {
+    if (kept.length >= Math.max(3, Math.floor(pw / 70))) break;
+    const cx = x(p.k);
+    if ((p.basis === 'freq' && nFreq >= (wide ? 6 : 3)) || kept.some((q) => Math.abs(q.cx - cx) < 24)) continue;
+    kept.push({ p, cx, cy: y(p.you) });
+    if (p.basis === 'freq') nFreq += 1;
+  }
+  for (const { p, cx, cy } of [...kept].reverse()) { // the worst drawn last, on top
+    const r = p.grade === 'blunder' ? 5 : 4;
+    s += `<circle class="tl-ring" cx="${f1(cx)}" cy="${f1(cy)}" r="${r + 2}"/>`
+      + `<circle class="tl-dot g-${p.grade}${p.basis === 'freq' ? ' f' : ''}" cx="${f1(cx)}" cy="${f1(cy)}" r="${p.basis === 'freq' ? r - 1 : r}"/>`;
+  }
+  // the legend's key for the dots: the kinds drawn (filled: by GTO; hollow: by frequency)
+  const dotKey = el.parentElement && el.parentElement.querySelector('.tl-dotkey');
+  if (dotKey) {
+    const kinds = ['mistake', 'blunder', 'mistake f'].filter((c) => kept.some(({ p }) => `${p.grade}${p.basis === 'freq' ? ' f' : ''}` === c));
+    dotKey.innerHTML = kinds.length ? `${kinds.map((c) => `<i class="tl-dk g-${c}"></i>`).join('')}${esc(t('tlDots'))}` : '';
+    dotKey.hidden = !kinds.length;
+  }
+  // the end labels, top to bottom; where two would touch, they move apart and a short leader ties each to its line
+  const ex = L + pw;
+  const lab = ends.map((e) => ({ ...e, y0: y(e.v) })).sort((a, b) => a.y0 - b.y0);
+  lab.forEach((e, j) => { e.y = j ? Math.max(e.y0, lab[j - 1].y + 13) : e.y0; });
+  for (let j = lab.length - 1; j >= 0; j--) lab[j].y = Math.min(lab[j].y, j < lab.length - 1 ? lab[j + 1].y - 13 : top + plotH + 4);
+  for (const e of lab) {
+    if (Math.abs(e.y - e.y0) > 1) s += `<line class="tl-lead" x1="${ex + 2}" y1="${f1(e.y0)}" x2="${ex + 8}" y2="${f1(e.y)}"/>`;
+    s += `<text class="tl-end" x="${ex + 10}" y="${f1(e.y + 4)}">${esc(e.s)}</text>`;
+  }
+  /* the grade strip: one cell per hand (at most 24px wide), with a gap between cells where they are wide enough for
+     one. A grade by frequency is hollow: an outline, or on a cell under 5px its top and bottom edges; a hand
+     without a decision is a grey stub. */
+  const gap = band >= 6 ? 2 : band >= 3 ? 1 : 0;
+  const cw = Math.min(band - gap, 24);
+  if (stripH) {
+    const edge = Math.round(stripH / 4);
+    s += `<g${gap ? '' : ' shape-rendering="crispEdges"'}>`;
+    P.forEach((p, k) => {
+      const a = f1(x(k) - cw / 2);
+      const w = f1(f1(x(k) + cw / 2) - a);
+      const cell = (yy, h, cls = '') => `<rect class="tl-cell${cls} g-${p.grade}" x="${a}" y="${yy}" width="${w}" height="${h}"/>`;
+      if (p.grade === 'none' || p.grade === 'na') s += cell(sy + stripH / 2 - 1.5, 3);
+      else if (p.basis !== 'freq') s += `<rect class="tl-cell g-${p.grade}" x="${a}" y="${sy}" width="${w}" height="${stripH}"${band >= 8 ? ' rx="2"' : ''}/>`;
+      else if (cw >= 5) s += `<rect class="tl-cell f g-${p.grade}" x="${f1(a + 0.75)}" y="${sy + 0.75}" width="${f1(w - 1.5)}" height="${stripH - 1.5}"${band >= 8 ? ' rx="1.5"' : ''}/>`;
+      else s += cell(sy, edge, ' fe') + cell(sy + stripH - edge, edge, ' fe');
+    });
+    s += `</g><text x="${L - 6}" y="${sy + stripH - 1}" text-anchor="end">${esc(t('tlStrip'))}</text>`;
+  }
+  // hand numbers under the strip, as far apart as their width needs
+  const xy = sy + stripH + 15;
+  const minGap = tw(String(N)) + 16;
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((st) => st * band >= minGap) || 1000;
+  const ticks = [];
+  for (let k = step; k <= N; k += step) ticks.push(k);
+  if (!ticks.length || (ticks[0] - 1) * band >= minGap) ticks.unshift(1);
+  for (const k of ticks) {
+    const cx = x(k - 1);
+    s += `<text x="${f1(cx)}" y="${xy}" text-anchor="${cx + tw(String(k)) / 2 > W ? 'end' : 'middle'}">${k}</text>`;
+  }
+  s += `<text x="${L - 6}" y="${xy}" text-anchor="end">${esc(t('tlHand'))}</text>`;
+  // the hover layer: crosshair, the hand's cell, a point on each line
+  s += `<g class="tl-hover" visibility="hidden"><line class="tl-cross" x1="0" x2="0" y1="${top}" y2="${sy + stripH + 3}"/>`
+    + `${stripH ? `<rect class="tl-hcell" x="0" y="${sy - 2}" width="4" height="${stripH + 4}" rx="2"/>` : ''}`
+    + '<circle class="tl-hp tl-plu" r="4"/><circle class="tl-hp tl-ev" r="4"/><circle class="tl-hp tl-you" r="4"/></g></svg>';
+  el.innerHTML = `${s}<div class="tl-tip" hidden></div>`;
+  TL.geo = { W, H, L, top, band, cw, N, x, y };
+  if (TL.shown && TL.at != null) tlShow(el, TL.at);
+}
+
+function tlTipHtml(p) {
+  const row = (cls, v, label) => `<div class="tl-tip-r"><i class="tl-lk ${cls}"></i><b>${sgn(v)}</b> <span>${esc(label)}</span></div>`;
+  let html = `<div class="tl-tip-h"><b>${t('tlTipHead', { i: p.i + 1 })}</b> · ${t('tlTipNet', { x: sgn(p.net) })}</div>`
+    + row('tl-you', p.you, t('tlYou')) + row('tl-ev', p.ev, t('tlEV')) + row('tl-plu', p.plu, t('tlPlu'));
+  const chips = [];
+  if (p.stack != null) chips.push(t('tlTipStack', { x: bb(p.stack) }));
+  if (p.rebuy) chips.push(t('tlTipBroke', { x: bb(TL.data.stack0 || 0) }));
+  if (p.dq) chips.push(t('tlTipDQ'));
+  if (chips.length) html += `<div class="tl-tip-s">${chips.join(' · ')}</div>`;
+  if (p.grade !== 'na') html += `<div class="tl-tip-g">${gradeBadge(p.grade, p.basis, true)}${p.d ? ` <span>${esc(keyMoment(p.d, p.g))}</span>` : ''}</div>`;
+  const luck = [];
+  if (Math.abs(p.luck) >= 0.005) luck.push(t('tlTipLuck', { x: sgn(p.luck) }));
+  if (p.dup != null) luck.push(t('tlTipDup', { x: sgn(p.dup) }));
+  if (luck.length) html += `<div class="tl-tip-s">${luck.join(' · ')}</div>`;
+  // by touch, a button opens the hand (a second tap on a band 1-3px wide would land on another hand)
+  if (TL.via === 'touch') return `${html}<button type="button" class="btn tl-open">${t('tlTipBtn', { i: p.i + 1 })}</button>`;
+  return `${html}<div class="tl-tip-hint">${t(TL.via === 'key' ? 'tlTipKey' : 'tlTipOpen')}</div>`;
+}
+// The crosshair and the tooltip at hand k (0-based in the timeline)
+function tlShow(el, k) {
+  const D = TL.data;
+  const G = TL.geo;
+  const hov = el.querySelector('.tl-hover');
+  if (!D || !G || !hov) return;
+  k = Math.max(0, Math.min(G.N - 1, k));
+  TL.at = k;
+  TL.shown = true;
+  const p = D.pts[k];
+  const cx = G.x(k);
+  hov.setAttribute('visibility', 'visible');
+  const cr = hov.querySelector('.tl-cross');
+  cr.setAttribute('x1', Math.round(cx) + 0.5);
+  cr.setAttribute('x2', Math.round(cx) + 0.5);
+  const cell = hov.querySelector('.tl-hcell');
+  if (cell) {
+    const w = Math.max(G.cw, 2) + 4;
+    cell.setAttribute('x', cx - w / 2);
+    cell.setAttribute('width', w);
+  }
+  for (const key of ['you', 'ev', 'plu']) {
+    const c = hov.querySelector(`.tl-hp.tl-${key}`);
+    c.setAttribute('cx', cx);
+    c.setAttribute('cy', G.y(p[key]));
+  }
+  const tip = el.querySelector('.tl-tip');
+  tip.innerHTML = tlTipHtml(p);
+  tip.hidden = false;
+  tip.style.width = '';
+  tip.style.maxWidth = '';
+  // beside the crosshair, on the side with room; where neither side has room for it, on the wider side, wrapped
+  let phone = G.W < 480;
+  if (!phone) {
+    const [right, left] = [G.W - cx - 16, cx - 16];
+    let tw = tip.offsetWidth;
+    if (tw > right && tw > left) {
+      if (Math.max(right, left) >= 200) { tip.style.maxWidth = `${Math.floor(Math.max(right, left))}px`; tw = tip.offsetWidth; } else phone = true;
+    }
+    tip.style.left = `${Math.round(Math.max(0, tw <= right ? cx + 16 : cx - 16 - tw))}px`;
+    tip.style.top = `${G.top}px`;
+  }
+  if (phone) { // the whole width, above the chart if that is on screen (a finger hides what is under it), else below
+    tip.style.width = `${G.W}px`;
+    tip.style.left = '0px';
+    const th = tip.offsetHeight;
+    tip.style.top = `${el.getBoundingClientRect().top - th - 6 >= 0 ? -th - 6 : G.H + 6}px`;
+  }
+  el.setAttribute('aria-valuenow', k + 1);
+  el.setAttribute('aria-valuetext', [t('tlTipHead', { i: p.i + 1 }), t('tlTipNet', { x: sgn(p.net) }), `${t('tlYou')} ${sgn(p.you)}`,
+    t('gNames')[p.grade], p.d ? keyMoment(p.d, p.g) : ''].filter(Boolean).join(' · '));
+}
+function tlHide(el) {
+  TL.shown = false;
+  const hov = el.querySelector('.tl-hover');
+  if (hov) hov.setAttribute('visibility', 'hidden');
+  const tip = el.querySelector('.tl-tip');
+  if (tip) tip.hidden = true;
+}
+// Open hand k in the review list below and bring it into view
+function tlOpen(k) {
+  const p = TL.data && TL.data.pts[k];
+  const item = p && document.getElementById(`t-hand-${p.i + 1}`);
+  if (!item) return;
+  const chart = document.querySelector('.tl-chart');
+  if (chart) tlHide(chart);
+  if (item.tagName === 'DETAILS') item.open = true;
+  document.querySelectorAll('.t-review .tl-target').forEach((x) => x.classList.remove('tl-target'));
+  item.classList.add('tl-target');
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  item.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  const sm = item.querySelector('summary');
+  if (sm) sm.focus({ preventScroll: true });
+}
+function tlKey(e) {
+  const el = e.currentTarget;
+  const k = TL.at ?? 0;
+  const to = { ArrowLeft: k - 1, ArrowDown: k - 1, ArrowRight: k + 1, ArrowUp: k + 1, PageDown: k - 10, PageUp: k + 10, Home: 0, End: Infinity }[e.key];
+  if (to != null) {
+    e.preventDefault();
+    TL.via = 'key';
+    tlShow(el, to);
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    tlOpen(k);
+  } else if (e.key === 'Escape') tlHide(el);
+}
+// After the report is on the page: draw the chart, follow its width, and listen to the pointer and the keys.
+function tlMount(box) {
+  if (TL.ro) { TL.ro.disconnect(); TL.ro = null; }
+  const el = box.querySelector('.tl-chart');
+  if (!el || !TL.data) return;
+  TL.shown = false;
+  TL.at = null;
+  TL.gesture = null;
+  tlDraw(el);
+  const handAt = (e) => Math.max(0, Math.min(TL.geo.N - 1, Math.floor((e.clientX - el.getBoundingClientRect().left - TL.geo.L) / TL.geo.band)));
+  const via = (e) => (e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse');
+  const inTip = (e) => !!(e.target.closest && e.target.closest('.tl-tip'));
+  /* Mouse: the crosshair follows the pointer and a click opens the hand it is on (the click's own position can round
+     to the next hand). Touch: a tap shows a hand, a sideways drag scrubs, the tooltip's button opens the hand. The
+     tooltip shows when the finger lifts or moves sideways: a vertical swipe is the page scrolling (pointercancel),
+     and leaves the tooltip as it was. */
+  el.addEventListener('pointerdown', (e) => {
+    if (inTip(e)) return;
+    TL.via = via(e);
+    TL.gesture = TL.via === 'touch' ? { id: e.pointerId, shown: TL.shown, at: TL.at } : null;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (inTip(e) || (via(e) === 'touch' && !(TL.gesture && TL.gesture.id === e.pointerId))) return;
+    TL.via = via(e);
+    tlShow(el, handAt(e));
+  });
+  el.addEventListener('pointerup', (e) => {
+    if (inTip(e) || !TL.gesture || TL.gesture.id !== e.pointerId) return;
+    TL.gesture = null;
+    TL.via = 'touch';
+    tlShow(el, handAt(e));
+  });
+  el.addEventListener('pointercancel', (e) => {
+    const g = TL.gesture;
+    if (!g || g.id !== e.pointerId) return;
+    TL.gesture = null;
+    if (g.shown && g.at != null) tlShow(el, g.at); else tlHide(el);
+  });
+  el.addEventListener('pointerleave', (e) => { if (via(e) === 'mouse' && document.activeElement !== el) tlHide(el); });
+  el.addEventListener('click', (e) => {
+    if (inTip(e)) { if (e.target.closest('.tl-open') && TL.at != null) tlOpen(TL.at); return; }
+    if (TL.via !== 'touch') tlOpen(TL.shown && TL.at != null ? TL.at : handAt(e));
+  });
+  el.addEventListener('keydown', tlKey);
+  el.addEventListener('focus', () => { if (!TL.shown) { TL.via = 'key'; tlShow(el, TL.at ?? 0); } });
+  el.addEventListener('blur', (e) => { if (!el.contains(e.relatedTarget)) tlHide(el); }); // not when the tooltip's button takes focus
+  if (!TL.docBound) { // a tap anywhere else puts the tooltip away
+    TL.docBound = true;
+    document.addEventListener('pointerdown', (e) => {
+      const c = document.querySelector('.tl-chart');
+      if (TL.shown && c && !c.contains(e.target)) tlHide(c);
+    });
+  }
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => {
+      if (!el.isConnected) { ro.disconnect(); return; }
+      if (Math.floor(el.clientWidth) !== TL.w) tlDraw(el);
+    });
+    ro.observe(el);
+    TL.ro = ro;
+  }
 }
 
 function reportHtml(T, R) {
@@ -641,6 +1284,8 @@ function reportHtml(T, R) {
       end: bb(R.stackEnd), net: sgn(R.stackEnd - R.invested) })}</p>`;
   } else if (R.stack0 != null) html += `<p class="note">${t('rStackLine', { a: bb(R.stack0), b: bb(R.stackEnd) })}</p>`;
   if (R.decisions != null) html += `<p class="note">${t('rSummary', { d: R.decisions, off: R.offRecord || 0 })}</p>`;
+  TL.data = R.review && R.review.length ? tlData(T, R) : null; // drawn by tlMount once on the page
+  if (TL.data) html += tlHtml(TL.data);
   const sc = R.scores || {};
   html += '<div class="tiles">';
   if (sc.chips) html += scoreTile(t('rChips'), sc.chips.you, sc.chips.pluribus != null ? t('rChipsSub', { x: sgn(sc.chips.pluribus) }) : '', null);
@@ -694,15 +1339,20 @@ function reportHtml(T, R) {
 
   if (R.review && R.review.length) {
     html += `<h3>${t('rReview')}</h3><div class="t-review">`;
-    for (const h of R.review) {
+    const hs = handsOf(T);
+    R.review.forEach((h, k) => {
+      const p = TL.data && TL.data.pts[k];
+      const s0 = hs[k] && hs[k].stack != null ? hs[k].stack : null; // your chips when the hand started
+      const id = `t-hand-${(h.i ?? k) + 1}`; // the timeline opens a hand by this id
       const diff = (h.net || 0) - (h.pluribusNet || 0);
-      const sum = `<span>${t('rReviewSum', { i: h.i + 1, a: sgn(h.net || 0), b: sgn(h.pluribusNet || 0) })}</span>`
+      const label = `<span>${t('rReviewSum', { i: (h.i ?? k) + 1, a: sgn(h.net || 0), b: sgn(h.pluribusNet || 0) })}</span>`;
+      const sum = `${p && p.grade !== 'na' ? `<span class="tl-sl">${gradeBadge(p.grade, p.basis)}${label}</span>` : label}`
         + `<span class="num ${diff >= 0 ? 'win' : 'lose'}">${sgn(diff)}</span>`;
-      if (!h.decisions) { html += `<div class="t-row">${sum}</div>`; continue; }
-      html += `<details><summary>${sum}</summary>`;
-      html += h.decisions.length ? `<ul class="t-dec">${h.decisions.map(decisionHtml).join('')}</ul>` : `<p class="muted small">${t('rNoDecisions')}</p>`;
+      if (!h.decisions) { html += `<div class="t-row" id="${id}">${sum}</div>`; return; }
+      html += `<details id="${id}"><summary>${sum}</summary>${p ? `<p class="tl-run">${esc(tlRunText(p))}</p>` : ''}`;
+      html += h.decisions.length ? `<ul class="t-dec">${h.decisions.map((d) => decisionHtml(d, s0)).join('')}</ul>` : `<p class="muted small">${t('rNoDecisions')}</p>`;
       html += '</details>';
-    }
+    });
     html += '</div>';
   }
   html += `<div class="followup"><button class="btn" data-tact="lobby">${t('rBack')}</button></div></section>`;

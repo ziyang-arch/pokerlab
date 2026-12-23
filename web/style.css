@@ -677,3 +677,125 @@ table.t-freq td { min-width: 96px; }
   .below summary { line-height: 40px; } /* keeps its disclosure triangle */
   .t-review summary { align-items: center; }
 }
+
+/* ---------- challenge report: timeline ---------- */
+/* The chips timeline and the grade of every hand (web/tourney.js tlHtml, tlDraw). Your chips in slate blue (dashed:
+   all-in adjusted) and Pluribus in olive, a pair checked for colour-blind separation and 3:1 contrast on both surfaces.
+   The five grades are one warm ramp, from a light sand for best to a deep red-brown for a blunder (on the dark page,
+   dim to bright, so a worse hand always stands out more); a hand without a decision is a grey stub. Text keeps the
+   page's inks: the colour sits on a mark beside it. */
+:root {
+  --tl-you: #376aaa; --tl-plu: #7c8121;
+  --tl-g1: #c4ad93; --tl-g2: #ba885d; --tl-g3: #ae602d; --tl-g4: #983b11; --tl-g5: #732412;
+  --tl-none: #bdb5ad; --tl-grid: #eae5e1; --tl-zero: #c5bcb4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tl-you: #679fde; --tl-plu: #9da242;
+    --tl-g1: #675440; --tl-g2: #936944; --tl-g3: #c17c4f; --tl-g4: #eb936c; --tl-g5: #f6b5a4;
+    --tl-none: #5a514a; --tl-grid: #352c25; --tl-zero: #574a42;
+  }
+}
+.g-best { --g: var(--tl-g1); } .g-good { --g: var(--tl-g2); } .g-inaccuracy { --g: var(--tl-g3); }
+.g-mistake { --g: var(--tl-g4); } .g-blunder { --g: var(--tl-g5); } .g-none, .g-na { --g: var(--tl-none); }
+
+.tl { margin: 4px 0 18px; }
+.tl-cap { margin: 0 0 6px; }
+.tl-legend, .tl-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; font-size: 13px; color: var(--muted); }
+.tl-legend { margin: 0 0 6px; }
+.tl-key { display: inline-flex; align-items: center; gap: 6px; }
+.tl-key[hidden] { display: none; }
+/* keys: a short line for a line, a dot for the dots, a cell for the strip; hollow = graded by frequency */
+.tl-lk { display: inline-block; flex: none; width: 18px; border-top: 2px solid var(--tl-you); }
+.tl-lk.tl-ev { border-top-style: dashed; }
+.tl-lk.tl-plu { border-top-color: var(--tl-plu); }
+.tl-dk, .tl-sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--g); }
+.tl-dk + .tl-dk { margin-left: -3px; }
+.tl-dk.f, .tl-g.f .tl-sw, .tl-sw.f { background: transparent; box-shadow: inset 0 0 0 2px var(--g); }
+.tl-g.g-none .tl-sw, .tl-g.g-na .tl-sw { height: 3px; border-radius: 1px; }
+
+.tl-chart { position: relative; touch-action: pan-y; cursor: pointer; border-radius: 6px; }
+.tl-chart:focus { outline: none; }
+.tl-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.tl-svg { display: block; overflow: visible; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.tl-svg text { font-size: 11px; fill: var(--muted); }
+.tl-svg .tl-end { fill: var(--ink); font-weight: 600; }
+.tl-lead { stroke: var(--muted); stroke-width: 1; }
+.tl-grid { stroke: var(--tl-grid); stroke-width: 1; }
+.tl-zero { stroke: var(--tl-zero); stroke-width: 1; }
+.tl-mark { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.tl-l { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tl-l.tl-you { stroke: var(--tl-you); }
+.tl-l.tl-ev { stroke: var(--tl-you); stroke-dasharray: 4 4; stroke-linecap: butt; }
+.tl-l.tl-plu { stroke: var(--tl-plu); }
+.tl-ring { fill: var(--surface); }
+.tl-dot { fill: var(--g); }
+.tl-dot.f { fill: var(--surface); stroke: var(--g); stroke-width: 2; }
+.tl-cell { fill: var(--g); }
+.tl-cell.f { fill: var(--surface); stroke: var(--g); stroke-width: 1.5; }
+.tl-cross { stroke: var(--ink); stroke-opacity: .5; stroke-width: 1; }
+.tl-hcell { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.tl-hp { stroke: var(--surface); stroke-width: 2; }
+.tl-hp.tl-you { fill: var(--tl-you); }
+.tl-hp.tl-ev { fill: var(--surface); stroke: var(--tl-you); }
+.tl-hp.tl-plu { fill: var(--tl-plu); }
+
+/* the tooltip: values first, then their names */
+.tl-tip {
+  position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: min(330px, 100%);
+  padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 18px var(--shadow); font-size: 13px; line-height: 1.45;
+}
+.tl-tip[hidden] { display: none; }
+.tl-tip-h { margin-bottom: 2px; }
+.tl-tip-r { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tl-tip-r b { min-width: 5.4em; text-align: right; }
+.tl-tip-r span, .tl-tip-s, .tl-tip-hint { color: var(--muted); }
+.tl-tip-g { margin-top: 3px; }
+.tl-tip-g .tl-g { margin-right: 2px; }
+.tl-tip-hint { font-size: 12px; margin-top: 3px; }
+/* by touch: a real button opens the hand (the rest of the tooltip lets taps through to the chart) */
+.tl-tip .tl-open { pointer-events: auto; display: block; width: 100%; min-height: 44px; margin-top: 8px; font: inherit; font-weight: 600; color: var(--ink); }
+
+/* a grade: marker (filled by GTO, hollow by frequency), mark and word */
+.tl-g { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-weight: 600; }
+.tl-freq { font-size: 11.5px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; line-height: 1.4; }
+.tl-counts { margin: 8px 0 0; }
+.tl-counts > span { display: inline-flex; align-items: center; gap: 5px; }
+.tl-counts b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.tl-counts .tl-sw { width: 9px; height: 12px; border-radius: 2px; }
+.tl-counts .tl-sw.f { box-shadow: inset 0 0 0 1.5px var(--g); }
+.tl-counts .g-none, .tl-counts .g-na { height: 3px; border-radius: 1px; }
+.tl-cf { display: inline-flex; align-items: center; }
+.tl-cf .tl-sw { margin: 0 3px 0 1px; }
+
+.tl-facts { margin-top: 8px; }
+.tl-facts .cmp:first-child { margin-top: 0; }
+/* the rules and the grade-by-grade comparison with Pluribus, folded away under the summary */
+.tl-more { margin-top: 4px; }
+.tl-more > summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 4px 0; }
+.tl-more > summary:hover { color: var(--ink); }
+.tl-sum { display: grid; gap: 4px 28px; margin-top: 4px; }
+.tl-vs-h { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+table.tl-vst { max-width: 300px; }
+table.tl-vst th:not(:first-child), table.tl-vst td:not(:first-child) { width: 5.5em; }
+table.tl-vst tr.tl-acc td { font-weight: 700; border-bottom: 0; }
+@media (min-width: 720px) { .tl-sum { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); align-items: start; } }
+
+/* the hand review: each hand's grade in a column of its own in front (the hand's line wraps beside it on a phone),
+   each decision's grade and reason */
+.t-review summary .tl-sl { flex: 1 1 auto; display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 0 10px; align-items: baseline; min-width: 0; }
+.t-review summary .tl-sl:lang(en) { grid-template-columns: 7.2em minmax(0, 1fr); }
+.t-dec { list-style: none; padding-left: 0; }
+.t-dec li { margin: 5px 0; }
+.t-dec .tl-g { margin-right: 2px; }
+.tl-why { color: var(--muted); }
+.tl-run { margin: 6px 0 2px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* the hand the chart opened: a bar in the accent colour beside it (a tint would cost its muted text contrast) */
+.t-review details.tl-target { margin-left: -11px; padding-left: 8px; border-left: 3px solid var(--accent); }
+
+@media (max-width: 520px) {
+  .tl-legend, .tl-counts { gap: 2px 10px; font-size: 12.5px; }
+  .tl-tip { font-size: 12.5px; padding: 7px 9px; }
+  .tl-more > summary { padding: 10px 0; }
+}
