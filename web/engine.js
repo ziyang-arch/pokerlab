@@ -1043,9 +1043,12 @@
       const { run, decisions } = replayEntry(lib, T, entry);
       handStats(run, decisions, acc);
       decisions.forEach((d) => { d.i = entry.i; all.push(d); });
+      // plu: Pluribus's preflop chart mix for this hand (n = how many times the chart saw it), so the page
+      // can grade a preflop choice by how often Pluribus makes it; null postflop (one recorded action only)
       review.push({ i: entry.i, id: entry.id, net: entry.net, netEV: entry.netEV, pluribusNet: entry.bot,
         pluribusEV: entry.botEV, base: entry.base, offRecordAt: entry.off,
-        decisions: decisions.map(({ refs, g, botLoss, ...d }) => ({ ...d, pros: rcf3(refs.pros) })) });
+        decisions: decisions.map(({ refs, g, botLoss, ...d }) => ({ ...d, pros: rcf3(refs.pros),
+          plu: refs.pluribus && !refs.pluribus.one ? { ...rcf3(refs.pluribus), n: refs.pluribus.n } : null })) });
     }
     const sum = (k) => r2(T.hands.reduce((x, h) => x + h[k], 0));
     const dup = T.hands.map((h) => h.netEV - h.botEV);
