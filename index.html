@@ -6,7 +6,7 @@
 <title>Poker AI trainer</title>
 <meta name="description" content="Sit in Pluribus's or DeepStack's seat, decide, then see what the superhuman poker AI did.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
-<link rel="stylesheet" href="web/style.css?v=6d7918fd90">
+<link rel="stylesheet" href="web/style.css?v=10b53c35e5">
 </head>
 <body>
 <header class="top">
@@ -14,16 +14,16 @@
     <h1 id="title">Poker AI trainer</h1>
     <p id="tagline"></p>
   </div>
+  <nav class="tabs" aria-label="View">
+    <button id="tab-train" type="button" data-view="train"></button>
+    <button id="tab-tourney" type="button" data-view="tourney"></button>
+  </nav>
+  <span id="session" class="session"></span>
   <div class="top-links">
     <a id="home" class="ghost" href="https://ziyang-arch.github.io/">← Home</a>
     <button id="lang" class="ghost" type="button">EN</button>
   </div>
 </header>
-
-<nav class="tabs" aria-label="View">
-  <button id="tab-train" type="button" data-view="train"></button>
-  <button id="tab-tourney" type="button" data-view="tourney"></button>
-</nav>
 
 <nav class="filters" aria-label="Filters">
   <label><span id="lbl-format"></span> <select id="format"></select></label>
@@ -32,12 +32,16 @@
   <label><span id="lbl-strength"></span> <select id="strength"></select></label>
   <label><span id="lbl-mode"></span> <select id="mode"></select></label>
   <span id="leak-chip" class="leak-chip"></span>
-  <span id="session" class="session"></span>
 </nav>
 
-<main>
-  <section id="hand" class="card-box" aria-live="polite"></section>
-  <section id="panel" class="card-box panel"></section>
+<!-- Left: the table (pinned on wide screens). Right: the decision, the action line, then the analysis. -->
+<main id="main" class="play">
+  <section id="hand" class="card-box table-box" aria-live="polite"></section>
+  <div class="side">
+    <section id="panel" class="card-box panel"></section>
+    <section id="log" class="card-box log"></section>
+    <div id="more" class="more"></div>
+  </div>
 </main>
 
 <div id="tourney" class="tourney" hidden></div>
@@ -45,23 +49,25 @@
 <section class="card-box below">
   <div id="stats"></div>
   <div id="sync" class="sync"></div>
-  <details>
-    <summary id="how-head"></summary>
-    <p id="how"></p>
-    <p id="keys" class="muted"></p>
-  </details>
-  <div id="learn"></div>
-  <p id="credits" class="muted small"></p>
-  <p class="feedback">
-    <a id="issue" class="ghost" href="https://github.com/ziyang-arch/pokerlab/issues/new" target="_blank" rel="noopener">Report a problem</a>
-    <span id="issue-hint" class="muted small"></span>
-  </p>
+  <div class="below-misc">
+    <details>
+      <summary id="how-head"></summary>
+      <p id="how"></p>
+      <p id="keys" class="muted"></p>
+    </details>
+    <div id="learn"></div>
+    <p id="credits" class="muted small"></p>
+    <p class="feedback">
+      <a id="issue" class="ghost" href="https://github.com/ziyang-arch/pokerlab/issues/new" target="_blank" rel="noopener">Report a problem</a>
+      <span id="issue-hint" class="muted small"></span>
+    </p>
+  </div>
 </section>
 
 <noscript>This trainer needs JavaScript.</noscript>
 <script src="web/engine.js?v=ec08f2cc30"></script>
-<script src="web/app.js?v=12ffd956f9"></script>
+<script src="web/app.js?v=a6b880278f"></script>
 <script src="web/analytics.js?v=03cd0cf7e3"></script>
-<script src="web/tourney.js?v=14295d4196"></script>
+<script src="web/tourney.js?v=f112ed6307"></script>
 </body>
 </html>

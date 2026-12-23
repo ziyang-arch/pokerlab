@@ -172,6 +172,12 @@ const T = {
     gtoOff: '对手只有很少一部分范围会这样走到这里，这个点偏离均衡路径，结论没那么可靠。',
     gtoRare: 'GTO 很少拿着这手牌走到这里：它在前面的街通常会换一种打法。',
     gtoMissing: '这一手没有 GTO 解：多人底池求解器算不了，或者这手还没有计算。',
+    // the table and the action line
+    logHead: '行动线',
+    tagF: '弃牌', tagX: '过牌', tagC: '跟注', tagB: '下注', tagR: '加注', tagAllin: '全下', tagTurn: '轮到你',
+    srTable: '牌桌，{street}：{board}底池 {pot}。', srBoard: '公共牌 {c}，', srSeat: '{pos} {name}{you}：{parts}。',
+    srYou: '（你）', srStack: '后手 {x}', srBet: '本街已下 {x}', srCards: '手牌 {c}', srFolded: '已弃牌', srAllin: '全下',
+    srNet: '结果 {x}', srTurn: '轮到你。', srButton: '庄家位：{pos}。',
   },
   en: {
     title: 'Poker AI trainer',
@@ -318,6 +324,12 @@ const T = {
     gtoOff: "Only a small part of the opponent's range gets here in the solution, so this spot is off the equilibrium path and the answer is less reliable.",
     gtoRare: 'GTO rarely holds this hand here: it would usually have played it differently on an earlier street.',
     gtoMissing: 'No GTO answer for this hand: either 3+ players saw the flop (two-player solvers only) or it has not been solved yet.',
+    // the table and the action line
+    logHead: 'Action',
+    tagF: 'Fold', tagX: 'Check', tagC: 'Call', tagB: 'Bet', tagR: 'Raise', tagAllin: 'All-in', tagTurn: 'To act',
+    srTable: 'Table, {street}: {board}pot {pot}.', srBoard: 'board {c}, ', srSeat: '{pos} {name}{you}: {parts}.',
+    srYou: ' (you)', srStack: 'stack {x}', srBet: '{x} in front on this street', srCards: 'cards {c}', srFolded: 'folded', srAllin: 'all-in',
+    srNet: 'result {x}', srTurn: 'Your turn.', srButton: 'Button: {pos}.',
   },
 };
 
@@ -541,7 +553,6 @@ function cardHtml(c) {
   return `<span class="c ${cls}">${rank}${SUIT[c[1]]}</span>`;
 }
 const cardsHtml = (s) => `<span class="cards">${split(s).map(cardHtml).join('')}</span>`;
-const hiddenHtml = () => `<span class="cards">${cardHtml('??')}${cardHtml('??')}</span>`;
 function handClass(hole) {
   let [a, b] = split(hole);
   if (RANKS.indexOf(a[0]) > RANKS.indexOf(b[0])) [a, b] = [b, a];
@@ -582,7 +593,7 @@ async function fetchJson(url, opts) {
 async function loadBot() {
   if (!S.data[S.bot]) {
     $('hand').innerHTML = `<p class="muted">${t('loading')}</p>`;
-    $('panel').innerHTML = '';
+    $('panel').innerHTML = ''; $('log').innerHTML = ''; $('more').innerHTML = '';
     const entry = S.index.find((e) => e.key === S.bot) || S.index[0];
     S.bot = entry.key;
     const d = await fetchJson(`web/${entry.file}${entry.v ? `?v=${entry.v}` : ''}`); // v: content hash
@@ -635,7 +646,7 @@ function next() {
   S.cur = [...S.pool[S.pos++]];
   S.hand = S.format === 'hand' ? { results: {}, done: false } : null;
   render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollToPlay($('main'));
 }
 
 /* Whole-hand play: go on to the bot's next decision in the same hand, or to the end of the hand. */
@@ -645,19 +656,31 @@ function advance() {
   if (S.cur[1] + 1 < h.q.length) S.cur[1] += 1;
   else S.hand.done = true;
   render();
-  scrollToPanel(0.55);
+  scrollToPlay($('main'));
 }
 function replayHand() {
   S.cur[1] = 0;
   S.ans = null; S.err = ''; S.flash = '';
   S.hand = { results: {}, done: false };
   render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollToPlay($('main'));
 }
-// Bring the panel up to `share` of the screen height, keeping the hand's latest actions above it.
-function scrollToPanel(share) {
-  const top = $('panel').getBoundingClientRect().top + window.scrollY;
-  window.scrollTo({ top: Math.max(0, top - window.innerHeight * share), behavior: 'smooth' });
+/* Scrolling. The table never changes height and the decision, the verdict and the summary all take the
+   same place (the top of the right-hand column on a wide screen, just under the table on a phone), so
+   nothing has to move unless the page was scrolled down, e.g. to read an analysis. */
+// After continuing: the table and the next decision, if the page is scrolled past their top.
+function scrollToPlay(el) {
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - 8;
+  if (window.scrollY > top + 1) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+// After answering: the verdict where the decision was, brought back into view if it went out of it.
+function keepInView(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.top >= 0 && r.top <= window.innerHeight * 0.6) return;
+  const wide = window.matchMedia('(min-width: 1024px)').matches; // phones: keep the bottom of the table in sight
+  window.scrollTo({ top: Math.max(0, r.top + window.scrollY - (wide ? 8 : window.innerHeight * 0.2)), behavior: 'smooth' });
 }
 
 /* ---------- answering ---------- */
@@ -692,8 +715,7 @@ function answer(kind, to) {
   if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = t('removed'); }
   if (S.hand) S.hand.results[S.cur[1]] = { kind, to, v: same ? 'ok' : gtoOk || inMix ? 'mix' : 'bad' };
   render();
-  // The hand above grows when revealed: bring the verdict up, with the hand's result just above it.
-  scrollToPanel(0.4);
+  keepInView($('panel'));
 }
 
 // "bets 3bb (50% pot)" for the user's own answer at quiz spot q.
@@ -802,11 +824,164 @@ function presets(q) {
 }
 
 /* ---------- rendering ---------- */
-/* The hand up to action `upto` (all of it, with every card shown, when upto is null). pending: end with
-   the bot's "?" line (it is about to act at `upto`); otherwise end just after action upto - 1.
-   notes: {action index: html} shown after an action (your answer in whole-hand play).
-   meta: the header line instead of the hand id; street: the street being played (when h.a ends there). */
-function renderHand(h, upto, { pending = true, notes = {}, meta = null, street = null } = {}) {
+/* The table at one moment of hand h, cut the same way as renderHand: after actions 0..upto-1, or after all
+   of them, with every card shown, when upto is null. pending: the bot is about to act at `upto`; street:
+   the street on show, when h.a ends before it (the challenge's engine view). Per seat: chips behind
+   (stack), chips in front on this street (bet), all chips put in (invested), folded, all-in, its last
+   action on this street, and its cards when they are shown. Amounts in bb. At a quiz spot q (pending at
+   q[0]), the bot's seat has stack q[3], the pot is q[1], the top bet is q[4] and the bot's bet q[4] - q[2]. */
+function tableState(h, upto, { pending = true, street = null } = {}) {
+  const n = h.p.length;
+  const pos = positions(n);
+  const reveal = upto == null;
+  const board = split(h.b);
+  const acts = reveal ? h.a : h.a.slice(0, upto);
+  const st = street != null && !reveal ? street
+    : reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
+  const seats = h.p.map((name, s) => {
+    const blind = Math.min(h.bl[s] || 0, h.s[s]);
+    return { s, name, pos: pos[s], hero: s === h.hero, start: h.s[s], invested: blind, bet: st === 0 ? blind : 0,
+      folded: false, allin: false, last: null, cards: reveal || s === h.hero ? h.h[s] : null, net: null };
+  });
+  for (const a of acts) {
+    const p = seats[a[0]];
+    p.invested += a[3];
+    if (a[1] === st) { p.bet += a[3]; p.last = a; }
+    if (a[2] === 'f') p.folded = true;
+    if (a[6]) p.allin = true;
+  }
+  let pot = 0;
+  let top = 0;
+  for (const p of seats) {
+    p.invested = r2(p.invested);
+    p.bet = r2(p.bet);
+    p.stack = r2(p.start - p.invested);
+    if (p.stack <= 0.005 && !p.folded) p.allin = true;
+    if (reveal && h.net) p.net = h.net[p.s] || 0;
+    pot += p.invested;
+    top = Math.max(top, p.bet);
+  }
+  pot = r2(pot);
+  const bets = r2(seats.reduce((x, p) => x + p.bet, 0));
+  return {
+    n, street: st, reveal, seats, pot, // pot: every chip put in so far, the bets in front included
+    collected: r2(pot - bets), // what sits in the middle: the pot before this street's bets
+    top, // the highest bet on this street
+    board: board.slice(0, [0, 3, 4, 5][st]),
+    button: n === 2 ? 0 : n - 1, // seats run SB, BB, ..., BTN; heads-up the SB has the button
+    toAct: !reveal && pending ? h.hero : null,
+  };
+}
+
+/* ---------- the table: a poker-client picture of one moment of the hand (tableState) ---------- */
+/* Seats go round an oval clockwise in the order they act, with the bot's seat (yours) at the bottom, so
+   6-max and heads-up both come out right: the seat r places after yours sits at angle 90° + r·360°/n
+   (screen coordinates: 0° points right, 90° straight down). Each seat carries its unit vector as --ux/--uy;
+   style.css turns it into the place of the seat (radii --rx/--ry), of the chips in front of it (--bx/--by)
+   and of the dealer button (--dx/--dy), so the same markup draws a wide table on a laptop and a tall one
+   on a phone. The picture is aria-hidden; a sentence summary stands in for it. */
+function pcHtml(c) { // a playing card on the felt (bigger than the inline .c used in text); null or '??': its back
+  if (!c || c[0] === '?') return '<span class="pc back"></span>';
+  return `<span class="pc ${c[1] === 'c' ? 'c_' : c[1]}"><b>${c[0] === 'T' ? '10' : c[0]}</b><i>${SUIT[c[1]]}</i></span>`;
+}
+const cardText = (c) => `${c[0] === 'T' ? '10' : c[0]}${SUIT[c[1]]}`;
+const signedBb = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${bb(Math.abs(x))}`;
+// A little pile of chips: more of them for a bigger amount (the number next to it is the exact one).
+function chipsHtml(x) {
+  const k = x <= 1 ? 1 : x <= 3 ? 2 : x <= 10 ? 3 : x <= 30 ? 4 : 5;
+  return `<span class="chips${x >= 30 ? ' big' : ''}">${'<i></i>'.repeat(k)}</span>`;
+}
+const unitVar = (a) => `--ux:${Math.cos(a).toFixed(3)};--uy:${Math.sin(a).toFixed(3)}`;
+
+/* Same arguments as renderHand, so the table always shows the moment the action line stops at.
+   meta: the caption instead of the hand id. */
+function renderTable(h, upto, { pending = true, street = null, meta = null } = {}) {
+  const T = tableState(h, upto, { pending, street });
+  const n = T.n;
+  const sd = new Map();
+  if (T.reveal) {
+    for (const [s, cat, top, won] of h.sd) {
+      sd.set(s, { desc: t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || ''), won });
+    }
+  }
+  const verb = { f: 'tagF', x: 'tagX', c: 'tagC', b: 'tagB', r: 'tagR' };
+  const comma = lang === 'zh' ? '，' : ', ';
+  let seats = '';
+  let bets = '';
+  let button = '';
+  const sr = [t('srTable', { street: t(`street${T.street}`), pot: bb(T.pot),
+    board: T.board.length ? t('srBoard', { c: T.board.map(cardText).join(' ') }) : '' })];
+  T.seats.forEach((p) => {
+    const r = (p.s - h.hero + n) % n;
+    const a = Math.PI / 2 + (2 * Math.PI * r) / n;
+    const turn = T.toAct === p.s;
+    const res = T.reveal && p.net != null && h.net[p.s] != null; // null: not known (a challenge hand that stopped early)
+    // which side of the table the seat is on (a phone puts its chips beside it); seats along the top
+    // have their cards below the name plate, in front of them
+    const ux = Math.cos(a);
+    const cls = ['tb-seat', p.hero && 'hero', turn && 'turn', p.folded && 'out', res && p.net > 0 && 'won',
+      r === 0 && 'me', ux < -0.2 ? 'sl' : ux > 0.2 ? 'sr' : 'sc', Math.sin(a) < -0.8 && 'up'].filter(Boolean).join(' ');
+    // cards: yours face up, the others face down while they are in the hand and gone once they fold;
+    // at the end of the hand every seat's cards are shown
+    let cards = '';
+    if (p.cards) cards = split(p.cards).map(pcHtml).join('');
+    else if (!p.folded) cards = pcHtml(null) + pcHtml(null);
+    // under the name: chips behind and what the seat did on this street; at the end, its result
+    let line;
+    if (res) line = `<span class="net ${p.net > 0 ? 'win' : p.net < 0 ? 'lose' : ''}">${p.net ? signedBb(p.net) : '±0'}</span>`;
+    else {
+      const tag = turn ? `<span class="ttag turn">${t('tagTurn')}</span>`
+        : p.folded ? `<span class="ttag k-f">${t('tagF')}</span>`
+          : p.last ? `<span class="ttag k-${p.last[2]}">${t(verb[p.last[2]])}</span>` : '';
+      line = `<span class="stk">${p.allin ? t('tagAllin') : bb(p.stack)}</span>${tag}`;
+    }
+    const show = sd.get(p.s);
+    // chips in front of the seat, and the dealer button: on the felt (a wide table), or beside the name
+    // plate (a phone's narrow one; style.css shows one or the other)
+    const bet = !T.reveal && p.bet > 0 ? `${chipsHtml(p.bet)}<b>${bb(p.bet)}</b>` : '';
+    seats += `<div class="${cls}" style="${unitVar(a)}"><div class="hole">${cards}</div><div class="plate">`
+      + `<div class="l1"><span class="tpos">${p.pos}</span><span class="nm" title="${esc(p.name)}">${esc(p.name)}</span></div>`
+      + `<div class="l2">${line}</div>${show ? `<div class="l3${show.won ? ' win' : ''}" title="${esc(show.desc)}">${esc(show.desc)}</div>` : ''}`
+      + `${bet ? `<div class="pbet">${bet}</div>` : ''}${p.s === T.button ? '<span class="pbtn">D</span>' : ''}</div></div>`;
+    if (bet) bets += `<div class="tb-bet" style="${unitVar(a)}">${bet}</div>`;
+    // the dealer button turns from the seat towards the nearer of the table's top and bottom, clear of
+    // the side seats' cards (above their plates) and of the chips (towards the middle)
+    const turnBy = (Math.abs(ux) < 0.2 ? 1 : Math.sign(ux * Math.sin(a)) || 1) * (n === 2 ? 0.5 : 0.3);
+    if (p.s === T.button) button = `<div class="tb-btn" style="${unitVar(a + turnBy)}">D</div>`;
+    // the same seat in words
+    const bits = [];
+    if (p.cards) bits.push(t('srCards', { c: split(p.cards).map(cardText).join(' ') }));
+    if (p.folded) bits.push(t('srFolded'));
+    if (res) bits.push(t('srNet', { x: p.net ? signedBb(p.net) : '0' }));
+    else if (!p.folded) {
+      bits.push(p.allin ? t('srAllin') : t('srStack', { x: bb(p.stack) }));
+      if (p.last) bits.push(actText(p.last));
+      else if (p.bet > 0) bits.push(t('srBet', { x: bb(p.bet) }));
+    }
+    if (show) bits.push(show.desc + (show.won ? ` ${t('wins')}` : ''));
+    // (the challenge already names your seat "you")
+    sr.push(t('srSeat', { pos: p.pos, name: p.name, you: p.hero && p.name !== t('tYouName') ? t('srYou') : '', parts: bits.join(comma) }));
+  });
+  sr.push(t('srButton', { pos: T.seats[T.button].pos }));
+  if (T.toAct != null) sr.push(t('srTurn'));
+  let board = '';
+  for (let k = 0; k < 5; k++) board += T.board[k] ? pcHtml(T.board[k]) : '<span class="pc slot"></span>';
+  const stack = new Set(h.s).size === 1 ? bb(h.s[0]) : '';
+  const caption = meta != null ? esc(meta) : t(n === 2 ? 'handMetaHu' : 'handMeta', { id: esc(h.id), stack });
+  return `<div class="hand-meta">${caption}</div>`
+    + `<div class="tbl n${n}${T.reveal ? ' revealed' : ''}" aria-hidden="true"><div class="tb-rail"></div><div class="tb-felt"></div>`
+    + `<div class="tb-mid"><div class="tb-board">${board}</div>`
+    + `<div class="tb-pot">${T.reveal || T.collected > 0 ? chipsHtml(T.reveal ? T.pot : T.collected) : ''}<span>${t('pot')} <b>${bb(T.pot)}</b></span></div></div>`
+    + `${bets}${button}${seats}</div>`
+    + `<p class="sr-only">${esc(sr.join(' '))}</p>`;
+}
+
+/* The action line: the hand street by street, up to action `upto` (all of it, with the showdown and the
+   result, when upto is null). pending: end with the bot's "?" (it is about to act at `upto`); otherwise end
+   just after action upto - 1. notes: {action index: html} shown with an action (your answer in whole-hand
+   play); street: the street being played (when h.a ends there). Players go by position, as on the table;
+   a hover shows the name. */
+function renderHand(h, upto, { pending = true, notes = {}, street = null } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
@@ -814,17 +989,7 @@ function renderHand(h, upto, { pending = true, notes = {}, meta = null, street =
   const acts = reveal ? h.a : h.a.slice(0, upto);
   const last = street != null && !reveal ? street
     : reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
-  const folded = new Set(acts.filter((a) => a[2] === 'f').map((a) => a[0]));
-  const stack = new Set(h.s).size === 1 ? bb(h.s[0]) : '';
-  let html = `<div class="hand-meta">${meta != null ? esc(meta) : t(n === 2 ? 'handMetaHu' : 'handMeta', { id: esc(h.id), stack })}</div>`;
-  html += '<div class="seats">';
-  h.p.forEach((name, s) => {
-    const cls = `seat${s === h.hero ? ' hero' : ''}${folded.has(s) ? ' folded' : ''}`;
-    const cards = reveal || s === h.hero ? cardsHtml(h.h[s]) : hiddenHtml();
-    html += `<div class="${cls}"><span class="pos">${pos[s]}</span><span class="name">${esc(name)}</span>${cards}</div>`;
-  });
-  html += '</div>';
-
+  let html = `<h2 class="log-head">${t('logHead')}</h2>`;
   let pot = h.bl.reduce((acc, b, s) => acc + Math.min(b, h.s[s]), 0);
   const live = new Set(h.p.map((_, i) => i));
   let i = 0;
@@ -832,40 +997,38 @@ function renderHand(h, upto, { pending = true, notes = {}, meta = null, street =
     const bd = board.slice(0, [0, 3, 4, 5][st]);
     html += `<section class="street"><header><span class="sname">${t(`street${st}`)}</span>`;
     if (bd.length) html += `<span class="board cards">${bd.map(cardHtml).join('')}</span>`;
-    html += `<span class="pot">${t('potPlayers', { pot: bb(pot), n: live.size })}</span></header><ol>`;
+    html += `<span class="pot">${t('potPlayers', { pot: bb(pot), n: live.size })}</span></header><ol class="acts">`;
     while (i < acts.length && acts[i][1] === st) {
       const a = acts[i];
-      html += `<li class="${a[0] === h.hero ? 'hero' : ''}"><span class="pos">${pos[a[0]]}</span>`
-        + `<span class="name">${esc(h.p[a[0]])}</span><span class="act k-${a[2]}">${actText(a)}</span>${notes[i] || ''}</li>`;
+      html += `<li class="k-${a[2]}${a[0] === h.hero ? ' hero' : ''}" title="${esc(h.p[a[0]])}"><span class="pos">${pos[a[0]]}</span>`
+        + `<span class="act">${actText(a)}</span>${notes[i] || ''}</li>`;
       pot += a[3];
       if (a[2] === 'f') live.delete(a[0]);
       i++;
     }
     if (!reveal && pending && st === last) {
-      html += `<li class="hero you"><span class="pos">${pos[h.hero]}</span><span class="name">${esc(h.p[h.hero])}</span><span class="act">?</span></li>`;
+      html += `<li class="hero you" title="${esc(h.p[h.hero])}"><span class="pos">${pos[h.hero]}</span><span class="act">?</span></li>`;
     }
     html += '</ol></section>';
   }
-  if (reveal) {
-    if (h.sd.length) {
-      html += `<div class="showdown"><h3>${t('showdown')}</h3>`;
-      for (const [s, cat, top, won] of h.sd) {
-        const desc = t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || '');
-        html += `<div class="row"><span class="pos">${pos[s]}</span><span class="name">${esc(h.p[s])}</span>${cardsHtml(h.h[s])}`
-          + `<span>${esc(desc)}</span>${won ? `<span class="win">${t('wins')}</span>` : ''}</div>`;
-      }
-      html += '</div>';
+  if (reveal) { // how it ended: one chip per player with a result, the hands shown down first
+    const sd = new Map(h.sd.map(([s, cat, top]) => [s, t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || '')]));
+    const seats = h.p.map((_, s) => s).filter((s) => sd.has(s) || h.net[s])
+      .sort((x, y) => (sd.has(y) - sd.has(x)) || (h.net[y] - h.net[x]));
+    html += `<div class="result"><h3>${h.sd.length ? `${t('showdown')} · ` : ''}${t('result')}</h3><ol class="acts">`;
+    for (const s of seats) {
+      const v = h.net[s] || 0;
+      html += `<li class="${s === h.hero ? 'hero' : ''}"><span class="pos">${pos[s]}</span><span class="name">${esc(h.p[s])}</span>`
+        + `${sd.has(s) ? `${cardsHtml(h.h[s])}<span>${esc(sd.get(s))}</span>` : ''}`
+        + `<b class="num ${v > 0 ? 'win' : v < 0 ? 'lose' : ''}">${signedBb(v)}</b></li>`;
     }
-    html += `<div class="result"><h3>${t('result')}</h3>`;
-    h.net.forEach((v, s) => {
-      if (!v) return;
-      html += `<div class="row"><span class="pos">${pos[s]}</span><span class="name">${esc(h.p[s])}</span>`
-        + `<span class="num ${v > 0 ? 'win' : 'lose'}">${v > 0 ? '+' : ''}${bb(v)}</span></div>`;
-    });
-    html += '</div>';
+    html += '</ol></div>';
   }
   return html;
 }
+
+// A key hint inside a button, for the keyboard shortcuts (hidden on touch screens).
+const kbd = (k) => `<kbd aria-hidden="true">${k}</kbd>`;
 
 function renderDecision(h, q) {
   const [idx, pot, call, stack, sb] = q;
@@ -878,18 +1041,18 @@ function renderDecision(h, q) {
   if (call > 0 && (street > 0 || sb > 1)) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * call) / (pot + call)) })}</p>`;
   html += '<div class="actions">';
   if (call > 0) {
-    html += `<button class="btn fold" data-act="fold">${t('bFold')}</button>`;
+    html += `<button class="btn fold" data-act="fold">${t('bFold')}${kbd('F')}</button>`;
     const allin = stack <= call;
-    html += `<button class="btn passive" data-act="call">${t(allin ? 'bCallAllin' : 'bCall', { x: bb(Math.min(call, stack)) })}</button>`;
+    html += `<button class="btn passive" data-act="call">${t(allin ? 'bCallAllin' : 'bCall', { x: bb(Math.min(call, stack)) })}${kbd('C')}</button>`;
   } else {
-    html += `<button class="btn passive" data-act="check">${t('bCheck')}</button>`;
+    html += `<button class="btn passive" data-act="check">${t('bCheck')}${kbd('X')}</button>`;
   }
-  html += `<button class="btn ghost" data-act="skip">${t(S.hand ? 'skipStep' : 'bSkip')}</button></div>`;
+  html += `<button class="btn ghost skip" data-act="skip">${t(S.hand ? 'skipStep' : 'bSkip')}${kbd('S')}</button></div>`;
   const ps = presets(q);
   if (ps.list.length) {
     html += `<div class="sizes-label">${t(ps.kind === 'bet' ? 'betSizes' : 'raiseSizes')}</div><div class="sizes">`;
     ps.list.forEach((p, i) => {
-      html += `<button class="size" data-act="${ps.kind}" data-to="${p.to}" title="${i + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small></button>`;
+      html += `<button class="size" data-act="${ps.kind}" data-to="${p.to}" title="${i + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small>${i < 9 ? kbd(i + 1) : ''}</button>`;
     });
     html += `</div><form class="custom" id="custom"><input id="custom-bb" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${t('custom')}">`
       + `<button class="btn" type="submit">${t('go')}</button>${S.err ? `<span class="err">${esc(S.err)}</span>` : ''}</form>`;
@@ -1067,12 +1230,17 @@ function renderAnalysis(d, h, q, A) {
   return `${html}</div>`;
 }
 
-function renderFeedback(d, h, q) {
+// The way on after an answer: the next spot, or the rest of the hand.
+function goButton(h) {
+  return !S.hand ? `<button class="btn primary" data-act="next">${t('next')}</button>`
+    : `<button class="btn primary" data-act="continue">${t(S.cur[1] + 1 < h.q.length ? 'cont' : 'toResult')}</button>`;
+}
+
+// The verdict, in the place the decision was: what you did, what the bot did, and the buttons to go on.
+function renderVerdict(d, h, q) {
   const A = S.ans;
-  const [idx, , , , , spot] = q;
-  const a = h.a[idx];
+  const a = h.a[q[0]];
   const bot = d.bot;
-  const cls = handClass(h.h[h.hero]);
   const mine = yourActText(A.kind, A.to, q);
   let html = A.same ? `<div class="verdict ok">${t('same', { bot })}</div>`
     : A.gtoOk ? `<div class="verdict mix">${t('diffGtoOk', { bot })}</div>`
@@ -1083,29 +1251,41 @@ function renderFeedback(d, h, q) {
     html += `<p class="cmp">${t('sizeCmp', { a: Math.round(A.frac * 100), bot, b: Math.round(a[5] * 100) })}</p>`;
     if (a[2] === 'r') html += `<p class="note">${t('sizeNoteRaise')}</p>`;
   }
-  if (A.gto) html += renderGto(d, h, A);
-  else if (a[1] > 0) html += `<p class="note">${t('gtoMissing')}</p>`;
-  html += renderAnalysis(d, h, q, A);
-  if (A.mix) {
-    const m = mixParts(A.mix.f);
-    html += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(spot, h)), n: A.mix.n })}</p>`;
-    html += `<div class="mixbar">${m.r ? `<span class="bg-raise" style="width:${m.r}%"></span>` : ''}`
-      + `${m.c ? `<span class="bg-call" style="width:${m.c}%"></span>` : ''}${m.f ? `<span class="bg-fold" style="width:${m.f}%"></span>` : ''}</div>`;
-    html += legend(m);
-    if (A.inMix) html += `<p class="note">${t('partOfMix', { p: Math.round((100 * A.mix.mine) / A.mix.n) })}</p>`;
-    else if (!A.same) html += `<p class="note">${t('neverDoes', { bot })}</p>`;
-  }
-  if (spot && d.grids[spot]) {
-    html += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(spot, h)) })}</h3>${renderRange(d, spot, cls)}`
-      + `<p class="note">${t('rangeNote')}</p></div>`;
-  }
   const key = mistakeKey(h, q);
-  const go = !S.hand ? `<button class="btn primary" data-act="next">${t('next')}</button>`
-    : `<button class="btn primary" data-act="continue">${t(S.cur[1] + 1 < h.q.length ? 'cont' : 'toResult')}</button>`;
-  html += `<div class="followup">${go}`
+  html += `<div class="followup">${goButton(h)}`
     + `<button class="btn" data-act="toggle-mistake">${t(hasMistake(key) ? 'removeMistake' : 'addMistake')}</button>`
     + `${S.flash ? `<span class="flash">${esc(S.flash)}</span>` : ''}</div>`;
   if (S.hand && S.cur[1] === 0) html += `<p class="note">${t('handNote', { bot })}</p>`;
+  return html;
+}
+
+// Under the action line: the GTO answer, the analysis, the bot's own mix and range, and the way on again.
+function renderStudy(d, h, q) {
+  const A = S.ans;
+  const [idx, , , , , spot] = q;
+  const a = h.a[idx];
+  const bot = d.bot;
+  const cls = handClass(h.h[h.hero]);
+  let html = '';
+  if (A.gto) html += renderGto(d, h, A);
+  else if (a[1] > 0) html += `<p class="note gto-missing">${t('gtoMissing')}</p>`;
+  html += renderAnalysis(d, h, q, A);
+  let mr = '';
+  if (A.mix) {
+    const m = mixParts(A.mix.f);
+    mr += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(spot, h)), n: A.mix.n })}</p>`;
+    mr += `<div class="mixbar">${m.r ? `<span class="bg-raise" style="width:${m.r}%"></span>` : ''}`
+      + `${m.c ? `<span class="bg-call" style="width:${m.c}%"></span>` : ''}${m.f ? `<span class="bg-fold" style="width:${m.f}%"></span>` : ''}</div>`;
+    mr += legend(m);
+    if (A.inMix) mr += `<p class="note">${t('partOfMix', { p: Math.round((100 * A.mix.mine) / A.mix.n) })}</p>`;
+    else if (!A.same) mr += `<p class="note">${t('neverDoes', { bot })}</p>`;
+  }
+  if (spot && d.grids[spot]) {
+    mr += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(spot, h)) })}</h3>${renderRange(d, spot, cls)}`
+      + `<p class="note">${t('rangeNote')}</p></div>`;
+  }
+  if (mr) html += `<div class="mixrange">${mr}</div>`;
+  if (html) html += `<div class="followup end">${goButton(h)}</div>`;
   return html;
 }
 
@@ -1266,29 +1446,25 @@ function render() {
   if (!d) return;
   renderStats();
   renderSync();
+  $('main').classList.toggle('empty', !S.cur);
   if (!S.cur) {
     const empty = { mistakes: 'emptyMistakes', gto: 'emptyGto' }[S.mode] || (S.format === 'hand' ? 'emptyHands' : 'emptyPool');
     $('hand').innerHTML = `<p class="empty-state">${t(empty)}</p>`;
-    $('panel').innerHTML = '';
+    $('panel').innerHTML = ''; $('log').innerHTML = ''; $('more').innerHTML = '';
     return;
   }
   const h = d.hands[S.cur[0]];
   const q = h.q[S.cur[1]];
-  if (S.hand) {
-    // Whole hand: cards stay hidden until the end; after each answer the log stops at the bot's action.
-    const notes = handNotes(h);
-    let view;
-    if (S.hand.done) view = renderHand(h, null, { notes });
-    else if (S.ans) view = renderHand(h, q[0] + 1, { pending: false, notes });
-    else view = renderHand(h, q[0], { notes });
-    $('hand').innerHTML = view;
-    $('hand').classList.toggle('revealed', S.hand.done);
-    $('panel').innerHTML = S.hand.done ? renderSummary(d, h) : S.ans ? renderFeedback(d, h, q) : renderDecision(h, q);
-    return;
-  }
-  $('hand').innerHTML = renderHand(h, S.ans ? null : q[0]);
-  $('hand').classList.toggle('revealed', !!S.ans);
-  $('panel').innerHTML = S.ans ? renderFeedback(d, h, q) : renderDecision(h, q);
+  /* The moment on show, the same on the table and in the action line: before the bot acts; after an answer
+     in whole-hand play, just after the bot's own action (cards still hidden); after an answer to a single
+     spot, and at the end of a whole hand, all of it. */
+  const done = !!(S.hand && S.hand.done);
+  const upto = done || (S.ans && !S.hand) ? null : S.ans ? q[0] + 1 : q[0];
+  const opts = { pending: !S.ans, notes: handNotes(h) };
+  $('hand').innerHTML = renderTable(h, upto, opts);
+  $('log').innerHTML = renderHand(h, upto, opts);
+  $('panel').innerHTML = done ? renderSummary(d, h) : S.ans ? renderVerdict(d, h, q) : renderDecision(h, q);
+  $('more').innerHTML = S.ans && !done ? renderStudy(d, h, q) : '';
 }
 
 /* ---------- events ---------- */
@@ -1396,6 +1572,7 @@ async function init() {
 }
 function fail(err) {
   console.error(err);
+  $('main').classList.add('empty');
   $('hand').innerHTML = `<p class="err">${esc(t('loadError'))}</p>`;
 }
 

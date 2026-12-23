@@ -326,12 +326,13 @@ function tourneyAfterHand() {
     startHand();
   }
   tourneyRender();
+  if (TOUR.state !== 'report') scrollToPlay($('tourney')); // the next hand from its top, if scrolled past it
 }
 const rebuyText = (T) => ((T && T.rebuys && T.rebuys.length) ? t('tRebuysBar', { n: T.rebuys.length }) : '');
 // Out of chips between hands (e.g. after a reload): the same choice as on the hand's result.
 function brokeHtml() {
   const T = TOUR.T;
-  return `<section class="card-box panel"><div class="verdict bad">${t('tBroke', { i: T.brokeAt, s: bb(T.stack0) })}</div>`
+  return `<section class="card-box panel t-broke"><div class="verdict bad">${t('tBroke', { i: T.brokeAt, s: bb(T.stack0) })}</div>`
     + `<div class="followup"><button class="btn primary" data-tact="rebuy">${t('tRebuy', { s: bb(T.stack0) })}</button>`
     + `<button class="btn" data-tact="quit">${t('tQuit')}</button></div></section>`;
 }
@@ -376,6 +377,8 @@ async function tourneyEnter() {
 
 function tourneyRender() {
   tourneyTabs();
+  // the lobby and the report are pages of text: the footer below them takes their width (style.css)
+  document.body.classList.toggle('t-page', TOUR.view === 'tourney' && !(TOUR.state === 'play' && TOUR.v));
   if (TOUR.view !== 'tourney') return;
   const box = $('tourney');
   if (TOUR.err) { box.innerHTML = `<section class="card-box"><p class="empty-state">${t(TOUR.err)}</p></section>`; return; }
@@ -450,8 +453,8 @@ function viewRecord(v, heroStack = null) {
     s: v.names.map((_, s) => (s === v.hero && heroStack != null ? heroStack : 100)), // your chips carry over
     bl: v.names.map((_, s) => (s === 0 ? 0.5 : s === 1 ? 1 : 0)),
     sd: (v.result && v.result.showdown) || [],
-    // netAll is null when you folded off the record (the hand stops there): show your own result
-    net: (v.result && v.result.netAll) || v.names.map((_, s) => (s === v.hero && v.result ? v.result.net : 0)),
+    // netAll is null when you folded off the record (the hand stops there): only your own result is known
+    net: (v.result && v.result.netAll) || v.names.map((_, s) => (s === v.hero && v.result ? v.result.net : null)),
   };
 }
 
@@ -465,12 +468,14 @@ function playHtml() {
     + `<button class="ghost" data-tact="lobby">${t('tLobby')}</button></section>`;
   const meta = t('tHandMeta', { i, n: T.length, stack: stack == null ? bb(100) : bb(stack) });
   const rec = viewRecord(v, stack);
-  const hand = v.done ? renderHand(rec, null, { meta })
-    : renderHand(rec, v.log.length, { pending: !!v.legal, street: v.street, meta });
+  // the table and the action line show the same moment, as in practice (app.js render)
+  const upto = v.done ? null : v.log.length;
+  const opts = v.done ? { meta } : { pending: !!v.legal, street: v.street, meta };
   // this hand takes your last chip: the challenge ends with it
   const bust = v.done && stack != null && v.result && stack + (v.result.net || 0) <= 0.005;
-  html += `<section id="t-hand" class="card-box">${hand}</section>`;
-  html += `<section id="t-panel" class="card-box panel">${v.done ? resultHtml(v, i === T.length, bust ? i : null) : v.legal ? actionsHtml(v) : ''}</section>`;
+  html += `<div class="play"><section id="t-hand" class="card-box table-box" aria-live="polite">${renderTable(rec, upto, opts)}</section>`
+    + `<div class="side"><section id="t-panel" class="card-box panel">${v.done ? resultHtml(v, i === T.length, bust ? i : null) : v.legal ? actionsHtml(v) : ''}</section>`
+    + `<section class="card-box log">${renderHand(rec, upto, opts)}</section></div></div>`;
   return html;
 }
 
@@ -482,9 +487,9 @@ function actionsHtml(v) {
     + `<span>${t('stack')} <b>${bb(L.stack)}</b></span></div>`;
   if (L.toCall > 0) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * L.call) / (L.pot + L.call)) })}</p>`;
   html += '<div class="actions">';
-  if (!L.canCheck) html += `<button class="btn fold" data-tact="fold">${t('bFold')}</button>`;
-  if (L.canCheck) html += `<button class="btn passive" data-tact="check">${t('bCheck')}</button>`;
-  else html += `<button class="btn passive" data-tact="call">${t(L.call >= L.stack ? 'bCallAllin' : 'bCall', { x: bb(L.call) })}</button>`;
+  if (!L.canCheck) html += `<button class="btn fold" data-tact="fold">${t('bFold')}${kbd('F')}</button>`;
+  if (L.canCheck) html += `<button class="btn passive" data-tact="check">${t('bCheck')}${kbd('X')}</button>`;
+  else html += `<button class="btn passive" data-tact="call">${t(L.call >= L.stack ? 'bCallAllin' : 'bCall', { x: bb(L.call) })}${kbd('C')}</button>`;
   html += '</div>';
   if (L.kind && L.maxTo > 0) {
     const ps = presets([0, L.pot, L.toCall, L.stack, L.streetBet]);
@@ -493,7 +498,7 @@ function actionsHtml(v) {
     list.push({ label: t('allin'), to: L.maxTo });
     html += `<div class="sizes-label">${t(L.kind === 'bet' ? 'betSizes' : 'raiseSizes')}</div><div class="sizes">`;
     list.forEach((p, k) => {
-      html += `<button class="size" data-tact="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small></button>`;
+      html += `<button class="size" data-tact="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small>${k < 9 ? kbd(k + 1) : ''}</button>`;
     });
     html += `</div><form class="custom" id="t-custom"><input id="t-custom-bb" type="number" inputmode="decimal" step="0.1" min="${L.minTo}" max="${L.maxTo}" placeholder="${t('custom')}">`
       + `<button class="btn" type="submit">${t('go')}</button></form>`;
