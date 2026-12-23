@@ -40,6 +40,9 @@
   --chip-big: #3e2b22;
   --pc-back: repeating-linear-gradient(45deg, #6f3424 0 3px, #844130 3px 6px);
   --shadow: rgba(60, 34, 20, .26);
+  /* a folded seat's name plate: a greyer card, its text still easy to read (5.8:1) */
+  --plate-out: #ece4dd;
+  --out-ink: #5e554e;
   /* action buttons, coloured like the raise / call / fold of the range grid */
   --b-fold: #ece4da; --b-fold-line: #d3c6b8; --b-fold-ink: #352f2a;
   --b-call: #dcebd0; --b-call-line: #9fbf8a; --b-call-ink: #27401b;
@@ -71,11 +74,12 @@
     --turn: #e3a64e;
     --turn-glow: rgba(227, 166, 78, .5);
     --shadow: rgba(0, 0, 0, .5);
+    --plate-out: #211913;
+    --out-ink: #c7b8a4;
     --b-fold: #362b24; --b-fold-line: #54453a; --b-fold-ink: #f3e9dc;
     --b-call: #2f3f26; --b-call-line: #5f7d4c; --b-call-ink: #e4f0d8;
     --b-size: #33221c;
   }
-  .btn.primary { color: #1f1813; }
 }
 
 * { box-sizing: border-box; }
@@ -113,8 +117,12 @@ a { color: var(--accent); }
 select {
   background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px;
 }
+/* In a row, each filter is as wide as the choice it shows rather than its longest option (where the browser
+   can do that), so a long choice is never cut and the row stays short on a narrow laptop. */
+@media (min-width: 521px) { .filters select { field-sizing: content; } }
 .session { margin-left: auto; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .session:empty { display: none; }
+.filters-btn { display: none; } /* phones only: the filters fold away behind it */
 
 .card-box {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -130,14 +138,16 @@ select {
 
 /* The table. Everything is placed in % of the table box, so one set of numbers draws a wide oval on a
    laptop and a tall one on a phone. Seats sit on an ellipse of radii --rx/--ry round the centre, their
-   chips on --bx/--by, the dealer button on --dx/--dy (app.js renderTable gives each its direction). */
+   chips on --bx/--by, the dealer button on --dx/--dy (app.js renderTable gives each its direction). Your own
+   chips sit --by-me below the middle, halfway between the pot and your cards. */
 .tbl {
   position: relative; aspect-ratio: 1.86; container-type: inline-size;
-  --rx: 41.5%; --ry: 36%; --bx: 23.5%; --by: 21%; --dx: 33%; --dy: 29%; --rail-w: 13px;
+  --rx: 41.5%; --ry: 36%; --bx: 23.5%; --by: 21%; --by-me: 18.5%; --dx: 33%; --dy: 29%; --rail-w: 13px;
   --seat-w: 128px;
   margin: 4px 2px 2px;
 }
-@supports (width: 1cqw) { .tbl { --seat-w: clamp(98px, 17.4cqw, 152px); } }
+/* (106px at the least: room for an eight-letter name, and for "97.25bb Check" on one line) */
+@supports (width: 1cqw) { .tbl { --seat-w: clamp(106px, 17.4cqw, 152px); } }
 .tb-rail {
   position: absolute; inset: 10% 6.5%; border-radius: 999px;
   background: linear-gradient(180deg, var(--rail-hi), var(--rail) 38%, var(--rail) 75%, var(--rail-hi) 140%);
@@ -160,6 +170,7 @@ select {
 .tb-board { display: flex; gap: 4px; }
 .tb-board .pc { --w: 40px; }
 @supports (width: 1cqw) { .tb-board .pc { --w: clamp(24px, 5.5cqw, 50px); } .tb-board { gap: clamp(3px, .6cqw, 6px); } }
+@container (max-width: 500px) { .tb-board .pc { --w: 24px; } } /* a small tablet's table: room for the side chips */
 .tb-pot {
   display: inline-flex; align-items: center; gap: 6px; color: var(--felt-ink); font-size: 14px; white-space: nowrap;
   background: var(--felt-label); border-radius: 999px; padding: 2px 11px 2px 7px; font-variant-numeric: tabular-nums;
@@ -214,13 +225,16 @@ select {
   background: var(--empty); border-radius: 4px; padding: 0 4px; line-height: 1.45;
 }
 .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.plate .l2 {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; min-height: 1.3em;
+.plate .l2 { /* one line: the stack and the tag (it may use the plate's padding); a plate that grew would push its cards */
+  display: flex; align-items: center; justify-content: center; gap: 0 4px; min-height: 1.3em; margin: 0 -3px;
   font-size: 13px; font-variant-numeric: tabular-nums;
 }
-.stk { font-weight: 600; }
-.ttag { font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 0 4px; line-height: 1.5; white-space: nowrap; }
-.ttag.k-b, .ttag.k-r { background: var(--bad-bg); color: var(--raise); }
+.stk { font-weight: 600; flex-shrink: 0; }
+.ttag {
+  font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 0 3px; line-height: 1.5; white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.ttag.k-b, .ttag.k-r { background: var(--bad-bg); color: var(--bad); }
 .ttag.k-c, .ttag.k-x { background: var(--ok-bg); color: var(--ok); }
 .ttag.k-f { color: var(--muted); font-weight: 600; }
 .ttag.turn { background: var(--turn); color: #2b1d10; }
@@ -234,22 +248,27 @@ select {
 }
 .tb-seat.hero .plate { background: var(--hero-bg); border-color: var(--accent); }
 .tb-seat.hero .tpos { background: var(--accent); color: var(--surface); }
-.tb-seat.out .plate { opacity: .5; }
+/* a folded seat: a greyer plate without a shadow (its text keeps its contrast); its cards, shown at the end, dimmed */
+.tb-seat.out .plate { background: var(--plate-out); color: var(--out-ink); box-shadow: none; }
+.tb-seat.out:not(.hero) .tpos, .tb-seat.out .ttag.k-f { color: var(--out-ink); }
 .tb-seat.out .hole { opacity: .6; }
-.tbl.revealed .tb-seat.out .plate { opacity: .62; }
-.tbl.revealed .tb-seat.out .hole { opacity: .6; }
 .tb-seat.won .plate { box-shadow: 0 0 0 2px var(--ok), 0 3px 10px var(--shadow); }
-.tb-seat.turn .plate { border-color: var(--turn); animation: turn 1.6s ease-in-out infinite; box-shadow: 0 0 0 2px var(--turn), 0 0 16px 4px var(--turn-glow); }
-@keyframes turn {
-  0%, 100% { box-shadow: 0 0 0 2px var(--turn), 0 0 10px 2px var(--turn-glow); }
-  50% { box-shadow: 0 0 0 2px var(--turn), 0 0 20px 7px var(--turn-glow); }
+/* whose turn: an ochre ring, and a glow that pulses (only its opacity changes, so the page is not repainted) */
+.tb-seat.turn .plate { border-color: var(--turn); box-shadow: 0 0 0 2px var(--turn), 0 3px 10px var(--shadow); }
+.tb-seat.turn .plate::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 20px 7px var(--turn-glow); opacity: .7; animation: turn 1.6s ease-in-out infinite;
 }
+@keyframes turn { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 
 /* chips in front of a seat, and the dealer button */
 .tb-bet {
   position: absolute; z-index: 2; display: flex; align-items: center; gap: 4px;
   left: calc(50% + var(--ux) * var(--bx)); top: calc(50% + var(--uy) * var(--by)); transform: translate(-50%, -50%);
 }
+.tb-bet.me { top: calc(50% + var(--by-me)); }
+/* a side seat's chips sit between its plate and the board: an amount too long for the gap goes under the chips */
+.tb-bet.sl, .tb-bet.sr { flex-wrap: wrap; justify-content: center; row-gap: 1px; max-width: 11cqw; }
 .tb-bet b, .pbet b {
   color: var(--felt-ink); background: var(--felt-label); border-radius: 999px; padding: 0 7px; line-height: 1.6;
   font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -270,20 +289,28 @@ select {
 }
 .tb-btn { left: calc(50% + var(--ux) * var(--dx)); top: calc(50% + var(--uy) * var(--dy)); transform: translate(-50%, -50%); }
 .pbet, .pbtn { display: none; }
+/* a narrow table (a 1024–1180px laptop window, a tablet): the side seats' amounts go under their chips, which are
+   a little smaller, so they clear the board and the plates */
+@container (max-width: 700px) {
+  .tb-bet.sl, .tb-bet.sr { flex-direction: column; gap: 1px; max-width: none; }
+  .tb-bet .chips i { width: 13px; height: 13px; border-width: 2px; }
+  .tb-bet .chips i + i { margin-bottom: -10px; }
+  .tb-bet b { padding: 0 5px; }
+}
 
 /* ---------- the action line ---------- */
-.log-head { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 6px; letter-spacing: .03em; }
-.street { border-top: 1px solid var(--line); padding-top: 7px; margin-top: 7px; }
+.log-head { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 5px; letter-spacing: .03em; }
+.street { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
 .log-head + .street { border-top: 0; padding-top: 0; margin-top: 0; }
-.street header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 5px; }
+.street header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 4px; }
 .sname { font-weight: 700; }
 .street .pot { color: var(--muted); font-size: 13px; margin-left: auto; font-variant-numeric: tabular-nums; }
 .acts { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; margin: 0; padding: 0; }
 .acts li {
   display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 1px 8px; border-radius: 7px;
-  border: 1px solid var(--line); background: var(--bg); line-height: 1.6; font-size: 14px; max-width: 100%;
+  border: 1px solid var(--line); background: var(--bg); line-height: 1.5; font-size: 14px; max-width: 100%;
 }
-.acts li .pos { font-size: 12px; font-weight: 700; color: var(--muted); }
+.acts li .pos { display: inline-block; font-size: 12px; font-weight: 700; color: var(--muted); }
 .acts li.k-f { background: transparent; border-style: dashed; color: var(--muted); }
 .acts li.k-b .act, .acts li.k-r .act { font-weight: 700; }
 .acts li.hero { background: var(--hero-bg); border-color: var(--accent); }
@@ -291,13 +318,9 @@ select {
 .acts li.you { border: 2px solid var(--accent); color: var(--accent); font-weight: 800; padding: 0 12px; }
 .acts .badge { font-size: 12px; padding: 0 6px; border-radius: 5px; line-height: 1.6; }
 
-.result { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
-.result h3 { margin: 0 0 5px; font-size: 14px; }
-.result .acts li { padding: 2px 8px; }
-.result .acts .name { font-weight: 600; }
+.result { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+.result h3 { margin: 0 0 4px; font-size: 14px; }
 .result .acts .cards { font-size: 13px; }
-.pos { display: inline-block; min-width: 2.6em; font-weight: 600; font-size: 13px; color: var(--muted); }
-.acts .pos { min-width: 0; }
 .win { color: var(--ok); font-weight: 600; }
 .lose { color: var(--bad); }
 .num { font-variant-numeric: tabular-nums; }
@@ -330,8 +353,10 @@ select {
 .btn.fold { background: var(--b-fold); border-color: var(--b-fold-line); color: var(--b-fold-ink); }
 .btn.passive { background: var(--b-call); border-color: var(--b-call-line); color: var(--b-call-ink); }
 .btn.fold:hover, .btn.passive:hover { border-color: var(--accent); }
-.btn.skip { margin-left: auto; font-weight: 400; color: var(--muted); }
+.btn.skip { margin-left: auto; color: var(--muted); }
+.panel .actions .btn.skip { font-weight: 400; } /* lighter than fold and call */
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .btn.primary { color: #1f1813; } } /* the dark accent is light: dark text, 6.8:1 */
 .ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
 a.ghost { color: inherit; text-decoration: none; white-space: nowrap; }
 .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
@@ -357,7 +382,7 @@ kbd { display: none; }
 @media (hover: hover) and (min-width: 1024px) {
   kbd {
     display: inline-block; margin-left: 8px; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px;
-    font: 600 10.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; opacity: .5; vertical-align: 1px;
+    font: 600 10.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; opacity: .7; vertical-align: 1px;
   }
   .size kbd { position: absolute; top: 2px; right: 3px; margin: 0; border: 0; padding: 0; font-size: 9.5px; line-height: 1; }
 }
@@ -392,10 +417,10 @@ kbd { display: none; }
 .followup { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .flash { font-size: 13px; color: var(--muted); }
 /* the study blocks under the action line, each a card of its own */
-.more > .gto, .more > .analysis, .more > .mixrange, .more > .gto-missing {
+.gto, .analysis, .mixrange, .gto-missing {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 0 0 10px;
 }
-.more > .gto-missing { padding: 10px 14px; }
+.gto-missing { padding: 10px 14px; }
 .more > .mixrange > .cmp:first-child { margin-top: 0; }
 .followup.end { margin: 0 0 10px; }
 
@@ -410,7 +435,6 @@ table.stats th:first-child, table.stats td:first-child { text-align: left; }
 .empty-state { color: var(--muted); }
 
 /* ---------- GTO answer ---------- */
-.gto { margin: 14px 0 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .gto h3 { font-size: 14px; margin: 0 0 8px; }
 table.gto-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
 table.gto-table th { font-weight: 600; color: var(--muted); font-size: 12px; text-align: left; padding: 2px 6px; }
@@ -433,6 +457,7 @@ table.gto-table td.mark { color: var(--accent); font-weight: 600; }
 table.sum { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 14px; }
 table.sum th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 6px; }
 table.sum td { padding: 4px 6px; border-top: 1px solid var(--line); }
+table.sum td:first-child { white-space: nowrap; } /* 翻前 on one line */
 table.sum td.v { font-weight: 700; text-align: center; width: 2em; }
 
 /* ---------- mistakes backup and sync ---------- */
@@ -441,7 +466,6 @@ table.sum td.v { font-weight: 700; text-align: center; width: 2em; }
 .sync-on { color: var(--ok); margin: 6px 0 0; }
 
 /* analysis under each answer */
-.analysis { margin: 14px 0 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .analysis h3 { font-size: 14px; margin: 0 0 6px; }
 .analysis h4 { font-size: 13px; margin: 12px 0 4px; }
 .an-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -463,7 +487,8 @@ ul.why li { margin: 4px 0; }
 .tabs { display: flex; gap: 6px; }
 .tabs button { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; color: var(--muted); }
 .tabs button.on { color: var(--ink); border-color: var(--accent); background: var(--hero-bg); }
-body.in-tourney .filters, body.in-tourney main, body.in-tourney #stats, body.in-tourney #sync, body.in-tourney #session { display: none; }
+body.in-tourney .filters, body.in-tourney main, body.in-tourney #stats, body.in-tourney #sync, body.in-tourney #session,
+body.in-tourney .filters-btn { display: none; }
 
 /* challenge */
 .tourney .card-box + .card-box { margin-top: 12px; }
@@ -478,8 +503,10 @@ body.in-tourney .filters, body.in-tourney main, body.in-tourney #stats, body.in-
 .seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; color: inherit; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
-.t-hist { max-width: 620px; }
+@media (prefers-color-scheme: dark) { .seg button.on { color: #1f1813; } }
+table.stats.t-hist { max-width: 620px; } /* (table.stats is narrower) */
 .t-hist .ghost { padding: 2px 8px; }
+.t-hist td:first-child, .t-hist .ghost { white-space: nowrap; }
 .t-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; padding-top: 10px; padding-bottom: 10px; }
 .t-bar .ghost { white-space: nowrap; flex-shrink: 0; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 8px 0; }
@@ -502,7 +529,7 @@ table.t-freq td { min-width: 96px; }
 .t-dec li { margin: 3px 0; }
 .tag { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--hero-bg); color: var(--accent); }
 
-@media (prefers-reduced-motion: reduce) { .tb-seat.turn .plate { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tb-seat.turn .plate::after { animation: none; } }
 
 /* ---------- wide screens: two columns, a compact header ---------- */
 @media (min-width: 1024px) {
@@ -525,33 +552,67 @@ table.t-freq td { min-width: 96px; }
   /* the challenge's lobby and report read better at a page width */
   .tourney > section:not(.t-bar), body.in-tourney.t-page .below { max-width: 920px; margin-left: auto; margin-right: auto; }
 }
-/* a narrow laptop window: the two longest filters give up some width so the row fits */
+/* a narrow laptop window: the decision's buttons are a little narrower, so fold, call and skip share a line */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  #strength, #mode { max-width: 10.5em; }
+  .panel .actions { gap: 6px; }
+  .panel .actions .btn { padding-left: 12px; padding-right: 12px; }
+  .panel .actions kbd { margin-left: 6px; }
+  .panel .actions:has(.allin) kbd { display: none; } /* "跟注 68.25bb（全下）" is long: the keys still work */
 }
 /* short laptop screens: a slightly flatter table, so it and the buttons fit */
 @media (min-width: 1180px) and (max-height: 800px) {
   .tbl { aspect-ratio: 2.05; --ry: 35.5%; }
 }
+/* a window just wider than a phone: a slightly taller table, so the chips in front of the seats clear the board */
+@media (min-width: 521px) and (max-width: 600px) {
+  .tbl { aspect-ratio: 1.65; }
+}
+/* a touch screen wider than a phone (a tablet): the phone's 40px tap targets */
+@media (min-width: 521px) and (pointer: coarse) {
+  .ghost, .seg button, select, .below summary, .t-review summary, .tabs button { min-height: 40px; }
+  .ghost:not(.filters-btn), .seg button { display: inline-flex; align-items: center; justify-content: center; }
+  .below summary { line-height: 40px; } /* keeps its disclosure triangle */
+  .t-review summary { align-items: center; }
+  .learn-links a { display: inline-flex; align-items: center; min-height: 40px; }
+  .learn-links { row-gap: 0; }
+}
 
 /* ---------- phones ---------- */
 @media (max-width: 520px) {
   body { padding: 8px 8px 32px; font-size: 14px; }
+  /* the header: the title and the links, the tagline, the views and the session count, then one button that the
+     filters fold away behind (it names the choices in use); a leak chip stays in sight under it */
   .top { gap: 6px 8px; margin-bottom: 6px; }
-  .brand h1 { font-size: 20px; line-height: 1.25; }
-  .brand p { font-size: 12px; letter-spacing: -.01em; }
-  .tabs { order: 1; }
-  .tabs button { min-height: 40px; padding: 6px 16px; }
-  .top-links { order: 2; margin-left: auto; }
+  .brand { display: contents; }
+  .brand h1 { flex: 1 1 auto; min-width: 0; font-size: 20px; line-height: 1.25; }
+  .top-links { order: 1; }
   .top-links .ghost { min-height: 40px; display: inline-flex; align-items: center; }
-  .top .session { order: 3; flex: 1 1 100%; margin-left: 0; font-size: 13px; }
+  .brand p { order: 2; flex: 1 1 100%; margin: -3px 0 0; font-size: 12px; letter-spacing: -.01em; }
+  .tabs { order: 3; }
+  .tabs button { min-height: 40px; padding: 6px 16px; }
+  .top .session { order: 4; flex: 1 1 0; min-width: 0; margin-left: 0; font-size: 13px; line-height: 1.35; text-align: right; }
+  .top .filters-btn {
+    order: 5; flex: 1 1 100%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0;
+    min-height: 40px; padding: 6px 12px; text-align: left;
+  }
+  .filters-btn b { flex-shrink: 0; font-weight: 600; }
+  .filters-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+  .filters-btn i { font-style: normal; color: var(--muted); }
+  .filters-btn[aria-expanded="true"] i { transform: rotate(180deg); }
   .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; margin-bottom: 10px; }
   .filters label { min-width: 0; font-size: 13px; }
   .filters select { min-width: 0; flex: 1; width: 100%; min-height: 40px; }
   .leak-chip { grid-column: 1 / -1; justify-self: start; }
+  body:not(.filters-open) .filters { margin-bottom: 0; }
+  body:not(.filters-open) .filters label { display: none; }
+  body:not(.filters-open) .leak-chip { margin-bottom: 8px; }
+  .feedback a.ghost { white-space: normal; } /* the long English label wraps rather than widen the page */
+  .learn-links { row-gap: 0; }
+  .learn-links a { display: inline-flex; align-items: center; min-height: 40px; } /* tap targets */
   .card-box { padding: 12px; margin-bottom: 8px; }
+  .gto, .analysis, .mixrange, .gto-missing, .followup.end { margin-bottom: 8px; } /* the same gaps as the cards above */
   .panel { padding-top: 10px; }
-  .table-box { padding: 6px 4px 4px; }
+  .table-box { padding: 6px 4px 10px; } /* (room for your plate when it grows a line at the end of the hand) */
   .table-box .hand-meta { padding: 0 8px; margin-bottom: 2px; }
   /* the table stands up: a tall oval with the seats on its sides; chips and the dealer button go beside
      each name plate, which leaves the middle to the board and the pot */
@@ -566,8 +627,15 @@ table.t-freq td { min-width: 96px; }
   .pbet { display: flex; position: absolute; top: 50%; z-index: 3; align-items: center; gap: 2px; }
   .sl .pbet, .sc .pbet { left: 100%; transform: translate(3px, -50%); }
   .sr .pbet { right: 100%; transform: translate(-3px, -50%); flex-direction: row-reverse; }
+  /* every seat's chips on the felt: the lower seats' by the top of their plate (clear of yours), the top seat's
+     under its cards, yours over your cards; three chips at most, so they fit between the pot and your cards */
+  .lo .pbet { top: -3px; }
+  .sc.up .pbet { left: 50%; top: calc(100% + 24px); transform: translateX(-50%); }
+  .sc.me .pbet { left: 50%; top: auto; bottom: calc(100% + 34px); transform: translateX(-50%); }
+  .pbet .chips i:nth-child(n+4) { display: none; }
+  /* the dealer button on the plate's outer top corner, away from the chips */
   .pbtn { display: grid; top: -8px; left: -8px; width: 18px; height: 18px; font-size: 10px; z-index: 3; }
-  .sl .pbtn { left: auto; right: -8px; }
+  .sr .pbtn { left: auto; right: -8px; }
   .tb-board { gap: 3px; }
   .tb-board .pc { --w: 25px; }
   .tb-seat .hole { height: 28px; margin-bottom: -7px; }
@@ -578,15 +646,22 @@ table.t-freq td { min-width: 96px; }
   .plate { padding: 2px 4px 3px; border-radius: 8px; line-height: 1.25; }
   .plate .l1, .plate .l2 { font-size: 11.5px; }
   .plate .l1 { gap: 3px; }
-  .plate .l2 { gap: 0 4px; }
+  .plate .l2 { gap: 0 3px; }
   .tpos { font-size: 10px; padding: 0 3px; }
-  .ttag { font-size: 10px; padding: 0 3px; }
+  .ttag { font-size: 10px; padding: 0 2px; }
   .tb-bet b, .pbet b, .tb-pot { font-size: 11.5px; }
   .pbet b { padding: 0 5px; }
   .chips i { width: 13px; height: 13px; border-width: 2px; }
   .chips i + i { margin-bottom: -10px; }
   .tb-mid { gap: 5px; }
   .tb-pot { padding: 1px 9px 1px 5px; }
+  @media (max-width: 380px) { /* a 360–375px phone: a smaller board and chips, clear of the side seats */
+    .tb-board { gap: 2px; }
+    .tb-board .pc { --w: 23px; }
+    .pbet b { font-size: 10.5px; padding: 0 4px; }
+    .pbet .chips i { width: 11px; height: 11px; }
+    .pbet .chips i + i { margin-bottom: -8px; }
+  }
   .panel .actions .btn { padding: 8px 14px; }
   .size { min-width: 54px; padding: 5px 9px; }
   .acts li { font-size: 13px; padding: 1px 7px; }

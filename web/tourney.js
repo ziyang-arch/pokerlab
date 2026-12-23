@@ -204,10 +204,11 @@ const TOUR = {
   number: null,
   armed: '', // which two-click confirmation is armed: 'abandon' | 'replace'
   report: null, // { T, data } on the report screen
-  actErr: '',
+  actErr: null, // a message key and its values (kept as a key, so that it follows a language switch)
+  customVal: '', // the custom size typed before an error, written back into the box
 };
 const tHistory = () => load('tourneyHistory', []);
-const sgn = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${bb(Math.abs(x))}`;
+const sgn = signedBb; // app.js: +2.5bb / −2.5bb
 const pct = (x) => (x == null ? '–' : `${Math.round(100 * x)}%`);
 
 /* ---------- loading ---------- */
@@ -266,7 +267,7 @@ function startHand() {
   }
   TOUR.run = PokerEngine.playHand(TOUR.lib, TOUR.T);
   TOUR.v = TOUR.run.view();
-  TOUR.actErr = '';
+  TOUR.actErr = null; TOUR.customVal = '';
   TOUR.state = 'play';
 }
 function tourneyStart() {
@@ -282,17 +283,19 @@ function tourneyAbandon() {
   if (TOUR.armed !== 'abandon') { TOUR.armed = 'abandon'; tourneyRender(); return; }
   TOUR.armed = ''; TOUR.T = null; TOUR.run = null; TOUR.v = null; saveTourney(); tourneyRender();
 }
-function tourneyAct(kind, to) {
+function tourneyAct(kind, to, typed = '') {
   const r = TOUR.run.act(to == null ? { kind } : { kind, to });
   if (!r.ok) {
     const L = TOUR.v.legal || {};
-    TOUR.actErr = r.err === 'min' ? t('tErrMin', { x: bb(L.minTo) }) : r.err === 'max' ? t('tErrMax', { x: bb(L.maxTo) }) : t('tErrIllegal');
+    TOUR.actErr = r.err === 'min' ? ['tErrMin', { x: bb(L.minTo) }] : r.err === 'max' ? ['tErrMax', { x: bb(L.maxTo) }] : ['tErrIllegal'];
+    TOUR.customVal = typed;
   } else {
-    TOUR.actErr = '';
+    TOUR.actErr = null; TOUR.customVal = '';
     saveTourney(); // T.cur holds your actions: a reload replays the hand to here
     TOUR.v = TOUR.run.view();
   }
   tourneyRender();
+  if (!r.ok && typed && $('t-custom-bb')) $('t-custom-bb').focus({ preventScroll: true });
 }
 function tourneyNext() {
   PokerEngine.finishHand(TOUR.T, TOUR.run);
@@ -349,6 +352,7 @@ function tourneyPractise(cat) {
   S.leak = cat; S.format = 'spot'; S.street = 'all'; S.strength = 'all'; S.mode = 'random';
   if (S.bot !== 'pluribus') { S.bot = 'pluribus'; }
   setView('train');
+  window.scrollTo(0, 0); // from the bottom of the report to the top, where the 只练 chip says what is practised
   loadBot().catch(fail);
 }
 
@@ -362,6 +366,7 @@ function setView(v) {
   }
   if (v === 'tourney') tourneyEnter(); else render();
   tourneyTabs();
+  tourneyLive();
 }
 function tourneyTabs() {
   $('tab-train').textContent = t('tabTrain');
@@ -381,12 +386,25 @@ function tourneyRender() {
   document.body.classList.toggle('t-page', TOUR.view === 'tourney' && !(TOUR.state === 'play' && TOUR.v));
   if (TOUR.view !== 'tourney') return;
   const box = $('tourney');
+  // keyboard focus in the hand's panel, which is drawn anew: it goes back to the new panel's heading or verdict
+  const had = !!$('t-panel') && $('t-panel').contains(document.activeElement);
   if (TOUR.err) { box.innerHTML = `<section class="card-box"><p class="empty-state">${t(TOUR.err)}</p></section>`; return; }
   if (!TOUR.lib) { box.innerHTML = `<section class="card-box"><p class="muted">${t('tLoading')}</p></section>`; return; }
   if (TOUR.state === 'play' && TOUR.v) box.innerHTML = playHtml();
   else if (TOUR.state === 'broke' && TOUR.T) box.innerHTML = brokeHtml();
   else if (TOUR.state === 'report' && TOUR.report) box.innerHTML = reportHtml(TOUR.report.T, TOUR.report.data);
   else { TOUR.state = 'lobby'; box.innerHTML = lobbyHtml(); }
+  const to = had && $('t-panel') && $('t-panel').querySelector('h2, .verdict');
+  if (to) to.focus({ preventScroll: true });
+  tourneyLive();
+}
+/* For screen readers: the table in words (renderTable's sentence) is said by #t-live (index.html), which stays in
+   the page, and after it a move that cannot be made. #t-hand is drawn anew with every move, and a live region
+   that is drawn anew is not heard. */
+function tourneyLive() {
+  const play = TOUR.view === 'tourney' && TOUR.state === 'play';
+  const sentence = play ? takeSentence($('t-hand')) : '';
+  liveSay($('t-live'), sentence ?? $('t-live').children[0]?.textContent ?? '', play && TOUR.actErr ? t(...TOUR.actErr) : '');
 }
 
 function lobbyHtml() {
@@ -473,7 +491,7 @@ function playHtml() {
   const opts = v.done ? { meta } : { pending: !!v.legal, street: v.street, meta };
   // this hand takes your last chip: the challenge ends with it
   const bust = v.done && stack != null && v.result && stack + (v.result.net || 0) <= 0.005;
-  html += `<div class="play"><section id="t-hand" class="card-box table-box" aria-live="polite">${renderTable(rec, upto, opts)}</section>`
+  html += `<div class="play"><section id="t-hand" class="card-box table-box">${renderTable(rec, upto, opts)}</section>`
     + `<div class="side"><section id="t-panel" class="card-box panel">${v.done ? resultHtml(v, i === T.length, bust ? i : null) : v.legal ? actionsHtml(v) : ''}</section>`
     + `<section class="card-box log">${renderHand(rec, upto, opts)}</section></div></div>`;
   return html;
@@ -482,14 +500,14 @@ function playHtml() {
 function actionsHtml(v) {
   const L = v.legal;
   const pos = positions(v.names.length)[v.hero];
-  let html = `<h2>${t('tTurn', { pos })} ${cardsHtml(v.holes[v.hero])}</h2>`;
+  let html = `<h2 tabindex="-1">${t('tTurn', { pos })} ${cardsHtml(v.holes[v.hero])}</h2>`;
   html += `<div class="facts"><span>${t('pot')} <b>${bb(L.pot)}</b></span><span>${t('toCall')} <b>${bb(L.toCall)}</b></span>`
     + `<span>${t('stack')} <b>${bb(L.stack)}</b></span></div>`;
   if (L.toCall > 0) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * L.call) / (L.pot + L.call)) })}</p>`;
   html += '<div class="actions">';
   if (!L.canCheck) html += `<button class="btn fold" data-tact="fold">${t('bFold')}${kbd('F')}</button>`;
   if (L.canCheck) html += `<button class="btn passive" data-tact="check">${t('bCheck')}${kbd('X')}</button>`;
-  else html += `<button class="btn passive" data-tact="call">${t(L.call >= L.stack ? 'bCallAllin' : 'bCall', { x: bb(L.call) })}${kbd('C')}</button>`;
+  else html += `<button class="btn passive${L.call >= L.stack ? ' allin' : ''}" data-tact="call">${t(L.call >= L.stack ? 'bCallAllin' : 'bCall', { x: bb(L.call) })}${kbd('C')}</button>`;
   html += '</div>';
   if (L.kind && L.maxTo > 0) {
     const ps = presets([0, L.pot, L.toCall, L.stack, L.streetBet]);
@@ -500,10 +518,11 @@ function actionsHtml(v) {
     list.forEach((p, k) => {
       html += `<button class="size" data-tact="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small>${k < 9 ? kbd(k + 1) : ''}</button>`;
     });
-    html += `</div><form class="custom" id="t-custom"><input id="t-custom-bb" type="number" inputmode="decimal" step="0.1" min="${L.minTo}" max="${L.maxTo}" placeholder="${t('custom')}">`
-      + `<button class="btn" type="submit">${t('go')}</button></form>`;
+    // any size to the cent; the engine checks it and says why it cannot be played (novalidate: not the browser)
+    html += `</div><form class="custom" id="t-custom" novalidate><input id="t-custom-bb" type="number" inputmode="decimal" step="any" min="${L.minTo}" max="${L.maxTo}" placeholder="${t('custom')}"`
+      + `${TOUR.actErr && TOUR.customVal ? ` value="${esc(TOUR.customVal)}"` : ''}><button class="btn" type="submit">${t('go')}</button></form>`;
   }
-  if (TOUR.actErr) html += `<p class="err">${esc(TOUR.actErr)}</p>`;
+  if (TOUR.actErr) html += `<p class="err">${esc(t(...TOUR.actErr))}</p>`;
   html += `<p class="note">${t('tKeys')}</p>`;
   return html;
 }
@@ -511,7 +530,7 @@ function actionsHtml(v) {
 function resultHtml(v, last, bustAt = null) {
   const r = v.result || {};
   const net = r.net || 0;
-  let html = `<div class="verdict ${net > 0 ? 'ok' : net < 0 ? 'bad' : 'mix'}">${t('tResult', { x: sgn(net) })}`
+  let html = `<div class="verdict ${net > 0 ? 'ok' : net < 0 ? 'bad' : 'mix'}" tabindex="-1">${t('tResult', { x: sgn(net) })}`
     + `${r.reason && t('tReason')[r.reason] ? ` · ${t('tReason')[r.reason]}` : ''}</div>`;
   if (r.netEV != null && Math.abs(r.netEV - net) >= 0.01) html += `<p class="cmp">${t('tResultEV', { x: sgn(r.netEV) })}</p>`;
   if (bustAt != null && last) html += `<div class="verdict bad">${t('tBrokeLast')}</div>`;
@@ -716,6 +735,8 @@ function tourneyKey(e) {
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  // Enter or Space on a focused button or link is that control's own (e.g. ← 大厅)
+  if ((k === 'enter' || k === ' ') && tgt instanceof Element && tgt.closest('button, a, summary')) return;
   const panel = $('t-panel');
   if (!panel) return;
   const click = (sel) => { const b = panel.querySelector(sel); if (b) { e.preventDefault(); b.click(); } };
@@ -730,10 +751,11 @@ function tourneyKey(e) {
 function tourneySubmit(e) {
   if (e.target.id !== 't-custom') return;
   e.preventDefault();
-  const x = parseFloat($('t-custom-bb').value);
+  const typed = $('t-custom-bb').value;
+  const x = parseFloat(typed);
   const L = TOUR.v && TOUR.v.legal;
   if (!L || !Number.isFinite(x)) return;
-  tourneyAct(L.kind, x);
+  tourneyAct(L.kind, x, typed);
 }
 
 function tourneyInit() {

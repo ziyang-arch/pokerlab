@@ -178,6 +178,11 @@ const T = {
     srTable: '牌桌，{street}：{board}底池 {pot}。', srBoard: '公共牌 {c}，', srSeat: '{pos} {name}{you}：{parts}。',
     srYou: '（你）', srStack: '后手 {x}', srBet: '本街已下 {x}', srCards: '手牌 {c}', srFolded: '已弃牌', srAllin: '全下',
     srNet: '结果 {x}', srTurn: '轮到你。', srButton: '庄家位：{pos}。',
+    foldMany: '弃牌', // several players folding in a row, one chip: "HJ CO 弃牌"
+    // phones: the button the filters fold away behind, with the choices in use in short
+    filtersBtn: '筛选', fs_hand: '整手', fs_spot: '单题', fsReach: '{x}', fsAllStreets: '全部街',
+    fs_mistakes: '错题本', fs_gto: '有 GTO 解',
+    navView: '练习或挑战赛', navFilters: '筛选', // names of the two navigation landmarks, for screen readers
   },
   en: {
     title: 'Poker AI trainer',
@@ -330,6 +335,10 @@ const T = {
     srTable: 'Table, {street}: {board}pot {pot}.', srBoard: 'board {c}, ', srSeat: '{pos} {name}{you}: {parts}.',
     srYou: ' (you)', srStack: 'stack {x}', srBet: '{x} in front on this street', srCards: 'cards {c}', srFolded: 'folded', srAllin: 'all-in',
     srNet: 'result {x}', srTurn: 'Your turn.', srButton: 'Button: {pos}.',
+    foldMany: 'fold',
+    filtersBtn: 'Filters', fs_hand: 'Whole hands', fs_spot: 'Single spots', fsReach: 'reaches {x}', fsAllStreets: 'all streets',
+    fs_mistakes: 'Mistakes', fs_gto: 'GTO spots',
+    navView: 'Practice or challenge', navFilters: 'Filters',
   },
 };
 
@@ -360,8 +369,9 @@ const S = {
   hand: null, // whole-hand play: { results: {quiz index: {kind, to, v}}, done }
   syncMsg: '',
   session: { n: 0, m: 0 },
-  err: '',
-  flash: '',
+  err: null, // a message key and its values, e.g. ['errBet', { max: '99bb' }]
+  customVal: '', // the custom size typed before an error, written back into the box
+  flash: '', // a message key
   resetArmed: false,
 };
 
@@ -592,8 +602,8 @@ async function fetchJson(url, opts) {
 }
 async function loadBot() {
   if (!S.data[S.bot]) {
-    $('hand').innerHTML = `<p class="muted">${t('loading')}</p>`;
-    $('panel').innerHTML = ''; $('log').innerHTML = ''; $('more').innerHTML = '';
+    setHtml($('hand'), `<p class="muted">${t('loading')}</p>`);
+    $('panel').innerHTML = ''; setHtml($('log'), ''); $('more').innerHTML = '';
     const entry = S.index.find((e) => e.key === S.bot) || S.index[0];
     S.bot = entry.key;
     const d = await fetchJson(`web/${entry.file}${entry.v ? `?v=${entry.v}` : ''}`); // v: content hash
@@ -617,6 +627,8 @@ function buildPool() {
       if (S.mode === 'gto' && !h.g) return;
       if (S.strength !== 'all' && !(PRE_GROUPS.includes(S.strength) ? h.pg === S.strength
         : h.q.some((q) => reach.includes(h.a[q[0]][1]) && strengthOk(h, q)))) return;
+      // practising one kind of spot (a leak from a challenge report): hands with a decision of that kind
+      if (S.leak && !h.q.some((q) => leakOk(h, q))) return;
       if (S.mode === 'mistakes' && !h.q.some((q) => keys.has(mistakeKey(h, q)))) return;
       pool.push([hi, 0]);
     });
@@ -639,31 +651,45 @@ function buildPool() {
   S.pos = 0;
 }
 function next() {
-  S.ans = null; S.err = ''; S.flash = '';
+  S.ans = null; S.err = ''; S.flash = ''; S.customVal = '';
   if (S.mode === 'mistakes') buildPool(); // the list changes as you answer
+  const had = inPanel();
   if (!S.pool.length) { S.cur = null; render(); return; }
   if (S.pos >= S.pool.length) { shuffle(S.pool); S.pos = 0; }
   S.cur = [...S.pool[S.pos++]];
   S.hand = S.format === 'hand' ? { results: {}, done: false } : null;
   render();
+  focusPanel(had, 'h2');
   scrollToPlay($('main'));
 }
 
 /* Whole-hand play: go on to the bot's next decision in the same hand, or to the end of the hand. */
 function advance() {
   const h = S.data[S.bot].hands[S.cur[0]];
-  S.ans = null; S.err = ''; S.flash = '';
+  S.ans = null; S.err = ''; S.flash = ''; S.customVal = '';
   if (S.cur[1] + 1 < h.q.length) S.cur[1] += 1;
   else S.hand.done = true;
+  const had = inPanel();
   render();
+  focusPanel(had, 'h2');
   scrollToPlay($('main'));
 }
 function replayHand() {
   S.cur[1] = 0;
-  S.ans = null; S.err = ''; S.flash = '';
+  S.ans = null; S.err = ''; S.flash = ''; S.customVal = '';
   S.hand = { results: {}, done: false };
+  const had = inPanel();
   render();
+  focusPanel(had, 'h2');
   scrollToPlay($('main'));
+}
+/* Keyboard focus. #panel is drawn anew after every step, which would drop the focus to the top of the page.
+   If it was in the panel, it goes back there: after an answer to the way on, after moving on to the new
+   decision's heading (not a button, so that a second Enter does not act on the new spot). */
+const inPanel = () => $('panel').contains(document.activeElement);
+function focusPanel(had, sel) {
+  const el = had && $('panel').querySelector(sel);
+  if (el) el.focus({ preventScroll: true });
 }
 /* Scrolling. The table never changes height and the decision, the verdict and the summary all take the
    same place (the top of the right-hand column on a wide screen, just under the table on a phone), so
@@ -711,10 +737,14 @@ function answer(kind, to) {
   S.session.n += 1; S.session.m += same ? 1 : 0;
   bumpStats(a[1], same);
   const key = mistakeKey(h, q);
-  if (!same && !inMix && !gtoOk && !hasMistake(key)) { setMistake(key, true); S.flash = t('autoAdded'); }
-  if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = t('removed'); }
+  // (messages are kept as keys, so that they follow a language switch)
+  if (!same && !inMix && !gtoOk && !hasMistake(key)) { setMistake(key, true); S.flash = 'autoAdded'; }
+  if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = 'removed'; }
   if (S.hand) S.hand.results[S.cur[1]] = { kind, to, v: same ? 'ok' : gtoOk || inMix ? 'mix' : 'bad' };
+  S.err = ''; S.customVal = '';
+  const had = inPanel();
   render();
+  focusPanel(had, '.btn.primary');
   keepInView($('panel'));
 }
 
@@ -824,6 +854,14 @@ function presets(q) {
 }
 
 /* ---------- rendering ---------- */
+// The street on show when hand h is cut at action `upto` (null: all of it), as the table and the action line cut it.
+function streetAt(h, upto, pending, street) {
+  if (upto == null) return { 0: 0, 3: 1, 4: 2, 5: 3 }[split(h.b).length];
+  return street != null ? street : h.a[pending ? upto : upto - 1][1];
+}
+// A hand shown down, in words: "一对 5", "two pair, 5s and 4s".
+const hcText = (cat, top) => t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || '');
+
 /* The table at one moment of hand h, cut the same way as renderHand: after actions 0..upto-1, or after all
    of them, with every card shown, when upto is null. pending: the bot is about to act at `upto`; street:
    the street on show, when h.a ends before it (the challenge's engine view). Per seat: chips behind
@@ -836,8 +874,7 @@ function tableState(h, upto, { pending = true, street = null } = {}) {
   const reveal = upto == null;
   const board = split(h.b);
   const acts = reveal ? h.a : h.a.slice(0, upto);
-  const st = street != null && !reveal ? street
-    : reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
+  const st = streetAt(h, upto, pending, street);
   const seats = h.p.map((name, s) => {
     const blind = Math.min(h.bl[s] || 0, h.s[s]);
     return { s, name, pos: pos[s], hero: s === h.hero, start: h.s[s], invested: blind, bet: st === 0 ? blind : 0,
@@ -901,7 +938,7 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
   const sd = new Map();
   if (T.reveal) {
     for (const [s, cat, top, won] of h.sd) {
-      sd.set(s, { desc: t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || ''), won });
+      sd.set(s, { desc: hcText(cat, top), won });
     }
   }
   const verb = { f: 'tagF', x: 'tagX', c: 'tagC', b: 'tagB', r: 'tagR' };
@@ -919,8 +956,10 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
     // which side of the table the seat is on (a phone puts its chips beside it); seats along the top
     // have their cards below the name plate, in front of them
     const ux = Math.cos(a);
+    const uy = Math.sin(a);
+    const side = ux < -0.2 ? 'sl' : ux > 0.2 ? 'sr' : 'sc';
     const cls = ['tb-seat', p.hero && 'hero', turn && 'turn', p.folded && 'out', res && p.net > 0 && 'won',
-      r === 0 && 'me', ux < -0.2 ? 'sl' : ux > 0.2 ? 'sr' : 'sc', Math.sin(a) < -0.8 && 'up'].filter(Boolean).join(' ');
+      r === 0 && 'me', side, uy < -0.8 && 'up', uy > 0.2 && 'lo'].filter(Boolean).join(' ');
     // cards: yours face up, the others face down while they are in the hand and gone once they fold;
     // at the end of the hand every seat's cards are shown
     let cards = '';
@@ -943,10 +982,11 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
       + `<div class="l1"><span class="tpos">${p.pos}</span><span class="nm" title="${esc(p.name)}">${esc(p.name)}</span></div>`
       + `<div class="l2">${line}</div>${show ? `<div class="l3${show.won ? ' win' : ''}" title="${esc(show.desc)}">${esc(show.desc)}</div>` : ''}`
       + `${bet ? `<div class="pbet">${bet}</div>` : ''}${p.s === T.button ? '<span class="pbtn">D</span>' : ''}</div></div>`;
-    if (bet) bets += `<div class="tb-bet" style="${unitVar(a)}">${bet}</div>`;
+    if (bet) bets += `<div class="tb-bet ${side}${r === 0 ? ' me' : ''}" style="${unitVar(a)}">${bet}</div>`;
     // the dealer button turns from the seat towards the nearer of the table's top and bottom, clear of
-    // the side seats' cards (above their plates) and of the chips (towards the middle)
-    const turnBy = (Math.abs(ux) < 0.2 ? 1 : Math.sign(ux * Math.sin(a)) || 1) * (n === 2 ? 0.5 : 0.3);
+    // the side seats' cards (above their plates) and of the chips (towards the middle); at the top and the
+    // bottom it turns a little further, clear of a name plate that grows a line at the end of the hand
+    const turnBy = (Math.abs(ux) < 0.2 ? 1 : Math.sign(ux * uy) || 1) * (n === 2 ? 0.5 : Math.abs(ux) < 0.2 ? 0.42 : 0.3);
     if (p.s === T.button) button = `<div class="tb-btn" style="${unitVar(a + turnBy)}">D</div>`;
     // the same seat in words
     const bits = [];
@@ -980,18 +1020,19 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
    result, when upto is null). pending: end with the bot's "?" (it is about to act at `upto`); otherwise end
    just after action upto - 1. notes: {action index: html} shown with an action (your answer in whole-hand
    play); street: the street being played (when h.a ends there). Players go by position, as on the table;
-   a hover shows the name. */
+   a hover shows the name. Other players folding one after another share a chip ("HJ CO 弃牌"); the bot's
+   own actions always have a chip of their own. */
 function renderHand(h, upto, { pending = true, notes = {}, street = null } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
   const board = split(h.b);
   const acts = reveal ? h.a : h.a.slice(0, upto);
-  const last = street != null && !reveal ? street
-    : reveal ? { 0: 0, 3: 1, 4: 2, 5: 3 }[board.length] : h.a[pending ? upto : upto - 1][1];
+  const last = streetAt(h, upto, pending, street);
   let html = `<h2 class="log-head">${t('logHead')}</h2>`;
   let pot = h.bl.reduce((acc, b, s) => acc + Math.min(b, h.s[s]), 0);
   const live = new Set(h.p.map((_, i) => i));
+  const otherFold = (j, st) => j < acts.length && acts[j][1] === st && acts[j][2] === 'f' && acts[j][0] !== h.hero && !notes[j];
   let i = 0;
   for (let st = 0; st <= last; st++) {
     const bd = board.slice(0, [0, 3, 4, 5][st]);
@@ -999,6 +1040,13 @@ function renderHand(h, upto, { pending = true, notes = {}, street = null } = {})
     if (bd.length) html += `<span class="board cards">${bd.map(cardHtml).join('')}</span>`;
     html += `<span class="pot">${t('potPlayers', { pot: bb(pot), n: live.size })}</span></header><ol class="acts">`;
     while (i < acts.length && acts[i][1] === st) {
+      if (otherFold(i, st) && otherFold(i + 1, st)) { // a run of folds: one chip, the names in its hover
+        const run = [];
+        for (; otherFold(i, st); i++) { run.push(acts[i][0]); pot += acts[i][3]; live.delete(acts[i][0]); }
+        html += `<li class="k-f" title="${esc(run.map((s) => `${pos[s]} ${h.p[s]}`).join(lang === 'zh' ? '、' : ', '))}">`
+          + `<span class="pos">${run.map((s) => pos[s]).join(' ')}</span><span class="act">${t('foldMany')}</span></li>`;
+        continue;
+      }
       const a = acts[i];
       html += `<li class="k-${a[2]}${a[0] === h.hero ? ' hero' : ''}" title="${esc(h.p[a[0]])}"><span class="pos">${pos[a[0]]}</span>`
         + `<span class="act">${actText(a)}</span>${notes[i] || ''}</li>`;
@@ -1011,14 +1059,14 @@ function renderHand(h, upto, { pending = true, notes = {}, street = null } = {})
     }
     html += '</ol></section>';
   }
-  if (reveal) { // how it ended: one chip per player with a result, the hands shown down first
-    const sd = new Map(h.sd.map(([s, cat, top]) => [s, t('hc')[cat].replace('{0}', top[0] || '').replace('{1}', top[1] || '')]));
+  if (reveal) { // how it ended: one chip per player with a result, the hands shown down first (names on hover, as above)
+    const sd = new Map(h.sd.map(([s, cat, top]) => [s, hcText(cat, top)]));
     const seats = h.p.map((_, s) => s).filter((s) => sd.has(s) || h.net[s])
       .sort((x, y) => (sd.has(y) - sd.has(x)) || (h.net[y] - h.net[x]));
     html += `<div class="result"><h3>${h.sd.length ? `${t('showdown')} · ` : ''}${t('result')}</h3><ol class="acts">`;
     for (const s of seats) {
       const v = h.net[s] || 0;
-      html += `<li class="${s === h.hero ? 'hero' : ''}"><span class="pos">${pos[s]}</span><span class="name">${esc(h.p[s])}</span>`
+      html += `<li class="${s === h.hero ? 'hero' : ''}" title="${esc(h.p[s])}"><span class="pos">${pos[s]}</span>`
         + `${sd.has(s) ? `${cardsHtml(h.h[s])}<span>${esc(sd.get(s))}</span>` : ''}`
         + `<b class="num ${v > 0 ? 'win' : v < 0 ? 'lose' : ''}">${signedBb(v)}</b></li>`;
     }
@@ -1035,7 +1083,7 @@ function renderDecision(h, q) {
   const pos = positions(h.p.length)[h.hero];
   const street = h.a[idx][1];
   const step = S.hand ? `<span class="step">${t('step', { k: S.cur[1] + 1, n: h.q.length })}</span>` : '';
-  let html = `<h2>${t('yourTurn', { pos })} ${cardsHtml(h.h[h.hero])}${step}</h2>`;
+  let html = `<h2 tabindex="-1">${t('yourTurn', { pos })} ${cardsHtml(h.h[h.hero])}${step}</h2>`;
   html += `<div class="facts"><span>${t('pot')} <b>${bb(pot)}</b></span><span>${t('toCall')} <b>${bb(call)}</b></span>`
     + `<span>${t('stack')} <b>${bb(stack)}</b></span></div>`;
   if (call > 0 && (street > 0 || sb > 1)) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * call) / (pot + call)) })}</p>`;
@@ -1043,7 +1091,7 @@ function renderDecision(h, q) {
   if (call > 0) {
     html += `<button class="btn fold" data-act="fold">${t('bFold')}${kbd('F')}</button>`;
     const allin = stack <= call;
-    html += `<button class="btn passive" data-act="call">${t(allin ? 'bCallAllin' : 'bCall', { x: bb(Math.min(call, stack)) })}${kbd('C')}</button>`;
+    html += `<button class="btn passive${allin ? ' allin' : ''}" data-act="call">${t(allin ? 'bCallAllin' : 'bCall', { x: bb(Math.min(call, stack)) })}${kbd('C')}</button>`;
   } else {
     html += `<button class="btn passive" data-act="check">${t('bCheck')}${kbd('X')}</button>`;
   }
@@ -1054,8 +1102,10 @@ function renderDecision(h, q) {
     ps.list.forEach((p, i) => {
       html += `<button class="size" data-act="${ps.kind}" data-to="${p.to}" title="${i + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small>${i < 9 ? kbd(i + 1) : ''}</button>`;
     });
-    html += `</div><form class="custom" id="custom"><input id="custom-bb" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${t('custom')}">`
-      + `<button class="btn" type="submit">${t('go')}</button>${S.err ? `<span class="err">${esc(S.err)}</span>` : ''}</form>`;
+    // any size to the cent (step any), checked by customSubmit rather than the browser (novalidate)
+    html += `</div><form class="custom" id="custom" novalidate><input id="custom-bb" type="number" inputmode="decimal" step="any" min="0" placeholder="${t('custom')}"`
+      + `${S.err && S.customVal ? ` value="${esc(S.customVal)}"` : ''}>`
+      + `<button class="btn" type="submit">${t('go')}</button>${S.err ? `<span class="err">${esc(t(...S.err))}</span>` : ''}</form>`;
   }
   return html;
 }
@@ -1254,7 +1304,7 @@ function renderVerdict(d, h, q) {
   const key = mistakeKey(h, q);
   html += `<div class="followup">${goButton(h)}`
     + `<button class="btn" data-act="toggle-mistake">${t(hasMistake(key) ? 'removeMistake' : 'addMistake')}</button>`
-    + `${S.flash ? `<span class="flash">${esc(S.flash)}</span>` : ''}</div>`;
+    + `${S.flash ? `<span class="flash">${esc(t(S.flash))}</span>` : ''}</div>`;
   if (S.hand && S.cur[1] === 0) html += `<p class="note">${t('handNote', { bot })}</p>`;
   return html;
 }
@@ -1316,8 +1366,8 @@ function renderSummary(d, h) {
       + `<td>${actText(a)}</td><td class="v ${r ? r.v : ''}">${r ? MARK[r.v] : ''}</td></tr>`;
   });
   const net = h.net[h.hero];
-  let html = `<h2>${t('summaryHead', { m, n: answered.length, bot })}</h2>`
-    + `<p class="cmp">${t('summaryNet', { bot, x: `<span class="num ${net > 0 ? 'win' : net < 0 ? 'lose' : ''}">${net > 0 ? '+' : ''}${bb(net)}</span>` })}</p>`
+  let html = `<h2 tabindex="-1">${t('summaryHead', { m, n: answered.length, bot })}</h2>`
+    + `<p class="cmp">${t('summaryNet', { bot, x: `<span class="num ${net > 0 ? 'win' : net < 0 ? 'lose' : ''}">${signedBb(net)}</span>` })}</p>`
     + `<table class="sum"><thead><tr><th>${cols[0]}</th><th>${cols[1]}</th><th>${esc(cols[2].replace('{bot}', bot))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   const lastBot = h.a.reduce((k, a, i) => (a[0] === h.hero ? i : k), -1);
   if (h.a[lastBot][2] === 'f' && !h.q.some((q) => q[0] === lastBot)) html += `<p class="note">${t('autoFoldNote', { bot })}</p>`;
@@ -1426,6 +1476,15 @@ function renderStatic() {
     .map((k) => `<option value="${k}"${k === S.format ? ' selected' : ''}>${t(`f_${k}`)}</option>`).join('');
   $('leak-chip').innerHTML = S.leak ? `${esc(t('leakOnly', { c: catLabel(S.leak) }))} `
     + `<button class="ghost" data-act="clear-leak" title="${esc(t('leakClear'))}">✕</button>` : '';
+  // Phones fold the filters away behind one button, which names the choices in use (the leak chip stays out).
+  const entry = S.index.find((e) => e.key === S.bot);
+  const used = [t(`fs_${S.format}`), entry ? entry.bot : '',
+    S.format === 'hand' ? (S.handStreet === 'all' ? t('hs_all') : t('fsReach', { x: t(`hs_${S.handStreet}`) }))
+      : S.street === 'all' ? t('fsAllStreets') : t(`s_${S.street}`),
+    S.strength !== 'all' ? t(`g_${S.strength}`) : '', S.mode !== 'random' ? t(`fs_${S.mode}`) : ''];
+  $('filters-btn').innerHTML = `<b>${t('filtersBtn')}</b> <span>${esc(used.filter(Boolean).join(' · '))}</span> <i aria-hidden="true">▾</i>`;
+  $('filters').setAttribute('aria-label', t('navFilters'));
+  document.querySelector('.tabs').setAttribute('aria-label', t('navView'));
   $('session').textContent = t(S.format === 'hand' ? 'sessionHands' : 'session',
     { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
   $('how-head').textContent = t('howHead');
@@ -1440,6 +1499,32 @@ function renderStatic() {
   $('issue-hint').textContent = t('issueHint');
 }
 
+// Write html into el unless it already shows it: drawing the table anew would restart the turn ring's pulse.
+function setHtml(el, html) {
+  if (el.lastHtml === html) return false;
+  el.lastHtml = html;
+  el.innerHTML = html;
+  return true;
+}
+/* For screen readers, a live region that stays in the page (#live; the challenge has #t-live): the table in
+   words, after an answer with the verdict in front, then a message (a size that cannot be played, "added to
+   your mistakes"). Each part is said when it changes, so redrawing the same screen says nothing. */
+function liveSay(el, main, msg = '') {
+  if (!el) return;
+  if (el.children.length !== 2) el.innerHTML = '<span></span><span></span>';
+  const [a, b] = el.children;
+  const m = msg ? ` ${msg}` : '';
+  if (a.textContent !== main) a.textContent = main;
+  if (b.textContent !== m) b.textContent = m;
+}
+// renderTable's sentence, taken out of a region just drawn (once is enough); null when it was not drawn anew.
+function takeSentence(box) {
+  const p = box && box.querySelector('.tbl ~ .sr-only');
+  if (!p) return null;
+  p.remove();
+  return p.textContent;
+}
+
 function render() {
   renderStatic();
   const d = S.data[S.bot];
@@ -1449,8 +1534,10 @@ function render() {
   $('main').classList.toggle('empty', !S.cur);
   if (!S.cur) {
     const empty = { mistakes: 'emptyMistakes', gto: 'emptyGto' }[S.mode] || (S.format === 'hand' ? 'emptyHands' : 'emptyPool');
-    $('hand').innerHTML = `<p class="empty-state">${t(empty)}</p>`;
-    $('panel').innerHTML = ''; $('log').innerHTML = ''; $('more').innerHTML = '';
+    setHtml($('hand'), `<p class="empty-state">${t(empty)}</p>`);
+    $('panel').innerHTML = ''; setHtml($('log'), ''); $('more').innerHTML = '';
+    S.sentence = '';
+    liveSay($('live'), t(empty));
     return;
   }
   const h = d.hands[S.cur[0]];
@@ -1461,10 +1548,15 @@ function render() {
   const done = !!(S.hand && S.hand.done);
   const upto = done || (S.ans && !S.hand) ? null : S.ans ? q[0] + 1 : q[0];
   const opts = { pending: !S.ans, notes: handNotes(h) };
-  $('hand').innerHTML = renderTable(h, upto, opts);
-  $('log').innerHTML = renderHand(h, upto, opts);
+  if (setHtml($('hand'), renderTable(h, upto, opts))) S.sentence = takeSentence($('hand')) || '';
+  setHtml($('log'), renderHand(h, upto, opts));
   $('panel').innerHTML = done ? renderSummary(d, h) : S.ans ? renderVerdict(d, h, q) : renderDecision(h, q);
   $('more').innerHTML = S.ans && !done ? renderStudy(d, h, q) : '';
+  // what changed, in words: the verdict (or the hand's summary) and then the table
+  const said = (sel) => [...$('panel').querySelectorAll(sel)].map((el) => el.innerText.trim().replace(/\s*\n\s*/g, ' ')).join(' ');
+  const head = done ? said('h2, h2 + .cmp') : S.ans ? said('.verdict, .verdict + .cmp') : '';
+  liveSay($('live'), [head, S.sentence].filter(Boolean).join(' '),
+    S.err ? t(...S.err) : S.flash ? t(S.flash) : '');
 }
 
 /* ---------- events ---------- */
@@ -1474,14 +1566,17 @@ function customSubmit(e) {
   const h = d.hands[S.cur[0]];
   const q = h.q[S.cur[1]];
   const [, , call, stack, sb] = q;
-  let v = parseFloat($('custom-bb').value);
+  const typed = $('custom-bb').value;
+  let v = parseFloat(typed);
   if (!Number.isFinite(v)) return;
+  // a size that cannot be played: say why, keep what was typed and the focus in the box
+  const refuse = (err) => { S.err = err; S.customVal = typed; render(); const box = $('custom-bb'); if (box) box.focus({ preventScroll: true }); };
   if (call === 0) {
-    if (v < Math.min(1, stack) || v > stack + 1e-9) { S.err = t('errBet', { max: bb(stack) }); render(); return; }
+    if (v < Math.min(1, stack) || v > stack + 1e-9) { refuse(['errBet', { max: bb(stack) }]); return; }
     answer('bet', r2(v));
   } else {
     const maxTo = r2(stack + (sb - call));
-    if (v <= sb || v > maxTo + 1e-9) { S.err = t('errRaise', { min: bb(sb), max: bb(maxTo) }); render(); return; }
+    if (v <= sb || v > maxTo + 1e-9) { refuse(['errRaise', { min: bb(sb), max: bb(maxTo) }]); return; }
     v = r2(v);
     answer('raise', v);
   }
@@ -1499,7 +1594,9 @@ function onClick(e) {
     const key = mistakeKey(h, h.q[S.cur[1]]);
     setMistake(key, !hasMistake(key));
     S.flash = '';
+    const had = inPanel();
     render();
+    focusPanel(had, '[data-act="toggle-mistake"]');
     return;
   }
   const tools = {
@@ -1521,6 +1618,8 @@ function onKey(e) {
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  // Enter or Space on a focused button, link or summary is that control's own (e.g. 加入错题本)
+  if ((k === 'enter' || k === ' ') && tgt instanceof Element && tgt.closest('button, a, summary')) return;
   const go = k === 'enter' || k === ' ' || k === 'n';
   if (S.ans || (S.hand && S.hand.done)) {
     if (go) { e.preventDefault(); if (S.ans && S.hand) advance(); else next(); }
@@ -1550,6 +1649,9 @@ async function init() {
   window.addEventListener('focus', () => { if (SYNC.state === 'on') syncNow(); });
   syncInit();
   $('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
+  $('filters-btn').addEventListener('click', () => { // only shown on phones (style.css)
+    $('filters-btn').setAttribute('aria-expanded', String(document.body.classList.toggle('filters-open')));
+  });
   $('bot').addEventListener('change', (e) => { S.bot = e.target.value; save('bot', S.bot); S.mode = 'random'; loadBot().catch(fail); });
   $('street').addEventListener('change', (e) => {
     if (S.format === 'hand') { S.handStreet = e.target.value; save('handStreet', S.handStreet); } else { S.street = e.target.value; save('street', S.street); }
@@ -1573,7 +1675,8 @@ async function init() {
 function fail(err) {
   console.error(err);
   $('main').classList.add('empty');
-  $('hand').innerHTML = `<p class="err">${esc(t('loadError'))}</p>`;
+  setHtml($('hand'), `<p class="err">${esc(t('loadError'))}</p>`);
+  liveSay($('live'), t('loadError'));
 }
 
 init();

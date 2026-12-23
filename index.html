@@ -6,7 +6,7 @@
 <title>Poker AI trainer</title>
 <meta name="description" content="Sit in Pluribus's or DeepStack's seat, decide, then see what the superhuman poker AI did.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
-<link rel="stylesheet" href="web/style.css?v=10b53c35e5">
+<link rel="stylesheet" href="web/style.css?v=aedd16574e">
 </head>
 <body>
 <header class="top">
@@ -23,9 +23,12 @@
     <a id="home" class="ghost" href="https://ziyang-arch.github.io/">← Home</a>
     <button id="lang" class="ghost" type="button">EN</button>
   </div>
+  <!-- phones: the filters fold away behind this button, which names the choices in use (it comes last, right
+       before the filters it opens) -->
+  <button id="filters-btn" class="ghost filters-btn" type="button" aria-expanded="false" aria-controls="filters"></button>
 </header>
 
-<nav class="filters" aria-label="Filters">
+<nav id="filters" class="filters" aria-label="Filters">
   <label><span id="lbl-format"></span> <select id="format"></select></label>
   <label><span id="lbl-bot"></span> <select id="bot"></select></label>
   <label><span id="lbl-street"></span> <select id="street"></select></label>
@@ -36,14 +39,19 @@
 
 <!-- Left: the table (pinned on wide screens). Right: the decision, the action line, then the analysis. -->
 <main id="main" class="play">
-  <section id="hand" class="card-box table-box" aria-live="polite"></section>
+  <section id="hand" class="card-box table-box"></section>
   <div class="side">
+    <!-- for screen readers: the table in words and the verdict, said when they change (web/app.js render) -->
+    <p id="live" class="sr-only" aria-live="polite"></p>
     <section id="panel" class="card-box panel"></section>
     <section id="log" class="card-box log"></section>
     <div id="more" class="more"></div>
   </div>
 </main>
 
+<!-- The challenge's table in words, for screen readers. web/tourney.js draws the challenge anew on every move,
+     and a live region is only heard if it stays in the page, so this one lives outside it. -->
+<p id="t-live" class="sr-only" aria-live="polite"></p>
 <div id="tourney" class="tourney" hidden></div>
 
 <section class="card-box below">
@@ -66,8 +74,8 @@
 
 <noscript>This trainer needs JavaScript.</noscript>
 <script src="web/engine.js?v=ec08f2cc30"></script>
-<script src="web/app.js?v=a6b880278f"></script>
+<script src="web/app.js?v=9a6f856d07"></script>
 <script src="web/analytics.js?v=03cd0cf7e3"></script>
-<script src="web/tourney.js?v=f112ed6307"></script>
+<script src="web/tourney.js?v=4a3f0137d4"></script>
 </body>
 </html>
