@@ -384,6 +384,19 @@ function bumpStats(street, same) {
   row[0] += 1; row[1] += same ? 1 : 0;
   save('stats', all);
 }
+/* Every practice answer, for a report on how you practise: {bot: [[time (ms), hand id, action index (q[0]),
+   kind, to (bb, or null), 'h' whole hand | 's' single spot], ...]}, oldest first, at most PRACTICE_LOG_MAX
+   per bot. The rest (Pluribus's action and chart, the GTO answer, the grade) is worked out again from the
+   data when the report is drawn. Skipped decisions are not answers and are not kept. */
+const PRACTICE_LOG_MAX = 20000;
+function practiceLog() { return load('practiceLog', {}); }
+function logAnswer(h, q, kind, to) {
+  const all = practiceLog();
+  const list = all[S.bot] || (all[S.bot] = []);
+  list.push([Date.now(), h.id, q[0], kind, to == null ? null : r2(to), S.format === 'hand' ? 'h' : 's']);
+  if (list.length > PRACTICE_LOG_MAX) list.splice(0, list.length - PRACTICE_LOG_MAX);
+  save('practiceLog', all);
+}
 /* Mistakes are kept as a log {bot: {key: [time, on]}}: the last change to a key wins. Merging two
    copies (an imported file, the synced local file, another device) then carries removals too, so
    a mistake you cleared does not come back from an older copy. */
@@ -736,6 +749,7 @@ function answer(kind, to) {
   S.ans = { kind, to, frac, same, mix, inMix, gto, gtoOk };
   S.session.n += 1; S.session.m += same ? 1 : 0;
   bumpStats(a[1], same);
+  logAnswer(h, q, kind, to);
   const key = mistakeKey(h, q);
   // (messages are kept as keys, so that they follow a language switch)
   if (!same && !inMix && !gtoOk && !hasMistake(key)) { setMistake(key, true); S.flash = 'autoAdded'; }
