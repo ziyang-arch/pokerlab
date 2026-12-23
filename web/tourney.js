@@ -4,7 +4,8 @@
    It runs after web/app.js and uses its helpers (t, esc, bb, cardsHtml, renderHand, presets, ...).
 
    Saved in localStorage: `tourney` (the challenge in progress, a plain object from the engine) and
-   `tourneyHistory` (finished challenges, newest first, so their reports can be opened again). */
+   `tourneyHistory` (finished challenges, newest first, so their reports can be opened again). A report prints
+   (or saves as a PDF) on its own, and challenges go to and from JSON files: see "printing" and "files" below. */
 
 Object.assign(T.zh, {
   tabTrain: '练习', tabTourney: '挑战赛', tYouName: '你',
@@ -141,6 +142,28 @@ Object.assign(T.zh, {
   gwWho: 'Pluribus {p}，职业玩家 {q}', gwWhoPros: '职业玩家 {q}',
   gwNoSize: 'GTO 没有算过这个尺度（最接近的是{a}）', gwNoStack: 'GTO 按 100bb 算，你这一手开始时只有 {s}',
   pF: '弃牌', pX: '过牌', pC: '跟注', pB: '下注 {x}', pR: '加注到 {x}', // Pluribus's recorded action (past tense in English)
+  // the report on paper, and challenges as JSON files (txFile, tourneyImport)
+  rPrint: '打印 / 存成 PDF', rPrintHead: '挑战赛第 {k} 场报告 · {n} 手',
+  txExport: '导出这场（.json）', txExportAll: '导出全部战绩（.json）', txImport: '导入战绩（.json）',
+  txExported: '已导出：{name}', txExportedAll: '已导出 {n} 场：{name}',
+  txImported: '导入了 {k} 场', txNone: '没有导入新的场次', txSkipped: '{j} 场已经有了，跳过', txRejected: '{m} 场不能导入',
+  txCapNew: '文件里有 {d} 场比最近 {cap} 场还早，没有导入（战绩只保存最近 {cap} 场）',
+  txCapOld: '这里最早的 {d} 场移出了战绩（只保存最近 {cap} 场）',
+  txEntry: '第 {j} 条（第 {k} 场 · {len} 手）', txEntryBare: '第 {j} 条', txMore: '还有 {n} 条',
+  txWhyShape: '不是一场挑战赛的完整记录', txWhyUnknown: '里面有这个网站的牌库里没有的牌局', txWhyUnfinished: '这场还没打完',
+  txWhyNewer: '来自更新版本的引擎（{v}）', txWhyReplay: '没法重放（{err}）',
+  txFailed: '导入失败：{why}。战绩没有改动。',
+  txBadJson: '这不是有效的 JSON 文件', txNotOurs: '这不是 PokerLab 的挑战赛战绩文件',
+  txMistakes: '这是错题本文件，要在练习页下面的“错题本备份与同步”里导入',
+  txNewer: '文件来自更新版本的 PokerLab（格式版本 {v}），刷新页面再试', txEmpty: '文件里没有挑战赛',
+  txRead: '读不了这个文件（{err}）', txQuota: '浏览器的本地存储空间不够', txWrite: '写不进浏览器的本地存储（{err}）',
+  txNoLib: '挑战赛的数据还没载入',
+  txWhyReplayHand: '第 {i} 手保存的动作在这里重放不出来',
+  // an import that would push challenges out of the history asks first
+  txCanImport: '文件里有 {k} 场可以导入',
+  txAskWarn: '导入后，这里最早的 {d} 场会移出战绩（只保存最近 {cap} 场），移出后就找不回来了。想留着它们，先点“导出全部战绩”备份。',
+  txAskOk: '导入，移出最早的 {d} 场', txAskNo: '取消', txCancelled: '取消了导入，战绩没有改动',
+  tHistLine: '第 {k} 场 · {n} 手', // the history on a phone, one challenge per item
 });
 Object.assign(T.en, {
   tabTrain: 'Practice', tabTourney: 'Challenge', tYouName: 'You',
@@ -276,6 +299,26 @@ Object.assign(T.en, {
   gwWho: 'Pluribus {p}, the pros {q}', gwWhoPros: 'the pros {q}',
   gwNoSize: 'GTO did not try this size (the nearest: {a})', gwNoStack: 'GTO assumes 100bb; you started this hand with {s}',
   pF: 'folded', pX: 'checked', pC: 'called', pB: 'bet {x}', pR: 'raised to {x}',
+  rPrint: 'Print / save as PDF', rPrintHead: 'Challenge session {k} report · {n} hands',
+  txExport: 'Export this challenge (.json)', txExportAll: 'Export all (.json)', txImport: 'Import (.json)',
+  txExported: 'Exported: {name}', txExportedAll: 'Exported {n} session{s}: {name}',
+  txImported: 'Imported {k} session{s}', txNone: 'Nothing new imported', txSkipped: 'skipped {j} already here', txRejected: '{m} could not be imported',
+  txCapNew: '{d} from the file are older than your newest {cap} and were left out (the history keeps the newest {cap})',
+  txCapOld: 'the oldest {d} here were dropped (the history keeps the newest {cap})',
+  txEntry: 'entry {j} (session {k} · {len} hands)', txEntryBare: 'entry {j}', txMore: '{n} more',
+  txWhyShape: 'not the full record of a challenge', txWhyUnknown: "it has hands this site's library does not have", txWhyUnfinished: 'the session is not finished',
+  txWhyNewer: 'made by a newer engine ({v})', txWhyReplay: 'cannot be replayed ({err})',
+  txFailed: 'Import failed: {why}. Your history is unchanged.',
+  txBadJson: 'not a valid JSON file', txNotOurs: 'not a PokerLab challenges file',
+  txMistakes: 'this is a mistakes file: import it under "Back up and sync your mistakes" on the practice page',
+  txNewer: 'the file comes from a newer version of PokerLab (format version {v}); reload the page and try again', txEmpty: 'the file has no challenges',
+  txRead: 'could not read the file ({err})', txQuota: "the browser's storage is full", txWrite: "could not write to the browser's storage ({err})",
+  txNoLib: 'the challenge data has not loaded',
+  txWhyReplayHand: 'the saved actions of hand {i} do not replay here',
+  txCanImport: '{k} session{s} from the file can be imported',
+  txAskWarn: 'Importing drops the oldest {d} here (the history keeps the newest {cap}), and they cannot be brought back. To keep them, use "Export all" first.',
+  txAskOk: 'Import, dropping the oldest {d}', txAskNo: 'Cancel', txCancelled: 'Import cancelled; your history is unchanged',
+  tHistLine: 'session {k} · {n} hands',
 });
 
 const TOUR = {
@@ -291,10 +334,16 @@ const TOUR = {
   stack: load('tourneyStack', 100), // your chips at the start of a challenge
   number: null,
   armed: '', // which two-click confirmation is armed: 'abandon' | 'replace'
-  report: null, // { T, data } on the report screen
+  report: null, // { T, data, item } on the report screen (item: its entry in the history)
   actErr: null, // a message key and its values (kept as a key, so that it follows a language switch)
   customVal: '', // the custom size typed before an error, written back into the box
+  msg: null, // the lobby's message after an export or an import: { err, parts: [[key, values]], list: [...] }
+  ask: null, // an import waiting for a yes, because it would push challenges out of the history: { add, why, j, msg }
+  rmsg: null, // the report's message after an export: [key, values]
 };
+// Finished challenges kept, newest first. One of 200 hands takes about 28,000 characters, so 50 of them take 1.4M
+// (2.8 MB as UTF-16): inside the 5 MB a site gets in Safari, and Chrome allows 5.2M characters.
+const HIST_CAP = 50;
 const tHistory = () => load('tourneyHistory', []);
 const sgn = signedBb; // app.js: +2.5bb / −2.5bb
 const pct = (x) => (x == null ? '–' : `${Math.round(100 * x)}%`);
@@ -399,17 +448,22 @@ function tourneyChoose(choice) {
   }
   tourneyAfterHand();
 }
+// A finished challenge's entry in the history (also made for an imported one): when it ended, the lobby's numbers, T
+function histEntry(T, data, at) {
+  const dup = data && data.scores && data.scores.duplicate;
+  return { at, length: T.length, number: T.number, chips: tourneySum(T), dup: dup ? dup.diff : null,
+    busted: !!T.busted, played: handsOf(T).length, rebuys: (T.rebuys || []).length, T };
+}
 function tourneyAfterHand() {
   if (PokerEngine.isOver(TOUR.T)) {
     const T = TOUR.T;
     const data = tourneyReport(TOUR.lib, T);
-    const dup = data && data.scores && data.scores.duplicate;
     const hist = tHistory();
-    hist.unshift({ at: Date.now(), length: T.length, number: T.number, chips: tourneySum(T), dup: dup ? dup.diff : null,
-      busted: !!T.busted, played: handsOf(T).length, rebuys: (T.rebuys || []).length, T });
-    save('tourneyHistory', hist.slice(0, 50));
+    const item = histEntry(T, data, Date.now());
+    hist.unshift(item);
+    save('tourneyHistory', hist.slice(0, HIST_CAP));
     TOUR.T = null; TOUR.run = null; TOUR.v = null; saveTourney();
-    TOUR.report = { T, data };
+    TOUR.report = { T, data, item }; TOUR.rmsg = null;
     TOUR.state = 'report';
     window.scrollTo(0, 0);
   } else {
@@ -430,7 +484,7 @@ function brokeHtml() {
 function tourneyOpenReport(i) {
   const item = tHistory()[i];
   if (!item) return;
-  TOUR.report = { T: item.T, data: tourneyReport(TOUR.lib, item.T) };
+  TOUR.report = { T: item.T, data: tourneyReport(TOUR.lib, item.T), item }; TOUR.rmsg = null;
   TOUR.state = 'report';
   tourneyRender();
   window.scrollTo(0, 0);
@@ -447,7 +501,8 @@ function tourneyPractise(cat) {
 /* ---------- drawing ---------- */
 function setView(v) {
   TOUR.view = v; save('view', v);
-  document.body.classList.toggle('in-tourney', v === 'tourney');
+  TOUR.msg = null; TOUR.ask = null; TOUR.rmsg = null;
+  tourneyBody(); // (here too: the practice view is not drawn by tourneyRender, and a report's classes must not stay)
   $('tourney').hidden = v !== 'tourney';
   if (location.hash !== (v === 'tourney' ? '#tourney' : '') && history.replaceState) {
     history.replaceState(null, '', v === 'tourney' ? '#tourney' : location.pathname + location.search);
@@ -468,10 +523,17 @@ async function tourneyEnter() {
   tourneyRender();
 }
 
+// The body's classes for the challenge view: in-tourney; t-page, the lobby and the report, pages of text whose footer
+// takes their width; t-report-on, a report on the page, which then prints alone (style.css @media print)
+function tourneyBody() {
+  const on = TOUR.view === 'tourney';
+  document.body.classList.toggle('in-tourney', on);
+  document.body.classList.toggle('t-page', on && !(TOUR.state === 'play' && TOUR.v));
+  document.body.classList.toggle('t-report-on', on && TOUR.state === 'report' && !!TOUR.report && !!TOUR.lib && !TOUR.err);
+}
 function tourneyRender() {
   tourneyTabs();
-  // the lobby and the report are pages of text: the footer below them takes their width (style.css)
-  document.body.classList.toggle('t-page', TOUR.view === 'tourney' && !(TOUR.state === 'play' && TOUR.v));
+  tourneyBody();
   if (TOUR.view !== 'tourney') return;
   const box = $('tourney');
   // keyboard focus in the hand's panel, which is drawn anew: it goes back to the new panel's heading or verdict
@@ -480,7 +542,10 @@ function tourneyRender() {
   if (!TOUR.lib) { box.innerHTML = `<section class="card-box"><p class="muted">${t('tLoading')}</p></section>`; return; }
   if (TOUR.state === 'play' && TOUR.v) box.innerHTML = playHtml();
   else if (TOUR.state === 'broke' && TOUR.T) box.innerHTML = brokeHtml();
-  else if (TOUR.state === 'report' && TOUR.report) { box.innerHTML = reportHtml(TOUR.report.T, TOUR.report.data); tlMount(box); }
+  else if (TOUR.state === 'report' && TOUR.report) {
+    box.innerHTML = reportHtml(TOUR.report.T, TOUR.report.data, TOUR.report.item ? TOUR.report.item.at : null);
+    tlMount(box);
+  }
   else { TOUR.state = 'lobby'; box.innerHTML = lobbyHtml(); }
   const to = had && $('t-panel') && $('t-panel').querySelector('h2, .verdict');
   if (to) to.focus({ preventScroll: true });
@@ -530,22 +595,30 @@ function lobbyHtml() {
   }
   if (TOUR.armed === 'replace' && TOUR.T) html += `<p class="err">${t('tReplaceAsk', { k: TOUR.T.number })}</p>`;
   const hist = tHistory();
-  html += `<h3>${t('tHistory')}</h3>`;
+  // the history's heading, with its files beside it: export all (when there is something), import
+  html += `<div class="t-hhead"><h3>${t('tHistory')}</h3><div class="t-tools">`
+    + `${hist.length ? `<button class="ghost" type="button" data-tact="export-all">${t('txExportAll')}</button>` : ''}`
+    + `<button class="ghost" type="button" data-tact="import">${t('txImport')}</button>`
+    + '<input type="file" id="t-import-file" accept=".json,application/json" hidden></div></div>';
+  if (TOUR.msg) html += txMsgHtml(TOUR.msg);
+  if (TOUR.ask) html += txMsgHtml(TOUR.ask.msg);
   if (!hist.length) html += `<p class="muted">${t('tHistEmpty')}</p>`;
   else {
     const c = t('tHistCols');
-    html += `<table class="stats t-hist"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>`;
-    hist.forEach((x, i) => {
-      const d = new Date(x.at);
-      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const len = (x.busted ? `${x.played}/${x.length} <span class="tag">${t('tDQ')}</span>` : `${x.length}`)
-        + (x.rebuys ? ` <span class="tag">${t('tRebuyTag', { n: x.rebuys + 1 })}</span>` : '');
-      html += `<tr><td>${date}</td><td>${len}</td><td>${x.number}</td>`
-        + `<td class="num ${x.chips >= 0 ? 'win' : 'lose'}">${sgn(x.chips)}</td>`
-        + `<td class="num">${x.dup == null ? '–' : sgn(x.dup)}</td>`
-        + `<td><button class="ghost" data-tact="report" data-i="${i}">${t('tView')}</button></td></tr>`;
-    });
-    html += '</tbody></table>';
+    const rows = hist.map((x, i) => ({
+      date: tWhen(x.T, x.at) ? ymd(tWhen(x.T, x.at)) : '–', n: x.busted ? `${x.played}/${x.length}` : `${x.length}`, number: x.number,
+      tags: (x.busted ? ` <span class="tag">${t('tDQ')}</span>` : '') + (x.rebuys ? ` <span class="tag">${t('tRebuyTag', { n: x.rebuys + 1 })}</span>` : ''),
+      chips: sgn(x.chips), cls: x.chips >= 0 ? 'win' : 'lose', dup: x.dup == null ? '–' : sgn(x.dup),
+      go: `<button class="ghost" type="button" data-tact="report" data-i="${i}">${t('tView')}</button>`,
+    }));
+    // a table; on a phone, where the table would not fit, a list instead, each with its 看报告 in sight (style.css).
+    // (The table still sits in a box that scrolls sideways, so a narrow window does not zoom the page out to fit it.)
+    html += `<div class="t-scroll t-hwide"><table class="stats t-hist"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>`
+      + rows.map((r) => `<tr><td>${r.date}</td><td>${r.n}${r.tags}</td><td>${r.number}</td>`
+        + `<td class="num ${r.cls}">${r.chips}</td><td class="num">${r.dup}</td><td>${r.go}</td></tr>`).join('')
+      + '</tbody></table></div>'
+      + `<ul class="t-hlist">${rows.map((r) => `<li><div><p>${r.date} · ${t('tHistLine', { k: r.number, n: r.n })}${r.tags}</p>`
+        + `<p class="muted">${c[3]} <span class="${r.cls}">${r.chips}</span> · ${c[4]} ${r.dup}</p></div>${r.go}</li>`).join('')}</ul>`;
   }
   return `${html}</section>`;
 }
@@ -952,7 +1025,7 @@ function tlHtml(D) {
 /* The chart: inline SVG at the box's own width, drawn again when the box changes width, so its text stays at
    its real size on a phone. One y axis, the result so far in bb; one band per hand along x; the grade strip
    under the plot. A crosshair snaps to the nearest hand on hover, touch and the arrow keys. */
-const TL = { data: null, geo: null, ro: null, w: 0, at: null, shown: false, via: 'mouse', gesture: null, docBound: false };
+const TL = { data: null, geo: null, ro: null, w: 0, at: null, shown: false, via: 'mouse', gesture: null, docBound: false, print: false };
 let tlCanvas = null;
 function tlTextWidth(s, font) {
   tlCanvas = tlCanvas || document.createElement('canvas');
@@ -971,9 +1044,10 @@ function tlTicks(lo, hi, n) {
   return out;
 }
 
-function tlDraw(el) {
+// (width: draw at this width instead of the box's, for the printed page)
+function tlDraw(el, width = null) {
   const D = TL.data;
-  const W = Math.floor(el.clientWidth);
+  const W = Math.floor(width ?? el.clientWidth);
   if (!D || !W) return;
   TL.w = W;
   const P = D.pts;
@@ -1215,6 +1289,7 @@ function tlMount(box) {
   TL.shown = false;
   TL.at = null;
   TL.gesture = null;
+  TL.print = false;
   tlDraw(el);
   const handAt = (e) => Math.max(0, Math.min(TL.geo.N - 1, Math.floor((e.clientX - el.getBoundingClientRect().left - TL.geo.L) / TL.geo.band)));
   const via = (e) => (e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse');
@@ -1263,17 +1338,31 @@ function tlMount(box) {
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => {
       if (!el.isConnected) { ro.disconnect(); return; }
-      if (Math.floor(el.clientWidth) !== TL.w) tlDraw(el);
+      if (!TL.print && Math.floor(el.clientWidth) !== TL.w) tlDraw(el); // (while printing, the page's drawing stays)
     });
     ro.observe(el);
     TL.ro = ro;
   }
 }
 
-function reportHtml(T, R) {
+// The report's buttons for paper and files (at its top, beside the heading, and at its end, beside ← 回大厅)
+function reportTools(cls) {
+  return `<button class="${cls}" type="button" data-tact="print">${t('rPrint')}</button>`
+    + `<button class="${cls}" type="button" data-tact="export">${t('txExport')}</button>`;
+}
+// What an export from the report did, under both rows of its buttons (kept in TOUR.rmsg, so it is drawn again in the
+// other language)
+const reportMsgHtml = () => `<p class="flash t-msg"${TOUR.rmsg ? '' : ' hidden'}>${TOUR.rmsg ? esc(tKey(TOUR.rmsg)) : ''}</p>`;
+// A challenge's report; `at`: when it ended (its time in the history), for the printed page's first line
+function reportHtml(T, R, at = null) {
   R = R || {};
   const n = R.hands || T.length;
-  let html = `<section class="card-box t-report"><h2>${t('rHead', { k: T.number, n })}</h2>`;
+  const when = tWhen(T, at);
+  let html = '<section class="card-box t-report">'
+    + `<p class="t-print-head">${esc(t('title'))} · ${t('rPrintHead', { k: T.number, n })}${when ? ` · ${ymd(when)}` : ''}`
+    + ` · <a href="${SITE_URL}">${SITE_URL}</a></p>` // (a link in a saved PDF)
+    + `<div class="t-rhead"><h2>${t('rHead', { k: T.number, n })}</h2><div class="t-tools">${reportTools('ghost')}</div></div>`
+    + reportMsgHtml();
   if (R.busted) {
     const pk = R.scores && R.scores.chips ? R.scores.chips.pluribusBustAt : null;
     html += `<div class="verdict bad">${t('rBust', { at: R.bustedAt, n, len: T.length })}</div>`
@@ -1355,24 +1444,394 @@ function reportHtml(T, R) {
     });
     html += '</div>';
   }
-  html += `<div class="followup"><button class="btn" data-tact="lobby">${t('rBack')}</button></div></section>`;
+  html += `<div class="followup"><button class="btn" data-tact="lobby">${t('rBack')}</button>${reportTools('btn')}</div>`
+    + `${reportMsgHtml()}</section>`;
   return html;
+}
+
+/* ---------- printing (打印 / 存成 PDF) ---------- */
+/* The report's button calls window.print(); the browser's own Print works the same way. style.css (@media print)
+   shows the report alone, on the light palette. Paper cannot be clicked, so beforeprint opens every <details> in the
+   report (each hand, the grading rules) and draws the chart at a page's width, and afterprint puts back what was open
+   and the screen's drawing. A saved PDF is named after the page's title, so the title is the file's name meanwhile. */
+const SITE_URL = 'https://ziyang-arch.github.io/pokerlab/';
+const PRINT_W = 700; // px: an A4 page is 703px wide inside 12mm margins, Letter 725px; the chart then fills the width
+const TPRINT = { details: null, open: null, title: null, y: 0 };
+function tourneyBeforePrint() {
+  const on = TOUR.view === 'tourney' && TOUR.state === 'report' && TOUR.report && document.body.classList.contains('t-report-on');
+  const box = on ? document.querySelector('#tourney .t-report') : null;
+  if (!box || TPRINT.details) return;
+  TPRINT.y = window.scrollY; // (the browser may move the page while it prints; afterprint puts it back)
+  TPRINT.details = [...box.querySelectorAll('details')];
+  TPRINT.open = TPRINT.details.filter((d) => d.open);
+  TPRINT.details.forEach((d) => { d.open = true; });
+  TPRINT.title = document.title;
+  document.title = txName(TOUR.report.T, TOUR.report.item && TOUR.report.item.at).replace(/\.json$/, '');
+  const el = box.querySelector('.tl-chart');
+  if (el && TL.data) { tlHide(el); TL.print = true; tlDraw(el, PRINT_W); }
+}
+// (e: the afterprint event; without it, the fallback on the next tap, when the page stays where the reader is)
+function tourneyAfterPrint(e) {
+  if (!TPRINT.details) return;
+  TPRINT.details.forEach((d) => { d.open = TPRINT.open.includes(d); });
+  document.title = TPRINT.title;
+  TPRINT.details = null; TPRINT.open = null; TPRINT.title = null;
+  TL.print = false;
+  const el = document.querySelector('#tourney .tl-chart');
+  if (el && TL.data) tlDraw(el);
+  if (e && e.type === 'afterprint') window.scrollTo(0, TPRINT.y);
+}
+
+/* ---------- files: challenges as JSON (导出 / 导入) ----------
+   One format for one challenge (from its report) and for all of them (from the lobby), for analysis, keeping, and
+   moving to another device:
+     { format: 'pokerlab-challenges', version: 1, exported: ISO time, site, engine: PokerEngine.VERSION,
+       lang: the language of the reason texts, challenges: [{
+         at (when it ended, ms since 1970), length, number, stack0 (starting chips), busted (DQ), played (hands),
+         rebuys (how many),
+         summary: the report's headline numbers: chips, duplicate, baseline, gto (as report.scores has them);
+           grades (hands per grade: best, good, inaccuracy, mistake, blunder; none: no decision; na: not graded) and
+           gradedByFrequency (how many of those by frequency); accuracy: { n, you, pluribus, skipped, byGrade } on
+           the n decisions GTO grades for both of you (the share graded best or good),
+         record: the history's T, untouched: what an import reads,
+         report: PokerEngine.report(record), with a grade on every hand of its review and on each decision }] }
+   A challenge whose report cannot be made has summary and report null, and error (why).
+   Amounts are in bb, shares 0-1; the numbers come from the functions that draw the report. Hands count from 0 (i, a
+   decision's i, a leak's hands); the page shows hand i + 1, a review hand's `hand`. bustedAt, pluribusBustAt and
+   rebuys count from 1, as the page does.
+     An action is [kind, the amount bet or raised to] (0 for fold, check and call).
+     record: app 'pokerlab', kind 'challenge', v (engine version), length, number, seed, ids (its hands, in order),
+       i (hands played), started, finished (ISO times), stack0, stack (chips at the end), busted, bustedAt, rebuys
+       (the hands you ran out of chips at), hands: [{ i, id, stack (your chips as it began), acts (your actions),
+       net (your result), netEV (all-in adjusted), bot, botEV (Pluribus's on the same cards), base (the pros model
+       in your seat, over 24 runs), off (where the hand left the record, an index into its actions; null: it did
+       not) }]
+     report.review, one per hand: { i, hand, id, net, netEV, pluribusNet, pluribusEV, base, offRecordAt, grade,
+       basis ('ev': by GTO, 'freq': by frequency), reason (the key moment), key (that decision's index), decisions:
+       [{ i, street (0 preflop to 3 river), category (the kind of spot), you (your action), pluribus (its recorded
+       action while on the record, else null), onRecord, followed (you made its play), pot, toCall, pros ({ r, c,
+       f }: the pros model's mix of bet-raise, check-call, fold), plu (Pluribus's preflop chart for the hand; n: how
+       often it saw it), gto (null, or the solver's node: a (its options, [f|x|c|b|r|A (all-in), amount]), f (how
+       often GTO takes each, with this hand), l (bb each gives up), you, bot (your option and Pluribus's, indexes
+       into a), acc (the solve's exploitability, % of the pot)), evLoss (bb yours gave up), excess (beyond what
+       Pluribus's gave up), grade, basis, reason, gap ('size' or 'stack': why GTO's answer did not fit) }] };
+       report also has scores, stats, freq, leaks and style (see PokerEngine.report).
+   An import checks the format and version, then each record: an engine challenge, finished, with hands from this
+   site's library, and every saved action replayed by PokerEngine.report. One already in the history (same length,
+   number, finish time and hands) is skipped; when the history's limit would push challenges out, it asks first. */
+const TX_FORMAT = 'pokerlab-challenges';
+const TX_VERSION = 1;
+const DAY = 864e5; // ms
+const p2 = (x) => String(x).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; // local
+const hm = (d) => `${p2(d.getHours())}${p2(d.getMinutes())}`; // local
+// When a challenge ended: its time in the history, else the engine's finish (or start) time; null if neither
+function tWhen(T, at = null) {
+  for (const ms of [at, Date.parse((T && (T.finished || T.started)) || '')]) {
+    if (Number.isFinite(ms) && !Number.isNaN(new Date(ms).getTime())) return new Date(ms);
+  }
+  return null;
+}
+// File names: one challenge by its number, length and finish time (so two plays of one on a day differ), all of them
+// by the export's time
+function txName(T, at) {
+  const d = tWhen(T, at) || new Date();
+  return `pokerlab-challenge-${T.number}-${T.length}-${ymd(d)}-${hm(d)}.json`;
+}
+const txNameAll = (d = new Date()) => `pokerlab-challenges-${ymd(d)}-${hm(d)}.json`;
+const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const isQuota = (e) => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+const errText = (err) => String((err && err.message) || err);
+
+// One history entry as the file has it (see above)
+function txItem(x) {
+  const T = x.T;
+  const R = tourneyReport(TOUR.lib, T); // a report of its own: the grades are written into it
+  const D = R.review && R.review.length ? tlData(T, R) : null;
+  for (const p of D ? D.pts : []) {
+    const { decisions, ...h } = p.h;
+    for (const d of Array.isArray(decisions) ? decisions : []) {
+      const g = gradeDecision(d, p.start);
+      Object.assign(d, { grade: g.grade, basis: g.basis, reason: gradeReason(d, g) }, g.gap ? { gap: g.gap } : {});
+    }
+    // (the hand's own fields, then its grade, then its decisions)
+    R.review[p.k] = { ...h, hand: p.i + 1, grade: p.grade, basis: p.basis, reason: p.d ? keyMoment(p.d, p.g) : null,
+      key: p.d ? decisions.indexOf(p.d) : null, decisions };
+  }
+  const sc = R.scores || {};
+  const G = D && D.graded ? D : null;
+  return {
+    at: x.at ?? null, length: T.length, number: T.number, stack0: T.stack0 ?? null, busted: !!T.busted,
+    played: handsOf(T).length, rebuys: (T.rebuys || []).length,
+    summary: { chips: sc.chips || null, duplicate: sc.duplicate || null, baseline: sc.baseline || null, gto: sc.gto || null,
+      grades: G && G.counts, gradedByFrequency: G && G.byFreq,
+      accuracy: G && { n: G.vs.n, you: G.vs.accYou, pluribus: G.vs.accPlu, skipped: G.vs.skipped, byGrade: { you: G.vs.you, pluribus: G.vs.plu } } },
+    record: T, report: R,
+  };
+}
+function txFile(items) {
+  return { format: TX_FORMAT, version: TX_VERSION, exported: new Date().toISOString(), site: SITE_URL, engine: PokerEngine.VERSION, lang,
+    challenges: items.map((x) => {
+      try { return txItem(x); } catch (err) { // keep the record, which is what an import needs, and the same fields
+        console.error(err);
+        const T = isObj(x && x.T) ? x.T : {};
+        return { at: (x && x.at) ?? null, length: T.length ?? null, number: T.number ?? null, stack0: T.stack0 ?? null,
+          busted: !!T.busted, played: Array.isArray(T.hands) ? T.hands.length : null, rebuys: Array.isArray(T.rebuys) ? T.rebuys.length : 0,
+          summary: null, record: x && x.T, report: null, error: errText(err) };
+      }
+    }) };
+}
+// JSON people can read too: the outer `depth` levels one key or item per line, deeper ones on one line each (each
+// hand of the report and of the record gets a line), so the file stays about as small as compact JSON
+function jsonText(v, depth, ind = '') {
+  if (depth <= 0 || v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
+  const inner = `${ind} `;
+  const arr = Array.isArray(v);
+  const lines = arr ? v.map((x) => jsonText(x, depth - 1, inner))
+    : Object.keys(v).filter((k) => v[k] !== undefined && typeof v[k] !== 'function').map((k) => `${JSON.stringify(k)}: ${jsonText(v[k], depth - 1, inner)}`);
+  const [a, b] = arr ? '[]' : '{}';
+  return lines.length ? `${a}\n${lines.map((l) => inner + l).join(',\n')}\n${ind}${b}` : a + b;
+}
+// Download as a file, like the mistakes (app.js exportMistakes)
+function txDownload(name, data) {
+  const blob = new Blob([jsonText(data, 5)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); // (a phone may ask first and read the file after that)
+}
+// This challenge, from its report: the message goes beside both rows of buttons (no drawing: the keyboard stays on
+// the button), and to screen readers
+function tourneyExport() {
+  const rep = TOUR.report;
+  if (!rep || !TOUR.lib) return;
+  const when = tWhen(rep.T, rep.item && rep.item.at);
+  const item = rep.item || { at: when ? when.getTime() : null, T: rep.T };
+  const name = txName(rep.T, item.at);
+  txDownload(name, txFile([item]));
+  TOUR.rmsg = ['txExported', { name }];
+  const say = tKey(TOUR.rmsg);
+  document.querySelectorAll('#tourney .t-msg').forEach((el) => { el.textContent = say; el.hidden = false; });
+  txSay(say);
+}
+// Every finished challenge, from the lobby
+function tourneyExportAll() {
+  const hist = tHistory();
+  if (!hist.length || !TOUR.lib) return;
+  const name = txNameAll();
+  txDownload(name, txFile(hist));
+  txShow({ parts: [['txExportedAll', { n: hist.length, s: hist.length === 1 ? '' : 's', name }]] }, 'export-all');
+}
+
+// Why a record cannot be imported ([key, values]), or null: it must be a finished engine challenge whose hands this
+// site has, and its numbers numbers (they are drawn into the page)
+const ACT_KINDS = new Set(['fold', 'check', 'call', 'bet', 'raise']);
+function txCheck(T) {
+  if (!isObj(T) || T.app !== 'pokerlab' || T.kind !== 'challenge') return ['txWhyShape'];
+  if (isNum(T.v) && T.v > PokerEngine.VERSION) return ['txWhyNewer', { v: T.v }];
+  const int = Number.isInteger;
+  const numOrNull = (x) => x == null || isNum(x);
+  const date = (x) => typeof x === 'string' && Number.isFinite(Date.parse(x));
+  const hand = (h) => isObj(h) && int(h.i) && h.i >= 0 && typeof h.id === 'string' && isNum(h.net)
+    && ['netEV', 'bot', 'botEV', 'base', 'stack'].every((k) => numOrNull(h[k])) && (h.off == null || int(h.off))
+    && Array.isArray(h.acts) && h.acts.every((a) => Array.isArray(a) && ACT_KINDS.has(a[0]) && numOrNull(a[1]));
+  const ok = int(T.length) && T.length > 0 && int(T.number) && T.number > 0
+    && int(T.seed) && T.seed >= 0 // (each hand is dealt from it)
+    && Array.isArray(T.ids) && T.ids.length === T.length && T.ids.every((id) => typeof id === 'string')
+    && Array.isArray(T.hands) && T.hands.length > 0 && T.hands.length <= T.length && T.hands.every(hand)
+    // the hands in the order played, each the one the challenge dealt there
+    && T.i === T.hands.length && T.hands.every((h, k) => h.i === k && T.ids[k] === h.id)
+    && numOrNull(T.stack0) && numOrNull(T.stack) && (T.bustedAt == null || int(T.bustedAt))
+    && (T.rebuys == null || (Array.isArray(T.rebuys) && T.rebuys.every(int)))
+    && date(T.started) && (T.finished == null || date(T.finished));
+  if (!ok) return ['txWhyShape'];
+  if (!T.ids.every((id) => TOUR.lib.byId.has(id)) || !T.hands.every((h) => TOUR.lib.byId.has(h.id))) return ['txWhyUnknown'];
+  if (!PokerEngine.isOver(T)) return ['txWhyUnfinished'];
+  if (!date(T.finished)) return ['txWhyShape']; // (the engine sets it when the challenge ends)
+  return null;
+}
+// The first hand (counted from 1) whose saved actions did not all replay, or null. The report replays each hand and
+// stops quietly at an action the hand no longer allows; a record the engine made has one decision for each action.
+function txUnreplayed(T, R) {
+  const rv = (R && R.review) || [];
+  const k = T.hands.findIndex((h, j) => !(rv[j] && Array.isArray(rv[j].decisions) && rv[j].decisions.length === h.acts.length));
+  return k < 0 ? null : T.hands[k].i + 1;
+}
+// When an imported challenge ended: the file's time if it lies between the challenge's start and now (a day to spare
+// for another device's clock), else the record's finish time
+function txAt(at, T) {
+  return isNum(at) && at >= Date.parse(T.started) - DAY && at <= Date.now() + DAY ? at : Date.parse(T.finished);
+}
+// The same challenge, from whichever device or file: its length and number, when it ended, and its hands
+const txKey = (T) => JSON.stringify([T.length, T.number, T.finished || T.started || null, handsOf(T).map((h) => [h.id, h.net, h.acts])]);
+/* An import in three steps, so that nothing changes until the last one: txParse reads a file and checks its records,
+   txMerge works out the history with them in, and txSave writes it.
+   txParse: { add: history entries to add, why: [[entry, record, reason]] for the records refused, j: twice in the
+   file }, or { fail: reason } when the file as a whole is not one. */
+function txParse(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { return { fail: ['txBadJson'] }; }
+  if (!isObj(d)) return { fail: ['txNotOurs'] };
+  if (d.format !== TX_FORMAT) return { fail: [d.app === 'pokerlab' && d.kind === 'mistakes' ? 'txMistakes' : 'txNotOurs'] };
+  if (d.version !== TX_VERSION) return { fail: isNum(d.version) && d.version > TX_VERSION ? ['txNewer', { v: d.version }] : ['txNotOurs'] };
+  if (!Array.isArray(d.challenges)) return { fail: ['txNotOurs'] };
+  if (!d.challenges.length) return { fail: ['txEmpty'] };
+  const add = [];
+  const why = [];
+  const keys = new Set();
+  let j = 0;
+  d.challenges.forEach((c, n) => {
+    const T = isObj(c) ? c.record : null;
+    let bad = txCheck(T);
+    let R = null;
+    if (!bad) {
+      try { R = txItem({ T }).report; } catch (err) { bad = ['txWhyReplay', { err: errText(err) }]; } // the report and its grades
+    }
+    const h = bad ? null : txUnreplayed(T, R);
+    if (h) bad = ['txWhyReplayHand', { i: h }];
+    if (bad) { why.push([n + 1, T, bad]); return; }
+    const key = txKey(T);
+    if (keys.has(key)) { j += 1; return; }
+    keys.add(key);
+    add.push(histEntry(T, R, txAt(c.at, T)));
+  });
+  return { add, why, j };
+}
+// The history with `add` in it, newest first, as many as it keeps (the same rule as a challenge just played): { hist,
+// k: new ones in it, j: already there, capNew / capOld: new ones / ones already there that fall out }
+function txMerge(add) {
+  const hist = tHistory();
+  const seen = new Set(hist.map((x) => (x && x.T ? txKey(x.T) : '')));
+  const fresh = add.filter((x) => !seen.has(txKey(x.T)));
+  const all = [...hist.map((x) => ({ x, old: true })), ...fresh.map((x) => ({ x, old: false }))]
+    .sort((a, b) => (b.x.at || 0) - (a.x.at || 0));
+  const kept = all.slice(0, HIST_CAP);
+  const out = all.slice(HIST_CAP);
+  const k = kept.filter((e) => !e.old).length;
+  return { hist: kept.map((e) => e.x), k, j: add.length - fresh.length,
+    capNew: out.filter((e) => !e.old).length, capOld: k ? out.filter((e) => e.old).length : 0 };
+}
+// Write it, in one go: null, or why not (nothing changes then, as when the browser's storage is full)
+function txSave(m) {
+  if (!m.k) return null;
+  try { localStorage.setItem(STORE + 'tourneyHistory', JSON.stringify(m.hist)); } catch (err) {
+    return isQuota(err) ? ['txQuota'] : ['txWrite', { err: errText(err) }];
+  }
+  return null;
+}
+async function tourneyImport(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  let p;
+  try {
+    const text = await file.text();
+    p = (await tourneyLib()) ? txParse(text) : { fail: ['txNoLib'] };
+  } catch (err) {
+    p = { fail: ['txRead', { err: errText(err) }] };
+  }
+  input.value = ''; // so that the same file can be chosen again
+  TOUR.ask = null; // (a new file replaces one waiting for a yes)
+  if (p.fail) { txShow({ err: true, parts: [['txFailed', { why: p.fail }]] }, 'import'); return; }
+  const m = txMerge(p.add);
+  if (m.capOld) { // challenges already here would be gone for good: ask first (导入 / 取消; 导出全部战绩 keeps the question)
+    TOUR.ask = { add: p.add, why: p.why, j: p.j, msg: txResult(p, m, true) };
+    txShow(null, 'import');
+    return;
+  }
+  txDone(p, m);
+}
+function txDone(p, m) {
+  const fail = txSave(m);
+  txShow(fail ? { err: true, parts: [['txFailed', { why: fail }]] } : txResult(p, m), 'import');
+}
+// What an import did (or, asking first, would do): imported, skipped, left out or dropped by the limit, refused and why
+function txResult(p, m, ask = false) {
+  const j = p.j + m.j;
+  const s = m.k === 1 ? '' : 's';
+  const parts = [ask ? ['txCanImport', { k: m.k, s }] : m.k ? ['txImported', { k: m.k, s }] : ['txNone']];
+  if (j) parts.push(['txSkipped', { j }]);
+  if (m.capNew) parts.push(['txCapNew', { d: m.capNew, cap: HIST_CAP }]);
+  if (m.capOld && !ask) parts.push(['txCapOld', { d: m.capOld, cap: HIST_CAP }]);
+  if (p.why.length) parts.push(['txRejected', { m: p.why.length }]);
+  const list = p.why.map(([n, T, bad]) => [isObj(T) && Number.isInteger(T.number) && Number.isInteger(T.length)
+    ? ['txEntry', { j: n, k: T.number, len: T.length }] : ['txEntryBare', { j: n }], bad]);
+  return { err: !ask && !m.k && !j, end: true, parts, list, ask: ask ? ['txAskWarn', { d: m.capOld, cap: HIST_CAP }] : null };
+}
+// A message key with values; a value that is itself [key, values] is translated too (so it follows the language)
+const tKey = ([k, v = {}]) => t(k, Object.fromEntries(Object.entries(v).map(([a, b]) => [a, Array.isArray(b) ? tKey(b) : b])));
+function txLine(m) {
+  const s = m.parts.map(tKey).join(lang === 'zh' ? '；' : '; ');
+  return `${s}${m.end ? (lang === 'zh' ? '。' : '.') : ''}`;
+}
+const txText = (m) => (m.ask ? `${txLine(m)} ${tKey(m.ask)}` : txLine(m));
+function txMsgHtml(m) {
+  const sep = lang === 'zh' ? '：' : ': ';
+  const list = (m.list || []).slice(0, 5).map(([who, why]) => `<li>${esc(tKey(who) + sep + tKey(why))}</li>`);
+  if ((m.list || []).length > 5) list.push(`<li>${esc(t('txMore', { n: m.list.length - 5 }))}</li>`);
+  const ask = m.ask ? `<p class="err">${esc(tKey(m.ask))}</p><div class="actions">`
+    + `<button class="btn" type="button" data-tact="import-ok">${esc(t('txAskOk', { d: m.ask[1].d }))}</button>`
+    + `<button class="btn" type="button" data-tact="import-no">${t('txAskNo')}</button></div>` : '';
+  return `<div class="t-msgs${m.ask ? ' t-ask' : ''}"><p class="${m.err ? 'err' : 'flash'}">${esc(txLine(m))}</p>`
+    + `${list.length ? `<ul>${list.join('')}</ul>` : ''}${ask}</div>`;
+}
+/* The lobby with its message (TOUR.msg; null: none, but say the question of an import waiting for a yes). The drawing
+   replaces the button that was used, so the keyboard goes back to the new one (`focus`, its data-tact). */
+function txShow(m, focus = null) {
+  TOUR.msg = m;
+  tourneyRender();
+  const el = focus && $('tourney').querySelector(`[data-tact="${focus}"]`);
+  if (el) el.focus({ preventScroll: true });
+  const say = m || (TOUR.ask && TOUR.ask.msg);
+  if (say) txSay(txText(say));
+}
+// Said by #t-live, after emptying it, so that the same message twice is said twice
+let txSayT = 0;
+function txSay(text) {
+  const live = $('t-live');
+  liveSay(live, '', '');
+  clearTimeout(txSayT);
+  txSayT = setTimeout(() => liveSay(live, '', text), 100);
 }
 
 /* ---------- events ---------- */
 function tourneyClick(e) {
+  // 导入's click on the file input below comes here too: nothing to do, and no drawing, which would replace the input
+  // while its file picker is open (the file chosen would then go nowhere)
+  if (e.target.id === 't-import-file') return;
   const tab = e.target.closest('[data-view]');
   if (tab) { setView(tab.dataset.view); return; }
   const el = e.target.closest('[data-tact]');
   if (!el) { if (TOUR.armed) { TOUR.armed = ''; tourneyRender(); } return; }
   const a = el.dataset.tact;
+  if (a === 'print') { window.print(); return; }
+  if (a === 'export') { tourneyExport(); return; }
+  if (a === 'import') { // a confirmation waiting for its second click lapses, as on any other click; then the picker
+    if (TOUR.armed) { TOUR.armed = ''; tourneyRender(); }
+    const f = $('t-import-file');
+    if (f) f.click();
+    return;
+  }
   if (a !== 'abandon' && a !== 'start') TOUR.armed = '';
+  if (a === 'export-all') { tourneyExportAll(); return; } // (an import waiting for a yes stays: this is its backup)
+  if (a === 'import-ok' || a === 'import-no') {
+    const ask = TOUR.ask;
+    TOUR.ask = null;
+    if (!ask) tourneyRender();
+    else if (a === 'import-ok') txDone(ask, txMerge(ask.add)); // (merged again: the history as it is now)
+    else txShow({ end: true, parts: [['txCancelled']] }, 'import');
+    return;
+  }
+  TOUR.msg = null; TOUR.ask = null; // the lobby's messages about files last until the next thing done there
   if (a === 'length') { TOUR.length = Number(el.dataset.n); save('tourneyLength', TOUR.length); TOUR.number = null; tourneyRender(); return; }
   if (a === 'stack') { TOUR.stack = Number(el.dataset.n); save('tourneyStack', TOUR.stack); tourneyRender(); return; }
   if (a === 'start') { tourneyStart(); return; }
   if (a === 'resume') { tourneyResume(); return; }
   if (a === 'abandon') { tourneyAbandon(); return; }
-  if (a === 'lobby') { TOUR.state = 'lobby'; TOUR.report = null; tourneyRender(); return; }
+  if (a === 'lobby') { TOUR.state = 'lobby'; TOUR.report = null; TOUR.rmsg = null; tourneyRender(); return; }
   if (a === 'report') { tourneyOpenReport(Number(el.dataset.i)); return; }
   if (a === 'practise') { tourneyPractise(el.dataset.cat); return; }
   if (a === 'next') { tourneyNext(); return; }
@@ -1414,10 +1873,14 @@ function tourneyInit() {
   document.addEventListener('submit', tourneySubmit);
   document.addEventListener('change', (e) => {
     if (e.target.id === 't-number') { TOUR.number = Number(e.target.value); tourneyRender(); }
+    if (e.target.id === 't-import-file') tourneyImport(e.target);
   });
+  window.addEventListener('beforeprint', tourneyBeforePrint);
+  window.addEventListener('afterprint', tourneyAfterPrint);
+  document.addEventListener('pointerdown', () => { if (TPRINT.details) tourneyAfterPrint(); }, true); // (no afterprint came)
   $('lang').addEventListener('click', () => tourneyRender()); // app.js switches the language first
   if (location.hash === '#tourney') TOUR.view = 'tourney';
-  document.body.classList.toggle('in-tourney', TOUR.view === 'tourney');
+  tourneyBody();
   $('tourney').hidden = TOUR.view !== 'tourney';
   tourneyTabs();
   if (TOUR.view === 'tourney') tourneyEnter();

@@ -189,6 +189,24 @@ bet on each street, WTSD and more) are set against Pluribus's and the pros' over
 style label (tight / loose × passive / aggressive) needs a gap that is both large and significant;
 "balanced" often means there is not enough evidence yet.
 
+**Saving a report.** *Print / save as PDF* prints the report alone, for reading: light colours on white
+whatever the screen's colour scheme, every hand's review open, the chart drawn at the page's width.
+*Export (.json)* saves one challenge from its report (`pokerlab-challenge-<number>-<hands>-<date>-<time>.json`),
+or every finished one from the lobby (`pokerlab-challenges-<date>-<time>.json`), in one versioned format
+(`"format": "pokerlab-challenges", "version": 1`). Each challenge has its `record` (the engine's state, which
+an import replays), the `report` from `PokerEngine.report` with a grade, basis and reason on every hand and
+decision, and a `summary` with the numbers the report shows: chips, same cards as Pluribus, against the
+pros model, GTO EV lost, hands per grade, and your accuracy and Pluribus's on the decisions GTO grades.
+Amounts are in bb and shares 0–1. Hands count from 0 (`i` on a hand and a decision, a leak's `hands`); the
+page shows hand `i + 1`, which a review hand also has as `hand`; `bustedAt`, `pluribusBustAt` and `rebuys`
+count from 1. A decision has `street` (0 preflop to 3 river), `you` and `pluribus` (`[action, amount bet or
+raised to]`), `pot`, `toCall`, `gto` (the solver's options `a`, their frequencies `f` and the bb each gives
+up `l`, or null), `evLoss`, the pros model's mix `pros`, and its `grade`. A challenge whose report could not
+be made has `report` and `summary` null and an `error`. Every field is listed in `web/tourney.js` ("files").
+*Import (.json)* in the lobby reads either file. It refuses a record that is not a finished challenge on this
+site's hands or whose saved actions do not all replay, skips challenges already there, and keeps the newest
+50; if that would push challenges already there out, it says how many and asks first.
+
 **Limits.** The pros model knows the strength of each hand but not the board texture, and it does not
 adapt to you, so it can be exploited. Results after you leave the record mean "against a typical
 pro", roughly. Decisions after you leave the record have no GTO answer: the solver only solved the
