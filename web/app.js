@@ -81,6 +81,7 @@ const T = {
       ['docs/learning-from-deepstack.md', '从 DeepStack 学什么'], ['docs/study-plan.md', '12 周学习计划'],
       ['analysis/pluribus/REPORT.md', 'Pluribus 数据报告'], ['docs/resources.md', '书、课程与工具']],
     credits: '数据：Pluribus 对职业玩家的 10,000 手（Brown & Sandholm, Science 2019，由 uoftcprg/phh-dataset 转换）。DeepStack 对职业玩家的手牌（Moravčík 等, Science 2017）。',
+    disclaimer: '个人学习项目，仅供练习：不涉及真钱，请不要在真钱牌局中边打边用。与 Pluribus、DeepStack 的作者及其所属机构（Meta、卡内基梅隆大学、阿尔伯塔大学等）无关。',
     spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
     sample: '（随机抽样 {n} 手）',
     lblFormat: '练法', f_hand: '整手（从头打到尾）', f_spot: '单题',
@@ -237,6 +238,7 @@ const T = {
       ['docs/learning-from-deepstack.md', 'Learning from DeepStack'], ['docs/study-plan.md', '12-week study plan'],
       ['analysis/pluribus/REPORT.md', 'Pluribus report'], ['docs/resources.md', 'Books, courses and tools']],
     credits: 'Data: Pluribus vs. pros, 10,000 hands (Brown & Sandholm, Science 2019, converted by uoftcprg/phh-dataset). DeepStack vs. pros (Moravčík et al., Science 2017).',
+    disclaimer: 'A personal study project, for practice only: no real money is involved, and it is not for use during real-money games. Not affiliated with the authors of Pluribus or DeepStack or their institutions (Meta, Carnegie Mellon University, the University of Alberta and others).',
     spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
     sample: ' (random sample of {n} hands)',
     lblFormat: 'Practice', f_hand: 'Whole hands', f_spot: 'Single spots',
@@ -1507,7 +1509,7 @@ function renderStatic() {
   const base = repoBase();
   $('learn').innerHTML = `<h2>${t('learnHead')}</h2><div class="learn-links">${t('links')
     .map(([path, label]) => `<a href="${base}${path}">${esc(label)}</a>`).join('')}</div>`;
-  $('credits').textContent = t('credits');
+  $('credits').innerHTML = `${esc(t('credits'))}<br>${esc(t('disclaimer'))}`;
   $('issue').textContent = t('issue');
   $('issue').href = issueUrl();
   $('issue-hint').textContent = t('issueHint');

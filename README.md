@@ -288,3 +288,19 @@ out, open <https://ziyang-arch.github.io/pokerlab/#toggle-goatcounter> once in e
 - Player names are as published in each release: pseudonyms for Pluribus, account names for DeepStack.
 - Solver: [postflop-solver](https://github.com/b-inary/postflop-solver) by Wataru Inariba (AGPL-3.0-or-later),
   fetched by Cargo when `solver/` is built. The wrapper in `solver/` is AGPL-3.0-or-later as well.
+
+## Licence and disclaimer
+
+This is a personal study project. No real money is involved, and the trainer is not meant for use during
+real-money games: almost every poker site bans real-time assistance. The project is not affiliated with the
+authors of Pluribus or DeepStack, with their institutions (Meta, Carnegie Mellon University, the University
+of Alberta and others), or with the University of Toronto group that converted the hands.
+
+- Code (`pokerlab/`, `scripts/`, `tests/`, `index.html` and `web/` apart from `web/data/`): MIT, see
+  [LICENSE](LICENSE).
+- Writing and charts (`README.md`, `docs/`, `analysis/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+  credit "ziyang-arch/pokerlab" with a link.
+- `solver/`: AGPL-3.0-or-later, because it links postflop-solver; see [solver/LICENSE](solver/LICENSE).
+- The hand records are not covered by these licences. They keep the terms of their sources, listed above.
+  `web/data/pluribus.json` and `web/data/pluribus-sim.json` are derived from phh-dataset and carry its MIT
+  notice ([web/data/LICENSE-phh-dataset.txt](web/data/LICENSE-phh-dataset.txt)).
