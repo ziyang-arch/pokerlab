@@ -1104,3 +1104,5 @@ table.stats.mh-table, table.stats.mh-st { max-width: 720px; }
 .en-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .en-c:disabled { opacity: .22; cursor: default; }
 @media (max-width: 520px) { .en-cards { gap: 2px; margin: 8px -8px; } }
+a.btn { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+.mh-pic { display: block; width: 100%; max-width: 420px; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }

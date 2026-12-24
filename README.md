@@ -341,10 +341,11 @@ never uploaded. [web/handhistory.js](web/handhistory.js) reads the text and repl
   or in tournaments are graded but marked *approx.*; heads-up tables, stacks under 25bb effective and an early
   full-ring seat's first move before the flop are not graded.
 - **Sharing a hand:** *Share as a link* puts the whole hand in the address (`#hand=…`, about 90 characters), with no
-  server: whoever opens it sees the table, the action and the graded decisions. It has nobody's name, nor the hand's
-  number, the site or the date, nor the cards of a hand that folded: seats go by position and you are Hero. The format
-  is described at `toLink` in [web/handhistory.js](web/handhistory.js); links stay in chats, so version 1 must go on
-  being read. Each hand can also be deleted.
+  server: whoever opens it sees the table, the action and the graded decisions. *Share as a picture*
+  ([web/handimage.js](web/handimage.js)) draws the same for chat groups. Neither has anybody's name, the hand's number,
+  the site or the date, nor the cards of a hand that folded: seats go by position and you are Hero. The format is described at `toLink` in
+  [web/handhistory.js](web/handhistory.js); links stay in chats, so version 1 must go on being read. Each hand can also
+  be deleted.
 - **Files:** *Export (.json)* saves `pokerlab-hands-<date>-<time>.json` (`"format": "pokerlab-hands", "version": 1`,
   the records as [web/handhistory.js](web/handhistory.js) describes them); choosing that file again imports it, and only
   records of exactly that shape that replay are kept. *Clear my hands* (two clicks) deletes them from the browser.

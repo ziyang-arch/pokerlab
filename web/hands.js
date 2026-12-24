@@ -120,6 +120,7 @@ Object.assign(T.zh, {
   // one hand: shared, deleted; and a hand somebody shared
   mhTyped: '手动录入',
   mhShare: '分享链接', mhShareAria: '这手牌的链接',
+  mhPic: '分享图', mhPicSave: '存成文件', mhPicNote: '长按或者右键保存，发到群里。图上没有任何人的名字。', mhPicAlt: '分享图：{what}',
   mhShareCopied: '链接已复制，发给朋友就能打开这手牌。', mhShareCopy: '复制下面的链接，发给朋友就能打开这手牌。',
   mhShareNote: '整手牌就在链接里，不经过服务器：位置、盲注、筹码、行动、公共牌、你的底牌和摊牌时看得到的牌。没有任何人的名字，也没有手牌编号和时间。',
   mhDelete: '删除这手', mhDeleteAsk: '确定删除？再点一次', mhDeleteErr: '浏览器没能删除这手牌，它还在。再试一次',
@@ -226,6 +227,7 @@ Object.assign(T.en, {
   mhCleared: 'Cleared.',
   mhTyped: 'typed in',
   mhShare: 'Share as a link', mhShareAria: 'the link to this hand',
+  mhPic: 'Share as a picture', mhPicSave: 'Save it', mhPicNote: 'Long-press or right-click to save it, then send it to the group. Nobody\'s name is on it.', mhPicAlt: 'Picture to share: {what}',
   mhShareCopied: 'Link copied: whoever opens it sees this hand.', mhShareCopy: 'Copy the link below: whoever opens it sees this hand.',
   mhShareNote: 'The whole hand is in the link and goes through no server: positions, blinds, stacks, the action, the board, your cards and those seen at the showdown. Nobody\'s name is in it, nor the hand\'s number or time.',
   mhDelete: 'Delete this hand', mhDeleteAsk: 'Sure? Click again to delete', mhDeleteErr: 'The browser could not delete the hand: it is still there. Try again',
@@ -248,7 +250,7 @@ const MH = {
   base: null, // Pluribus's and the pros' stats and sizes (mhBaseline)
   busy: null, err: '', msg: null, armed: false, job: 0,
   list: 'recent', page: MH_PAGE, open: new Set(),
-  share: null, // the hand whose link is on show: { id, url, copied }
+  share: null, // the hand whose link or picture is on show: { id, url, copied } or { id, pic, what }
   del: null, // the hand whose 删除 waits for its second click, by id
   shared: null, // a hand somebody shared, opened from its link in place of the report
 };
@@ -821,7 +823,10 @@ function mhMovesHtml(r) {
 function mhToolsHtml(id) {
   const S = MH.share && MH.share.id === id ? MH.share : null;
   return `<div class="followup"><button class="btn" type="button" data-hact="share" data-id="${esc(id)}">${t('mhShare')}</button>`
+    + `<button class="btn" type="button" data-hact="pic" data-id="${esc(id)}">${t('mhPic')}</button>`
     + `<button class="btn" type="button" data-hact="delete" data-id="${esc(id)}">${t(MH.del === id ? 'mhDeleteAsk' : 'mhDelete')}</button></div>`
+    + (S && S.pic ? `<img class="mh-pic" src="${S.pic}" alt="${esc(t('mhPicAlt', { what: S.what }))}"><p class="note">${t('mhPicNote')}</p>`
+      + `<div class="followup"><a class="btn" href="${S.pic}" download="pokerlab-hand.png">${t('mhPicSave')}</a></div>` : '')
     + (S && S.url ? `<p class="flash" role="status">${t(S.copied ? 'mhShareCopied' : 'mhShareCopy')}</p>`
       + `<input class="mh-link" readonly value="${esc(S.url)}" aria-label="${esc(t('mhShareAria'))}"><p class="note">${t('mhShareNote')}</p>` : '');
 }
@@ -836,6 +841,12 @@ async function mhShare(id) {
 // True once the text is on the clipboard; false where the browser does not allow it (then it is on the page to copy)
 async function mhCopy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+}
+// The hand as a picture (web/handimage.js)
+function mhPicture(id) {
+  const r = MH.data.rows.find((x) => x.rec.id === id);
+  MH.share = { id, pic: handImage(r), what: `${mhPosName(r.a.as)} ${split(r.rec.h[r.rec.hero]).map(cardText).join(' ')} ${mhBb(r.net)}` };
+  mhRedrawList(`[data-hact="pic"][data-id="${CSS.escape(id)}"]`);
 }
 async function mhDelete(id) {
   if (MH.del !== id) { MH.del = id; mhRedrawList(`[data-hact="delete"][data-id="${CSS.escape(id)}"]`); return; }
@@ -908,6 +919,7 @@ function mhClick(e) {
   else if (a === 'retry') mhRefresh();
   else if (a === 'practise') tourneyPractise(el.dataset.cat);
   else if (a === 'share') mhShare(el.dataset.id);
+  else if (a === 'pic') mhPicture(el.dataset.id);
   else if (a === 'delete') mhDelete(el.dataset.id);
   else if (a === 'mine') setView('hands');
   else if (a === 'list') { MH.list = el.dataset.list; MH.page = MH_PAGE; mhRedrawList('[data-hact="list"][aria-pressed="true"]'); } else if (a === 'more') {
