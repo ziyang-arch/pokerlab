@@ -91,6 +91,7 @@ const T = {
     sessionHands: '本次 {m}/{n} 一致 · 可练 {pool} 手',
     step: '第 {k}/{n} 个决定',
     cont: '继续这一手 →', toResult: '看这一手的结果 →', nextHand: '下一手 →', replayHand: '重打这一手',
+    prevHead: '前面几步的分析', prevStep: '第 {k} 步 · {street}　你：{a}　{bot}：{b}',
     skipStep: '跳过这一步',
     handNote: '不管你怎么选，牌局都按 {bot} 实际的打法继续。',
     summaryHead: '这一手打完了：{m}/{n} 个决定和 {bot} 同类',
@@ -252,6 +253,7 @@ const T = {
     sessionHands: 'Session {m}/{n} matched · {pool} hands',
     step: 'Decision {k} of {n}',
     cont: 'Continue the hand →', toResult: 'See how the hand ended →', nextHand: 'Next hand →', replayHand: 'Replay this hand',
+    prevHead: 'The earlier steps', prevStep: 'Step {k} · {street} — You: {a} · {bot}: {b}',
     skipStep: 'Skip this step',
     handNote: 'Whatever you choose, the hand continues the way {bot} actually played it.',
     summaryHead: 'Hand over: {m} of {n} decisions matched {bot}',
@@ -698,7 +700,7 @@ function next() {
   if (!S.pool.length) { S.cur = null; render(); return; }
   if (S.pos >= S.pool.length) { shuffle(S.pool); S.pos = 0; }
   S.cur = [...S.pool[S.pos++]];
-  S.hand = S.format === 'hand' ? { results: {}, done: false } : null;
+  S.hand = S.format === 'hand' ? { results: {}, done: false, open: [] } : null;
   render();
   focusPanel(had, 'h2');
   scrollToPlay($('main'));
@@ -718,7 +720,7 @@ function advance() {
 function replayHand() {
   S.cur[1] = 0;
   S.ans = null; S.err = ''; S.flash = ''; S.customVal = '';
-  S.hand = { results: {}, done: false };
+  S.hand = { results: {}, done: false, open: [] };
   const had = inPanel();
   render();
   focusPanel(had, 'h2');
@@ -783,7 +785,8 @@ function answer(kind, to) {
   // (messages are kept as keys, so that they follow a language switch)
   if (!same && !inMix && !gtoOk && !hasMistake(key)) { setMistake(key, true); S.flash = 'autoAdded'; }
   if (same && S.mode === 'mistakes' && hasMistake(key)) { setMistake(key, false); S.flash = 'removed'; }
-  if (S.hand) S.hand.results[S.cur[1]] = { kind, to, v: same ? 'ok' : gtoOk || inMix ? 'mix' : 'bad' };
+  // (whole-hand play keeps the whole answer, to show this step's analysis again later: renderPrevSteps)
+  if (S.hand) S.hand.results[S.cur[1]] = { kind, to, v: same ? 'ok' : gtoOk || inMix ? 'mix' : 'bad', ans: S.ans };
   S.err = ''; S.customVal = '';
   const had = inPanel();
   render();
@@ -1382,9 +1385,9 @@ function renderVerdict(d, h, q) {
   return html;
 }
 
-// Under the action line: the GTO answer, the analysis, the bot's own mix and range, and the way on again.
-function renderStudy(d, h, q) {
-  const A = S.ans;
+// Under the action line: the GTO answer, the analysis, the bot's own mix and range, and the way on again (not for
+// an earlier step's analysis, buttons false). A: the answer (S.ans for the decision on show).
+function renderStudy(d, h, q, A = S.ans, buttons = true) {
   const [idx, , , , , spot] = q;
   const a = h.a[idx];
   const bot = d.bot;
@@ -1409,8 +1412,29 @@ function renderStudy(d, h, q) {
       + `<p class="note">${t('rangeNote')}</p></div>`;
   }
   if (mr) html += `<div class="mixrange">${mr}</div>`;
-  if (html) html += `<div class="followup end">${goButton(h)}</div>`;
+  if (html && buttons) html += `<div class="followup end">${goButton(h)}</div>`;
   return html;
+}
+
+/* Whole-hand play: the analyses of the decisions already answered before the one on show (all of them once the
+   hand is over), each folded under a line with the street, your answer, the bot's action and the verdict. The open
+   ones stay open when the page is drawn again (S.hand.open, kept by the toggle listener in init). Drawing them
+   again logs nothing: answer() does that once. */
+function renderPrevSteps(d, h) {
+  if (!S.hand) return '';
+  const upto = S.hand.done ? h.q.length : S.cur[1];
+  const open = new Set(S.hand.open || []);
+  let items = '';
+  for (let qi = 0; qi < upto; qi++) {
+    const r = S.hand.results[qi];
+    if (!r || !r.ans) continue; // skipped
+    const q = h.q[qi];
+    const a = h.a[q[0]];
+    const line = t('prevStep', { k: qi + 1, street: t(`street${a[1]}`), a: esc(yourActText(r.kind, r.to, q)), bot: d.bot, b: actText(a) });
+    items += `<details data-qi="${qi}"${open.has(qi) ? ' open' : ''}><summary><span class="badge ${r.v}">${MARK[r.v]}</span> ${line}</summary>`
+      + `<div class="prev-body">${renderStudy(d, h, q, r.ans, false)}</div></details>`;
+  }
+  return items ? `<section class="prev-steps"><h3>${t('prevHead')}</h3>${items}</section>` : '';
 }
 
 const MARK = { ok: '✓', mix: '≈', bad: '✗' };
@@ -1651,7 +1675,7 @@ function render() {
   if (setHtml($('hand'), renderTable(h, upto, opts))) S.sentence = takeSentence($('hand')) || '';
   setHtml($('log'), renderHand(h, upto, opts));
   $('panel').innerHTML = done ? renderSummary(d, h) : S.ans ? renderVerdict(d, h, q) : renderDecision(h, q);
-  $('more').innerHTML = S.ans && !done ? renderStudy(d, h, q) : '';
+  $('more').innerHTML = (S.ans && !done ? renderStudy(d, h, q) : '') + renderPrevSteps(d, h);
   // what changed, in words: the verdict (or the hand's summary) and then the table
   const said = (sel) => [...$('panel').querySelectorAll(sel)].map((el) => el.innerText.trim().replace(/\s*\n\s*/g, ' ')).join(' ');
   const head = done ? said('h2, h2 + .cmp') : S.ans ? said('.verdict, .verdict + .cmp') : '';
@@ -1745,6 +1769,15 @@ async function init() {
   renderStatic();
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
+  // whole-hand play: which earlier steps' analyses are open, for the next drawing (renderPrevSteps). A toggle event
+  // does not bubble, so it is caught on the way down.
+  $('more').addEventListener('toggle', (e) => {
+    const el = e.target;
+    if (!S.hand || !el.matches || !el.matches('.prev-steps details')) return;
+    const qi = Number(el.dataset.qi);
+    S.hand.open = (S.hand.open || []).filter((x) => x !== qi);
+    if (el.open) S.hand.open.push(qi);
+  }, true);
   document.addEventListener('submit', (e) => { if (e.target.id === 'custom') customSubmit(e); });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'import-file' && e.target.files[0]) importMistakes(e.target.files[0]);

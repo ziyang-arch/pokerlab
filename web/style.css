@@ -1018,3 +1018,17 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
   h2, h3, .t-rhead, .tl-cap, .tl-legend, .tl-vs-h, .tl-more > summary { break-after: avoid; }
   thead { display: table-header-group; } /* a table's heading again on each page it runs onto */
 }
+
+/* ---------- whole-hand play: the earlier steps' analyses, folded (app.js renderPrevSteps) ---------- */
+.prev-steps {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 10px;
+}
+.prev-steps h3 { font-size: 14px; margin: 0 0 4px; }
+.prev-steps details { border-top: 1px solid var(--line); padding: 6px 0; }
+.prev-steps summary { cursor: pointer; font-size: 14px; }
+.prev-steps summary .badge { margin-right: 2px; }
+.prev-steps .prev-body { margin-top: 8px; }
+.prev-steps .prev-body > :last-child { margin-bottom: 0; }
+@media (max-width: 600px) {
+  .prev-steps summary { min-height: 40px; padding: 8px 0; box-sizing: border-box; }
+}
