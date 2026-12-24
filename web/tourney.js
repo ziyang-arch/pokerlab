@@ -1509,7 +1509,7 @@ function tourneyAfterPrint(e) {
        (the hands you ran out of chips at), hands: [{ i, id, stack (your chips as it began), acts (your actions),
        net (your result), netEV (all-in adjusted), bot, botEV (Pluribus's on the same cards), base (the pros model
        in your seat, over 24 runs), off (where the hand left the record, an index into its actions; null: it did
-       not) }]
+       not), mv (the version of the pros model it was played against; none: version 1) }]
      report.review, one per hand: { i, hand, id, net, netEV, pluribusNet, pluribusEV, base, offRecordAt, grade,
        basis ('ev': by GTO, 'freq': by frequency), reason (the key moment), key (that decision's index), decisions:
        [{ i, street (0 preflop to 3 river), category (the kind of spot), you (your action), pluribus (its recorded

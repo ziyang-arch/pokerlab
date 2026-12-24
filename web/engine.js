@@ -6,7 +6,8 @@
    - Once you do something else, the record no longer says what the others would do. From then on
      they act the way the human pros as a group acted, holding the cards they really held
      (pokerlab/oppmodel.py builds that model). Board cards come from the record while it has them,
-     then from the rest of the deck.
+     then from the rest of the deck. A saved hand keeps only its seed and your actions, so it is
+     replayed with the version of the model it was played against (its mv; modelAt).
    - The other seats start every hand at 100bb with blinds 0.5/1, as in the Pluribus experiment. Your
      chips carry over from hand to hand (100bb to start, by default); at 0 you either buy in again
      or stop, and stopping counts as a disqualification. With fewer chips than a recorded bet, the
@@ -176,9 +177,19 @@
     return out;
   }
   // The model's hand groups (pokerlab/oppmodel.py group): N straight+, S two pair / trips / set,
-  // T top pair or overpair, M a smaller pair, D a draw without a pair, A air.
-  function modelGroup(hole, board) {
-    const tier = TIER[made(hole, board)];
+  // T top pair or overpair, M a smaller pair, D a draw without a pair, A air. From model version 2, a
+  // full house of the board's three of a kind and a pair from the hole cards counts as that pair
+  // (T if it is at least as high as every other board card, else M); version 1 counted it as N.
+  function modelGroup(hole, board, v = 2) {
+    const code = made(hole, board);
+    if (v >= 2 && code === 'fh') {
+      const score = evalCards([...split(hole), ...board]);
+      const t = (Math.floor(score / 16 ** 4) % 16) + 1; // the full house's three of a kind and pair, as VALUE
+      const p = (Math.floor(score / 16 ** 3) % 16) + 1;
+      const br = board.map(VALUE);
+      if (br.filter((r) => r === t).length >= 3) return br.every((r) => r === t || p >= r) ? 'T' : 'M';
+    }
+    const tier = TIER[code];
     if (tier >= 6) return 'N';
     if (tier >= 4) return 'S';
     if (tier === 3) return 'T';
@@ -296,6 +307,8 @@
         seat: s, street: this.street, pot: this.pot, toCall: this.level - this.commit[s], stack: this.stack[s],
         level: this.level, raises: this.raises, callers: this.callers, acted: this.acted.has(s),
         checked: this.checked.has(s), active: this.alive().length, ip: this.street > 0 && this.inPosition(s),
+        // the other players in the hand who have put in the bet to call, or all they had (who a call plays against)
+        matched: this.alive().filter((o) => o !== s && (this.commit[o] === this.level || this.stack[o] === 0)).length,
         init: this.street > 0 && this.streetAggr[this.street - 1] === s,
         prevAggr: this.street > 0 ? this.streetAggr[this.street - 1] ?? null : null,
         prevAggrWaiting: this.street > 0 && this.streetAggr[this.street - 1] != null
@@ -493,8 +506,86 @@
   }
 
   /* ---------- the model of the pros ---------- */
-  // [fold, check/call, bet/raise] for a hand at a spot, as the pros played it.
-  function prosMix(model, sn, hole) {
+  /* A hand's equity against k random hands: the share of the pot it wins on average, ties shared, from the cards
+     its holder can see (the hole cards and the board). Exact on the river against one hand, else `samples` deals.
+     The deals are seeded by the cards alone, so the same spot always gets the same number. Preflop every hand of a
+     class has the same equity, so the class is dealt once, from one set of suits. */
+  const EQ_CACHE = new Map();
+  function equity(hole, board, k = 1, samples = 1000) {
+    if (!board.length) {
+      const cls = handClass(hole);
+      hole = cls[0] + 's' + cls[1] + (cls[2] === 's' ? 's' : 'h');
+    }
+    const key = `${hole}|${board.join('')}|${k}|${samples}`;
+    if (EQ_CACHE.has(key)) return EQ_CACHE.get(key);
+    const mine = split(hole).map(code);
+    const bd = board.map(code);
+    const used = new Set([...mine, ...bd]);
+    const deck = [];
+    for (let c = 0; c < 52; c++) if (!used.has(c)) deck.push(c);
+    let eq = 0;
+    if (bd.length === 5 && k === 1) {
+      const me = evaluate([...mine, ...bd]);
+      let w = 0;
+      let n = 0;
+      for (let i = 0; i < deck.length; i++) {
+        for (let j = i + 1; j < deck.length; j++) {
+          const o = evaluate([deck[i], deck[j], ...bd]);
+          w += o < me ? 1 : o === me ? 0.5 : 0;
+          n++;
+        }
+      }
+      eq = w / n;
+    } else {
+      const rng = rngFrom(hash('eq', hole, board.join(''), k));
+      const need = 2 * k + 5 - bd.length;
+      for (let it = 0; it < samples; it++) {
+        for (let i = 0; i < need; i++) {
+          const j = i + Math.floor(rng() * (deck.length - i));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        const full = [...bd, ...deck.slice(2 * k, need)];
+        const me = evaluate([...mine, ...full]);
+        let best = -1;
+        let ties = 0;
+        for (let o = 0; o < k; o++) {
+          const v = evaluate([deck[2 * o], deck[2 * o + 1], ...full]);
+          if (v > best) { best = v; ties = 1; } else if (v === best) ties++;
+        }
+        eq += me > best ? 1 : me === best ? 1 / (ties + 1) : 0;
+      }
+      eq /= samples;
+    }
+    if (EQ_CACHE.size > 50000) EQ_CACHE.clear();
+    EQ_CACHE.set(key, eq);
+    return eq;
+  }
+
+  /* From model version 2 (model.guard, pokerlab/oppmodel.py GUARD), equity and pot odds overrule the frequencies
+     where they are plainly wrong, facing a bet: a call that would not pay even against random hands folds instead
+     (the bettor's hands are rarely weaker than random), and a hand at least model.guard.fold[street] against
+     random hands never folds (its fold goes to calling and raising in their own proportion). Against the hands
+     the call plays (sn.matched, at least one). The pros themselves called below that price 0.1-1.4% of the time
+     and never folded above those equities on the flop and turn; version 1 has no guard. */
+  function guardMix(model, sn, hole, mix) {
+    const g = model.guard;
+    if (!g || !(sn.toCall > 0) || !sn.stack) return mix;
+    const call = Math.min(sn.toCall, sn.stack);
+    const price = call / (sn.pot + call);
+    const eq = equity(hole, sn.board, Math.max(1, sn.matched || 0), g.samples[sn.street]);
+    let [f, c, r] = mix;
+    if (eq < price) {
+      f += c;
+      c = 0;
+    } else if (eq >= g.fold[sn.street] && f > 0) {
+      if (c + r > 0) { const m = (f + c + r) / (c + r); c *= m; r *= m; } else c = f;
+      f = 0;
+    }
+    return [f, c, r];
+  }
+
+  // [fold, check/call, bet/raise] for a hand at a spot, as the pros played it (with the guard, prosMix).
+  function freqMix(model, sn, hole) {
     if (sn.street === 0) {
       for (const k of preflopKeys(sn)) {
         const s = model.pre[k];
@@ -507,11 +598,13 @@
       }
       return [1 / 3, 1 / 3, 1 / 3];
     }
-    const g = modelGroup(hole, sn.board);
+    const g = modelGroup(hole, sn.board, model.v || 1);
     const p = model.post[postKey(sn, g, model.odds)];
     if (!p) return [0, 0.5, 0.5];
     return p.length === 2 ? [0, p[0], p[1]] : p;
   }
+  // The model's [fold, check/call, bet/raise] for a hand at a spot: the pros' frequencies, then the guard.
+  const prosMix = (model, sn, hole) => guardMix(model, sn, hole, freqMix(model, sn, hole));
 
   function sampleSize(list, rng) {
     if (!list || !list.length) return null;
@@ -524,10 +617,10 @@
     return (tb, s, rng) => {
       const sn = tb.snapshot(s);
       const L = tb.legal(s);
-      const mix = prosMix(model, sn, tb.holes[s]);
-      let w = mix.slice();
+      let w = freqMix(model, sn, tb.holes[s]).slice();
       if (L.canCheck) { w = [0, w[0] + w[1], w[2]]; }
       if (!L.canRaise) { w[1] += w[2]; w[2] = 0; }
+      w = guardMix(model, sn, tb.holes[s], w); // after the raise is folded into the call, so a jam is judged as a call
       const a = pick(w, rng);
       if (a === 0) return ['f', 0];
       if (a === 1) return [L.canCheck ? 'x' : 'c', 0];
@@ -537,7 +630,7 @@
         const m = sampleSize(model.preSize[key] || model.preSize['3b'], rng);
         to = m == null || m < 0 ? L.maxTo : round5(m * tb.level);
       } else {
-        const g = modelGroup(tb.holes[s], sn.board);
+        const g = modelGroup(tb.holes[s], sn.board, model.v || 1);
         const key = tb.level === 0 ? `b${sn.street}${'NST'.includes(g) ? 'v' : 'o'}` : `r${sn.street}`;
         const f = sampleSize(model.postSize[key], rng) ?? 0.5;
         to = tb.level === 0 ? round5(f * sn.pot) : round5(tb.level + f * (sn.pot + L.toCall));
@@ -747,7 +840,20 @@
     const sd = Math.sqrt(nets.reduce((x, y) => x + (y - mean) ** 2, 0) / (nets.length - 1));
     const lib = { hands, byId, model, ref: sim ? sim.ref : {}, grids: main.grids, bot: main.bot, count: hands.length, sdHand: sd };
     lib.policy = model ? prosPolicy(model) : null;
+    // Every version of the model, for replaying a hand with the one it was played against (sim.models: the older ones).
+    lib.models = { ...(sim && sim.models), ...(model ? { [model.v || 1]: model } : {}) };
+    lib.policies = model ? { [model.v || 1]: lib.policy } : {};
     return lib;
+  }
+  /* The model a challenge hand is played and replayed with: its version mv (T.cur.mv, a hand entry's mv). A hand
+     saved before the model had versions has none: it was played against version 1. A version the page does not
+     have falls back to the current model. */
+  const modelAt = (lib, mv) => lib.models[mv == null ? 1 : mv] || lib.model;
+  function policyAt(lib, mv) {
+    const m = modelAt(lib, mv);
+    if (!m) return null;
+    const v = m.v || 1;
+    return lib.policies[v] || (lib.policies[v] = prosPolicy(m));
   }
 
   const tourneyCount = (lib, length) => Math.floor(lib.count / length);
@@ -808,8 +914,13 @@
     if (isOver(T) || needsRebuy(T)) return null;
     const id = T.ids[T.i];
     const rec = lib.byId.get(id);
-    if (!T.cur || T.cur.id !== id) T.cur = { id, acts: [] };
-    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy, heroStack: heroChips(T) });
+    const mv = lib.model ? lib.model.v || 1 : null; // the model a new hand is played against
+    if (!T.cur || T.cur.id !== id) T.cur = { id, acts: [], mv };
+    // A hand begun before the model had versions: version 1, unless you had not acted yet (the record still
+    // played every seat, so no model has been used)
+    else if (T.cur.mv == null) T.cur.mv = T.cur.acts.length ? 1 : mv;
+    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy: policy || policyAt(lib, T.cur.mv), heroStack: heroChips(T) });
+    run.mv = T.cur.mv;
     const saved = T.cur.acts.slice();
     for (const [kind, to] of saved) {
       if (run.done) break;
@@ -831,10 +942,10 @@
       return [a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0];
     };
   }
-  function baseline(lib, rec, seed, sims = 24) {
+  function baseline(lib, rec, seed, sims = 24, policy = lib.policy) {
     let sum = 0;
     for (let k = 0; k < sims; k++) {
-      const run = new HandRun(lib, rec, { seed: hash(seed, 'base', k), hero: lib.policy });
+      const run = new HandRun(lib, rec, { seed: hash(seed, 'base', k), hero: policy, policy });
       sum += run.result().net;
     }
     return r2(sum / sims);
@@ -847,9 +958,10 @@
     const seed = handSeed(T, rec.id);
     const res = run.result();
     const bot = botRun(lib, rec, seed).result();
+    const mv = run.mv !== undefined ? run.mv : lib.model ? lib.model.v || 1 : null;
     T.hands.push({ i: T.i, id: rec.id, net: res.net, netEV: res.netEV, bot: bot.net, botEV: bot.netEV,
-      base: baseline(lib, rec, seed), off: run.offAt, acts: run.acts.map((a) => a.slice()),
-      stack: T.stack == null ? null : T.stack });
+      base: baseline(lib, rec, seed, 24, policyAt(lib, mv)), off: run.offAt, acts: run.acts.map((a) => a.slice()),
+      stack: T.stack == null ? null : T.stack, mv });
     if (T.stack != null) {
       T.stack = r2(T.stack + res.net);
       if (T.stack <= 0.005) { T.stack = 0; T.broke = true; T.brokeAt = T.i + 1; } // out of chips: rebuy or DQ
@@ -936,7 +1048,9 @@
   // Replay a finished hand from its saved actions: the hero's decisions with what each reference says.
   function replayEntry(lib, T, entry) {
     const rec = lib.byId.get(entry.id);
-    const run = new HandRun(lib, rec, { seed: handSeed(T, entry.id), heroStack: entry.stack == null ? null : toChips(entry.stack) });
+    const model = modelAt(lib, entry.mv); // the model the hand was played against
+    const run = new HandRun(lib, rec, { seed: handSeed(T, entry.id), policy: policyAt(lib, entry.mv),
+      heroStack: entry.stack == null ? null : toChips(entry.stack) });
     for (const [kind, to] of entry.acts) { if (run.done || !run.act({ kind, to }).ok) break; }
     const decisions = run.trace.map((t) => {
       const sn = t.sn;
@@ -944,7 +1058,7 @@
       const d = { street: sn.street, category: categoryOf(sn), you: [KIND_NAME[t.kind], toBB(t.to)], g: you,
         onRecord: t.onRecord, followed: t.followed, pluribus: t.rec ? [KIND_NAME[t.rec[0]], t.rec[1]] : null,
         pot: toBB(sn.pot), toCall: toBB(sn.toCall), gto: null, evLoss: null, refs: {} };
-      d.refs.pros = toRCF(lib.model ? prosMix(lib.model, sn, t.hole) : [1 / 3, 1 / 3, 1 / 3]);
+      d.refs.pros = toRCF(model ? prosMix(model, sn, t.hole) : [1 / 3, 1 / 3, 1 / 3]);
       if (sn.street === 0) {
         const g = gridMix(lib, sn, t.hole);
         if (g) d.refs.pluribus = g;
@@ -1211,7 +1325,7 @@
     prosPolicy: (model) => prosPolicy(model),
     // internals, for tests/engine_check.js and the report
     _: { Table, HandRun, evaluate, evalCards, category, topRanks, made, draws, modelGroup, handClass, prosMix,
-      categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
+      freqMix, guardMix, equity, categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
       spotSnapshot },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

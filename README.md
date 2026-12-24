@@ -140,12 +140,28 @@ the others would have done. From then on each of them acts the way the pros as a
 the cards they really held ([pokerlab/oppmodel.py](pokerlab/oppmodel.py), built from the pros' 76,000
 decisions):
 
-- Preflop, it uses their frequency for each hand class in each spot, smoothed the same way as the GTO
-  preflop model.
+- Preflop, it uses their frequency for each hand class in each spot. A hand class the pros seldom held
+  in a spot borrows from neighbouring cells of the chart and from the same hand in coarser spots, so
+  aces and kings play the way the pros played them, and the pros never folded them before the flop.
 - Postflop, it uses their frequency by street, by what they face (nothing, a bet or a raise), by the
   price of a call, by heads-up or multiway, by initiative and position, and by the hand they hold
-  (straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, air).
+  (straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, air). A full
+  house made of three of a kind on the board and a pair in the hand counts as that pair. Facing a bet,
+  a stronger hand never folds more often than a weaker one in the same spot.
 - Their bet sizes are drawn from the sizes the pros actually used.
+- Facing a bet, equity and pot odds overrule those frequencies where they are plainly wrong. A call
+  that would not pay even against random hands folds instead, and a hand with at least 80% equity
+  against random hands preflop (90% on the flop and turn, 98% on the river) never folds. In the
+  pros' 57,700 decisions facing a bet, they called below that price 0.1-1.4% of the time and never
+  folded above those lines on the first three streets, so the guard only removes plays the pros
+  hardly ever made. Without it, the model called 99bb shoves with hands like T5o.
+
+The model has a version (2 since 2026-12-24). Version 1 smoothed rare preflop hands toward the spot's
+average, counted sevens on an ace-ace-ace flop as a full house, and had no equity guard, so its
+players sometimes folded kings before the flop, folded full houses to a raise on the flop, and
+called shoves with hopeless hands. A saved hand keeps only its seed and
+your actions, so the page keeps every older model (`data/pros-model-v1.json`) and replays each hand
+with the one it was played against.
 
 Board cards come from the record while it has them, then from the rest of the deck.
 

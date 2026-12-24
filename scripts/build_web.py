@@ -13,7 +13,9 @@ GTO answer at each of the bot's postflop decisions. All amounts are in big blind
 
 For Pluribus it also writes web/data/pluribus-sim.json for the challenge mode (web/engine.js): the
 hands the quiz file leaves out, so the page has all 10,000 in order, the model of the pros that
-plays the other seats once a hand leaves the record (pokerlab/oppmodel.py), and reference stats.
+plays the other seats once a hand leaves the record (pokerlab/oppmodel.py), every older version of
+that model (data/pros-model-v<n>.json, frozen as published: saved challenge hands replay with the
+model they were played against), and reference stats.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
 
 OUT = ROOT / "web" / "data"
+OLD_MODELS = ROOT / "data"  # pros-model-v<n>.json: the pros model as each older version was published
 INDEX_HTML = ROOT / "index.html"
 ASSET_LINK = re.compile(r'"(web/[\w.-]+\.(?:js|css))(\?v=[0-9a-f]+)?"')  # every script and stylesheet index.html loads
 RANK_CHAR = {v: r for r, v in VALUE.items()}
@@ -174,11 +177,19 @@ def build_sim(bot, hands: list[phh.Hand], rest: list[dict]) -> dict:
         for who, k in (("bot", bot.key), ("pros", "humans")):
             spots = st.get(k, {}).get("spots", {})
             ref[who] = {s: spots[s] for s in REF_SPOTS if s in spots}
+    model = oppmodel.build(hands, bot.name)
+    older = {}
+    for v in range(1, model["v"]):
+        path = OLD_MODELS / f"pros-model-v{v}.json"
+        if not path.exists():
+            raise SystemExit(f"{path.relative_to(ROOT)} is missing: saved challenges need every older model")
+        older[str(v)] = json.loads(path.read_text())
     return {
         "bot": bot.name,
         "key": bot.key,
         "hands": rest,
-        "model": oppmodel.build(hands, bot.name),
+        "model": model,
+        "models": older,
         "ref": ref,
     }
 

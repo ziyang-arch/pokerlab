@@ -72,3 +72,52 @@ def test_model_is_complete_and_normalised():
     # the pros raise aces from any seat and fold the worst hands under the gun
     assert oppmodel.preflop_mix(m, ["UTG|0|0|0|0"], "AA")[2] > 0.9
     assert oppmodel.preflop_mix(m, ["UTG|0|0|0|0"], "72o")[0] > 0.95
+
+
+def test_board_trips_full_house_counts_as_the_pair():
+    assert oppmodel.group("7h7s", ["As", "Ah", "Ac"]) == "T"  # sevens over aces: as good as an overpair
+    assert oppmodel.group("QsQd", ["7s", "7d", "7c", "Kc"]) == "M"  # queens under a king on the board
+    assert oppmodel.group("AhKd", ["7s", "7d", "7c", "Kc"]) == "T"
+    assert oppmodel.group("KhKd", ["Ks", "7c", "7d"]) == "N"  # a real full house
+    assert oppmodel.group("Kh3c", ["7s", "7d", "7c", "Kc", "Kd"]) == "N"  # the hand's king makes the three of a kind
+    assert oppmodel.group("Ah2c", ["Ac", "Ad", "As"]) == "N"  # quads
+
+
+@needs_data
+def test_model_never_folds_the_best_hands():
+    """Version 1 folded aces and kings preflop (up to 99% facing a cold four-bet) and straights or
+    better to a raise on the flop (up to half the time); the pros never did either."""
+    from pokerlab.gto import CLASSES
+
+    m = oppmodel.build(BOT.load(), BOT.name)
+    assert m["v"] == oppmodel.VERSION
+    for key, s in m["pre"].items():
+        for cls in ("AA", "KK"):
+            assert oppmodel.decode(s, CLASSES.index(cls))[0] < 0.05, (key, cls)
+    for key, p in m["post"].items():
+        if key[0] == "1" and key[1] != "0" and key[-1] == "N":
+            assert p[0] < 0.05, key
+        if key[1] != "0":  # facing a bet: no stronger group folds more than a weaker one
+            folds = [m["post"][key[:-1] + g][0] for g in "MTSN"]
+            assert folds == sorted(folds, reverse=True), key
+
+
+@needs_web
+def test_page_keeps_every_older_model():
+    """Saved challenge hands replay with the model they were played against (web/engine.js modelAt)."""
+    sim = json.loads((WEB / "pluribus-sim.json").read_text())
+    assert sim["model"]["v"] == oppmodel.VERSION
+    assert sorted(sim["models"], key=int) == [str(v) for v in range(1, oppmodel.VERSION)]
+    for v, model in sim["models"].items():
+        assert model["v"] == int(v)
+        assert model == json.loads((ROOT / "data" / f"pros-model-v{v}.json").read_text())
+
+
+@needs_node
+@needs_web
+def test_guard_overrules_plainly_wrong_calls_and_folds():
+    """Facing a bet, the model folds a call that would not pay even against random hands, and never folds a
+    hand with the guard's equity (web/engine.js guardMix; tests/guard_check.js)."""
+    out = subprocess.run(["node", str(ROOT / "tests" / "guard_check.js")], capture_output=True, text=True, timeout=600)
+    assert out.returncode == 0, out.stdout[-3000:] + out.stderr[-3000:]
+    assert "none below the price" in out.stdout
