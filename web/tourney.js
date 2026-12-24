@@ -512,24 +512,26 @@ function trainFocus(tries = 50) {
 }
 
 /* ---------- drawing ---------- */
-const VIEW_HASH = { tourney: '#tourney', report: '#report' }; // (practice has none)
+const VIEW_HASH = { tourney: '#tourney', report: '#report', hands: '#hands' }; // (practice has none)
 function setView(v) {
   TOUR.view = v; save('view', v);
   TOUR.msg = null; TOUR.ask = null; TOUR.rmsg = null;
   tourneyBody(); // (here too: the practice view is not drawn by tourneyRender, and a report's classes must not stay)
   $('tourney').hidden = v !== 'tourney';
   $('preport').hidden = v !== 'report';
+  $('myhands').hidden = v !== 'hands'; // (my hands: web/hands.js)
   const hash = VIEW_HASH[v] || '';
   if (location.hash !== hash && history.replaceState) history.replaceState(null, '', hash || location.pathname + location.search);
-  const entered = v === 'tourney' ? tourneyEnter() : v === 'report' ? practiceEnter() : render();
+  const entered = v === 'tourney' ? tourneyEnter() : v === 'report' ? practiceEnter() : v === 'hands' ? handsEnter() : render();
   tourneyTabs();
   tourneyLive();
   return entered; // (the challenge and the report: a promise, settled once drawn)
 }
-/* Two tabs, practice and the challenge. The practice report has none: it opens from My results (app.js
-   statsReportLine) or #report, and while it is on show the practice tab stays lit, the way back to practice. */
+/* Three tabs: practice, the challenge and my hands (web/hands.js, which names its tab). The practice report has none:
+   it opens from My results (app.js statsReportLine) or #report, and while it is on show the practice tab stays lit,
+   the way back to practice. */
 function tourneyTabs() {
-  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney']]) {
+  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney'], ['hands', 'tab-hands', 'tabHands']]) {
     const cur = TOUR.view === v || (v === 'train' && TOUR.view === 'report');
     $(id).textContent = t(key);
     $(id).classList.toggle('on', cur);
@@ -550,6 +552,7 @@ function tourneyBody() {
   // the practice report (web/practice.js): its own page; p-report-on, a report on the page, is set there
   document.body.classList.toggle('in-preport', TOUR.view === 'report');
   if (TOUR.view !== 'report') document.body.classList.remove('p-report-on');
+  document.body.classList.toggle('in-hands', TOUR.view === 'hands'); // my hands (web/hands.js): a page of its own
   document.body.classList.toggle('t-page', on && !(TOUR.state === 'play' && TOUR.v));
   document.body.classList.toggle('t-report-on', on && TOUR.state === 'report' && !!TOUR.report && !!TOUR.lib && !TOUR.err);
 }

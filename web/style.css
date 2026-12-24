@@ -492,7 +492,9 @@ ul.why li { margin: 4px 0; }
 body.in-tourney .filters, body.in-tourney main, body.in-tourney #stats, body.in-tourney #sync, body.in-tourney #session,
 body.in-tourney .filters-btn,
 body.in-preport .filters, body.in-preport main, body.in-preport #stats, body.in-preport #sync, body.in-preport #session,
-body.in-preport .filters-btn { display: none; }
+body.in-preport .filters-btn,
+body.in-hands .filters, body.in-hands main, body.in-hands #stats, body.in-hands #sync, body.in-hands #session,
+body.in-hands .filters-btn { display: none; }
 
 /* challenge */
 .tourney .card-box + .card-box { margin-top: 12px; }
@@ -594,7 +596,8 @@ table.t-freq td { min-width: 96px; }
   .below-misc { grid-column: 1 / -1; }
   /* the challenge's lobby and report read better at a page width */
   .tourney > section:not(.t-bar), body.in-tourney.t-page .below,
-  .preport > section, body.in-preport .below { max-width: 920px; margin-left: auto; margin-right: auto; }
+  .preport > section, body.in-preport .below,
+  .myhands > section, body.in-hands .below { max-width: 920px; margin-left: auto; margin-right: auto; }
 }
 /* a narrow laptop window: the decision's buttons are a little narrower, so fold, call and skip share a line */
 @media (min-width: 1024px) and (max-width: 1279px) {
@@ -986,6 +989,11 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
   }
   body.in-preport.p-report-on > :not(#preport) { display: none !important; }
   body.in-preport.p-report-on .t-report { border: 0; border-radius: 0; padding: 0; margin: 0; max-width: none; }
+  /* my hands (web/hands.js) prints alone too, without its import box and buttons */
+  body.in-hands { max-width: none; margin: 0; padding: 0; font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.in-hands > :not(#myhands) { display: none !important; }
+  body.in-hands .t-report { border: 0; border-radius: 0; padding: 0; margin: 0; max-width: none; }
+  .mh-import, .mh-report button, .mh-seg { display: none !important; }
   .pr-chart { outline: none !important; }
   /* a chart with its heading, caption and legend, or a short table with its heading (.pr-fig), and a caption stay whole
      on a page; the recent answers' heading and count go with the first answer */
@@ -1039,3 +1047,32 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
 .p-back { margin: 0 0 4px; }
 .p-report h2[tabindex="-1"]:focus { outline: none; }
 @media print { .p-back { display: none; } }
+
+/* My hands (web/hands.js): the practice report's page and classes, an import box, a results chart in the trackers'
+   colours (actual green, showdown blue, non-showdown red; all-in adjusted dashed), and hands that open to their action. */
+.mh-import { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin: 10px 0 14px; }
+.mh-import summary { cursor: pointer; font-weight: 600; }
+.mh-import .followup { margin: 8px 0; }
+.mh-paste-l { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.mh-paste { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin-top: 4px; resize: vertical; }
+.mh-paste:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+table.stats.mh-table, table.stats.mh-st { max-width: 720px; }
+.mh-graph { position: relative; padding-left: 64px; margin: 6px 0; }
+.mh-graph svg { display: block; width: 100%; height: 220px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mh-ax { position: absolute; left: 0; width: 60px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mh-hi { top: 0; } .mh-lo { bottom: 0; }
+.mh-zero { stroke: var(--line); stroke-width: 1; }
+.mh-l { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.mh-l.mh-net { stroke: var(--ok); } .mh-l.mh-adj { stroke: var(--ok); stroke-dasharray: 6 4; }
+.mh-l.mh-sd { stroke: var(--diamond); stroke-width: 1.5; } .mh-l.mh-nsd { stroke: var(--bad); stroke-width: 1.5; }
+.mh-lk { display: inline-block; flex: none; width: 18px; border-top: 2px solid var(--ok); }
+.mh-lk.mh-adj { border-top-style: dashed; } .mh-lk.mh-sd { border-top-color: var(--diamond); } .mh-lk.mh-nsd { border-top-color: var(--bad); }
+.mh-seg { margin: 2px 0 8px; flex-wrap: wrap; }
+.mh-detail { margin: 6px 0 2px; padding: 6px 10px; border-left: 3px solid var(--line); }
+.mh-detail h4 { margin: 8px 0 2px; font-size: 14px; }
+.mh-streets { list-style: none; margin: 2px 0; padding: 0; }
+.mh-moves { margin: 2px 0; padding-left: 1.2em; }
+.mh-streets li, .mh-moves li { margin: 3px 0; }
+.mh-me { font-weight: 700; }
+.tl-g.g-na { color: var(--muted); }

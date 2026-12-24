@@ -1343,7 +1343,7 @@
     // internals, for tests/engine_check.js and the report
     _: { Table, HandRun, evaluate, evalCards, category, topRanks, made, draws, modelGroup, handClass, prosMix,
       freqMix, guardMix, equity, CLASSES, categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
-      spotSnapshot },
+      spotSnapshot, gridMix }, // (gridMix: also for web/handhistory.js, your own hands)
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PokerEngine = api;

@@ -1,0 +1,467 @@
+/* Your own hands (我的手牌): hand histories you played, read from PokerStars-format text, replayed on the trainer's
+   table (web/engine.js) and measured against the references practice and the challenge use.
+
+   Nothing here touches the page: web/hands.js draws the report, tests/hands_check.js checks this file under Node.
+
+   1. read(text) finds every hand in the text. PokerStars writes the format, and many tools convert other sites'
+      hands to it. A no-limit hold'em hand becomes a record (below); anything else is counted by reason and left
+      out. Amounts stay exact: they are integers in hundredths of the history's own unit (a cent, or a tournament
+      chip), so no hand is rounded off its record.
+   2. replay(rec, opts) plays the record on the engine's Table, action by action, and checks that every action is
+      the right player's turn and legal. For one seat (your seat by default) it gives every decision with the state
+      it was made in, the stats a tracker counts (VPIP, PFR, 3-bet, c-bet, went to showdown…), the result and the
+      all-in adjusted result. With opts.lib (PokerEngine.library: the pros model and Pluribus's charts), each
+      decision also gets the references a practice answer gets: its kind of spot (categoryOf), the pros model's mix
+      (prosMix) and, preflop, Pluribus's chart for the hand (gridMix).
+
+   The references come from 6-max games at 100bb without antes. Seats are named for the table's size, and each seat
+   is read as the 6-max seat it plays like: the last four before the blinds as UTG, HJ, CO and BTN, earlier ones
+   (full ring) as early seats, which have no chart of their own. replay() says how far the references fit a hand
+   (scope): 'std' 6-handed cash at 70-150bb, 'approx' other tables, depths, antes and tournaments, 'none' heads-up
+   tables and under 25bb, where they do not apply.
+
+   A record (one hand, seats in the engine's order: small blind first, the button last; heads-up the button, who
+   posts the small blind, then the big blind):
+     v version; site 'ps'; id 'ps:<hand number>'; hid the hand number; t time (ms, the history's clock read as
+     UTC); date 'YYYY-MM-DD HH:MM:SS'; fmt 'cash' | 'mtt'; tid tournament number or null; cur '$', '€', '£' or '';
+     play true for play money; sb, bb the stakes; max the table's seats; seatNo the seat numbers; p names; s
+     stacks at the start; bl live blinds; dead antes and dead blinds; h hole cards where known ('' otherwise);
+     dealt the seats dealt cards you could see; hero your seat; b the board ('AhKd2c…'); a actions [seat, street,
+     kind, x]: kind f fold, x check, c call (x the amount), b bet (x the amount), r raise (x the total it raised
+     to on the street); won what each seat collected, ret uncalled bets returned, pot and rake as the history
+     gives them; rit run twice; cash a seat cashed out (all-in cash out). Amounts are in hundredths (UNIT). */
+(function (root) {
+  'use strict';
+  const E = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.PokerEngine;
+  const { Table, categoryOf, prosMix, gridMix, rngFrom, hash } = E._;
+
+  const VERSION = 1;
+  const UNIT = 100; // hundredths of the history's unit
+  const STREETS = { FLOP: 1, TURN: 2, RIVER: 3, 'FIRST FLOP': 1, 'FIRST TURN': 2, 'FIRST RIVER': 3 };
+
+  /* ---------- reading ---------- */
+  // "$1,234.56", "€0.10", "1,500" -> hundredths (an integer); NaN if there is no number
+  const amt = (s) => {
+    const x = parseFloat(String(s).replace(/[^\d.]/g, ''));
+    return Number.isFinite(x) ? Math.round(x * UNIT) : NaN;
+  };
+  // "Ah Kd", "10h 9c" -> ['Ah', 'Kd'], ['Th', '9c']
+  const cards = (s) => (String(s).match(/(?:10|[2-9TJQKA])[shdc]/gi) || [])
+    .map((c) => (c.length === 3 ? 'T' : c[0].toUpperCase()) + c[c.length - 1].toLowerCase());
+
+  const HEAD = /^PokerStars [^#]*#\s*\d+/;
+  const MID_HEAD = /PokerStars (?:Hand|Game|Zoom Hand|Home Game Hand) #\s*\d+/;
+  // Other sites' first lines, to say what a file holds when it is not PokerStars text
+  const OTHER = [
+    [/^Poker Hand #[A-Z]*\d+:/, 'gg'], [/^Winamax Poker - /, 'winamax'], [/^(?:#Game No :|\*{5} 888poker)/, '888'],
+    [/^\*{5} Hand History [Ff]or Game/, 'party'], [/^(?:Game )?Hand #\d+ - /, 'wpn'], [/^(?:<\?xml|<session )/, 'ipoker'],
+    [/^(?:Bovada|Ignition) Hand #/, 'bovada'], [/^CoinPoker Hand #/, 'coinpoker'],
+  ];
+
+  /* Every hand in a text. Returns { hands: records, skipped: { reason: count }, other: { site: count }, heroes:
+     { name: hands } }. Reasons: 'game' not no-limit hold'em (Omaha, limit, short deck, capped, split pots…);
+     'straddle'; 'blinds' no small blind, the big blind not next to it (after a player left), or all in for less
+     than the stake; 'noHero' no hole
+     cards of yours (a hand you watched); 'broken' a hand the table cannot replay (an action out of turn or not
+     legal, or the history cut short). Each hand is replayed once here, so a record in `hands` always replays. */
+  function read(text) {
+    const lines = String(text).replace(/\uFEFF/g, '').replace(/\u00a0/g, ' ').split(/\r\n|\r|\n/);
+    const out = { hands: [], skipped: {}, other: {}, heroes: {} };
+    const skip = (why) => { out.skipped[why] = (out.skipped[why] || 0) + 1; };
+    const parsed = [];
+    let block = null;
+    const flush = () => {
+      if (!block) return;
+      const r = parseHand(block);
+      if (r.skip) skip(r.skip); else parsed.push(r.rec);
+      block = null;
+    };
+    for (const raw of lines) {
+      let line = raw.trim();
+      const cut = line.search(MID_HEAD); // a hand cut short, the next one joined to its last line
+      if (cut > 0) { if (block) block.push(line.slice(0, cut)); line = line.slice(cut); }
+      if (HEAD.test(line)) { flush(); block = [line]; continue; }
+      const site = OTHER.find(([re]) => re.test(line));
+      if (site) { flush(); out.other[site[1]] = (out.other[site[1]] || 0) + 1; continue; }
+      if (block) block.push(line);
+    }
+    flush();
+    // Your seat: the one dealt cards you could see. A converter that writes every player's cards leaves several;
+    // then it is the name dealt cards in the most hands where only one was.
+    const votes = {};
+    for (const r of parsed) if (r.dealt.length === 1) { const nm = r.p[r.dealt[0]]; votes[nm] = (votes[nm] || 0) + 1; }
+    for (const r of parsed) {
+      if (!r.dealt.length) { skip('noHero'); continue; }
+      r.hero = r.dealt.reduce((best, s) => ((votes[r.p[s]] || 0) > (votes[r.p[best]] || 0) ? s : best), r.dealt[0]);
+      if (!replay(r).ok) { skip('broken'); continue; }
+      out.heroes[r.p[r.hero]] = (out.heroes[r.p[r.hero]] || 0) + 1;
+      out.hands.push(r);
+    }
+    return out;
+  }
+
+  // One hand's lines (the first is its head) -> { rec } or { skip: reason }
+  function parseHand(L) {
+    const head = L[0];
+    if (!/Hold'em No Limit/i.test(head) || /6\+ Hold'em|Split Hold'em|\bCap\b/i.test(head)) return { skip: 'game' };
+    const hid = head.match(/#\s*(\d+)/)[1];
+    const mtt = head.match(/Tournament #(\d+)/);
+    const stakes = [...head.matchAll(/\(([^()/]+)\/([^()/]+)\)/g)].pop();
+    const dm = head.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\s*-?\s*(\d{1,2}):(\d{2}):(\d{2})/);
+    const t = dm ? Date.UTC(+dm[1], +dm[2] - 1, +dm[3], +dm[4], +dm[5], +dm[6]) : 0;
+    const p2 = (x) => String(x).padStart(2, '0');
+    const date = dm ? `${dm[1]}-${p2(dm[2])}-${p2(dm[3])} ${p2(dm[4])}:${dm[5]}:${dm[6]}` : '';
+    const cur = mtt ? '' : /\$/.test(head) ? '$' : /€/.test(head) ? '€' : /£/.test(head) ? '£' : '';
+
+    let max = 0;
+    let button = 0;
+    let play = /play money/i.test(head);
+    const seats = []; // { no, name, stack, out }
+    const posts = []; // { name, kind, x }
+    const acts = []; // { name, street, k, x }
+    const dealt = {};
+    const shown = {};
+    const won = {};
+    const ret = {};
+    let board = [];
+    let rit = false;
+    let cash = false;
+    let pot = null;
+    let rake = 0;
+    let names = [];
+    const who = (line) => { // "<name>: rest", the longest name that fits
+      for (const nm of names) if (line.startsWith(`${nm}: `)) return [nm, line.slice(nm.length + 2)];
+      return null;
+    };
+    const known = (nm) => seats.some((s) => s.name === nm);
+    let phase = -1; // -1 before the hole cards, 0-3 the streets, 4 showdown (or a second board), 5 summary
+    for (let i = 1; i < L.length; i++) {
+      const line = L[i];
+      if (!line) continue;
+      let m;
+      if ((m = line.match(/^\*\*\* (.+?) \*\*\*/))) {
+        const tag = m[1].toUpperCase();
+        if (tag === 'HOLE CARDS' || tag === 'POCKET CARDS') phase = 0;
+        else if (STREETS[tag]) {
+          phase = STREETS[tag];
+          if (tag.startsWith('FIRST')) rit = true;
+          const cs = cards(line.slice(m[0].length));
+          if (cs.length > board.length) board = cs;
+        } else if (tag === 'SUMMARY') phase = 5;
+        else { phase = 4; if (/^(?:SECOND|THIRD)/.test(tag)) rit = true; }
+        continue;
+      }
+      if (phase === -1 && (m = line.match(/^Table '(.*)' (\d+)-max/))) {
+        max = +m[2];
+        if (/play money/i.test(line)) play = true;
+        const b = line.match(/Seat #(\d+) is the button/);
+        if (b) button = +b[1];
+        continue;
+      }
+      if (phase === -1 && (m = line.match(/^Seat (\d+): (.+) \(([^()]*?) in chips[^()]*\)(.*)$/))) {
+        seats.push({ no: +m[1], name: m[2], stack: amt(m[3]), out: /sitting out|out of hand/i.test(m[4]) });
+        names = seats.map((s) => s.name).sort((a, b) => b.length - a.length);
+        continue;
+      }
+      if (phase === 5) {
+        if ((m = line.match(/^(?:FIRST )?Board \[([^\]]*)\]/)) && !/^SECOND|^THIRD/.test(line)) {
+          const cs = cards(m[1]);
+          if (cs.length > board.length) board = cs;
+        } else if ((m = line.match(/^Total pot (\S+).*?\| Rake (\S+)/))) {
+          pot = amt(m[1]); rake = amt(m[2]) || 0;
+        } else if ((m = line.match(/^Seat (\d+): /))) {
+          const s = seats.find((x) => x.no === +m[1]);
+          const c = line.match(/(?:showed|mucked) \[([^\]]+)\]/);
+          if (s && c && cards(c[1]).length === 2) shown[s.name] = cards(c[1]).join('');
+        }
+        continue;
+      }
+      if ((m = line.match(/^Dealt to (.+?) \[([^\]]+)\]/))) {
+        const nm = names.find((x) => line.startsWith(`Dealt to ${x} [`));
+        const cs = cards(m[2]);
+        if (nm && cs.length === 2) dealt[nm] = cs.join('');
+        continue;
+      }
+      if ((m = line.match(/^Uncalled bet \((\S+)\) returned to (.+)$/))) {
+        if (known(m[2])) ret[m[2]] = (ret[m[2]] || 0) + amt(m[1]);
+        continue;
+      }
+      if ((m = line.match(/^(.+) collected (\S+) from (?:the )?(?:main |side )?pot/))) {
+        if (known(m[1])) won[m[1]] = (won[m[1]] || 0) + amt(m[2]);
+        continue;
+      }
+      if ((m = line.match(/^(.+) cashed out the hand for (\S+)/))) {
+        if (known(m[1])) { won[m[1]] = (won[m[1]] || 0) + amt(m[2]); cash = true; }
+        continue;
+      }
+      const w = who(line);
+      if (!w) continue; // chat, sitting out, timed out, joins, leaves…
+      const [nm, rest] = w;
+      if ((m = rest.match(/^shows \[([^\]]+)\]/))) {
+        if (cards(m[1]).length === 2) shown[nm] = cards(m[1]).join('');
+        continue;
+      }
+      if ((m = rest.match(/^posts (small blind|big blind|small & big blinds|the ante|(?:a )?straddle) (\S+)/))) {
+        posts.push({ name: nm, kind: m[1].replace(/^a /, ''), x: amt(m[2]) });
+        continue;
+      }
+      if (phase < 0 || phase > 3) continue;
+      if (/^folds\b/.test(rest)) acts.push({ name: nm, street: phase, k: 'f' });
+      else if (/^checks\b/.test(rest)) acts.push({ name: nm, street: phase, k: 'x' });
+      else if ((m = rest.match(/^calls (\S+)/))) acts.push({ name: nm, street: phase, k: 'c', x: amt(m[1]) });
+      else if ((m = rest.match(/^bets (\S+)/))) acts.push({ name: nm, street: phase, k: 'b', x: amt(m[1]) });
+      else if ((m = rest.match(/^raises (\S+) to (\S+)/))) acts.push({ name: nm, street: phase, k: 'r', x: amt(m[2]) });
+    }
+
+    if (posts.some((x) => x.kind === 'straddle')) return { skip: 'straddle' };
+    const busy = new Set([...posts.map((x) => x.name), ...acts.map((x) => x.name)]);
+    const playing = seats.filter((s) => !s.out || busy.has(s.name)).sort((a, b) => a.no - b.no);
+    if (playing.length < 2 || playing.some((s) => !Number.isFinite(s.stack))) return { skip: 'broken' };
+    const sbPost = posts.find((x) => x.kind === 'small blind');
+    if (!sbPost) return { skip: 'blinds' };
+    const i0 = playing.findIndex((s) => s.name === sbPost.name);
+    if (i0 < 0) return { skip: 'blinds' };
+    const order = [...playing.slice(i0), ...playing.slice(0, i0)];
+    const bbPost = posts.find((x) => x.kind === 'big blind' && x.name === order[1].name);
+    if (!bbPost) return { skip: 'blinds' };
+    const n = order.length;
+    const idx = new Map(order.map((s, i) => [s.name, i]));
+
+    let sb = stakes ? amt(stakes[1]) : NaN;
+    let bb = stakes ? amt(stakes[2]) : NaN;
+    if (!(bb > 0)) bb = Math.max(...posts.filter((x) => x.kind === 'big blind').map((x) => x.x));
+    if (!(sb > 0)) sb = sbPost.x;
+    if (!(bb > 0)) return { skip: 'broken' };
+    // A big blind all in for less than the stake: the others still call the whole big blind, which the engine's
+    // table cannot show (it takes the biggest blind posted as the bet to call).
+    if (bbPost.x < bb) return { skip: 'blinds' };
+    const bl = new Array(n).fill(0);
+    const dead = new Array(n).fill(0);
+    for (const x of posts) {
+      const s = idx.get(x.name);
+      if (s == null || !Number.isFinite(x.x)) return { skip: 'broken' };
+      if (x.kind === 'the ante' || (x.kind === 'small blind' && s !== 0)) dead[s] += x.x; // (a returning player's small blind is dead)
+      else if (x.kind === 'small & big blinds') { const live = Math.min(bb, x.x); bl[s] += live; dead[s] += x.x - live; } else bl[s] += x.x;
+    }
+    const a = [];
+    for (const x of acts) {
+      const s = idx.get(x.name);
+      if (s == null || (x.k !== 'f' && x.k !== 'x' && !Number.isFinite(x.x))) return { skip: 'broken' };
+      a.push(x.k === 'f' || x.k === 'x' ? [s, x.street, x.k, 0] : [s, x.street, x.k, x.x]);
+    }
+    const h = order.map((s) => dealt[s.name] || shown[s.name] || '');
+    const rec = {
+      v: VERSION, site: 'ps', id: `ps:${hid}`, hid, t, date, fmt: mtt ? 'mtt' : 'cash', tid: mtt ? mtt[1] : null, cur,
+      play, sb, bb, max: max || n, seatNo: order.map((s) => s.no), p: order.map((s) => s.name), s: order.map((s) => s.stack),
+      bl, dead, h, dealt: order.map((s, i) => (dealt[s.name] ? i : -1)).filter((i) => i >= 0), hero: -1,
+      b: board.join(''), a, won: order.map((s) => won[s.name] || 0), ret: order.map((s) => ret[s.name] || 0),
+      pot, rake, rit, cash,
+    };
+    if (button && n > 2 && order[n - 1].no !== button && playing.some((s) => s.no === button)) return { skip: 'blinds' };
+    return { rec };
+  }
+
+  /* ---------- seats ---------- */
+  /* The seats' names at a table of n (small blind first), and the 6-max seat each plays like: [name, as]. 'EP' is
+     an early seat at a table of 7 or more, earlier than any 6-max seat. */
+  const SEAT_NAMES = {
+    2: ['SB', 'BB'], 3: ['SB', 'BB', 'BTN'], 4: ['SB', 'BB', 'CO', 'BTN'], 5: ['SB', 'BB', 'HJ', 'CO', 'BTN'],
+    6: ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'], 7: ['SB', 'BB', 'UTG', 'LJ', 'HJ', 'CO', 'BTN'],
+    8: ['SB', 'BB', 'UTG', 'UTG+1', 'LJ', 'HJ', 'CO', 'BTN'], 9: ['SB', 'BB', 'UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO', 'BTN'],
+    10: ['SB', 'BB', 'UTG', 'UTG+1', 'UTG+2', 'MP', 'LJ', 'HJ', 'CO', 'BTN'],
+  };
+  function seats(n) {
+    const names = SEAT_NAMES[n] || SEAT_NAMES[10];
+    const as6 = ['UTG', 'HJ', 'CO', 'BTN'];
+    return names.map((nm, i) => {
+      if (i < 2) return [nm, nm];
+      const fromEnd = n - 1 - i; // 0 the button
+      return [nm, fromEnd < 4 ? as6[3 - fromEnd] : 'EP'];
+    });
+  }
+
+  /* ---------- replaying ---------- */
+  /* How far the references (6-max, 100bb, no antes) fit a hand, for its seat `s`: { scope, why }. why lists
+     'table' (not 6-handed), 'depth' (effective stack outside 70-150bb), 'ante', 'mtt'. */
+  function scopeOf(rec, s) {
+    const n = rec.p.length;
+    const others = rec.s.filter((_, i) => i !== s);
+    const eff = Math.min(rec.s[s], Math.max(...others)) / rec.bb;
+    const why = [];
+    if (n !== 6) why.push('table');
+    if (eff < 70 || eff > 150) why.push('depth');
+    if (rec.dead.some((x, i) => x > 0 && !(rec.bl[i] > 0 && x <= rec.sb))) why.push('ante');
+    if (rec.fmt === 'mtt') why.push('mtt');
+    const scope = n === 2 || eff < 25 ? 'none' : why.length ? 'approx' : 'std';
+    return { scope, why, eff };
+  }
+
+  /* Replay a record. opts: seat (default rec.hero); lib (PokerEngine.library) for the references; ev (default
+     true) for the all-in adjusted result. Returns { ok: false, err, at } if the table cannot follow the record,
+     else { ok: true, seat, n, pos, as, scope, why, eff, decisions, stats, net, adj, sd, allin, check }:
+     - decisions: the seat's decisions, each { i action index, st street, k f|x|c|b|r (as the table read it),
+       to (bet or raise to, hundredths) | null, add (chips put in), pot, toCall, level (the street's bet so far),
+       stack (hundredths, before the action), raises, ip, active, cat (kind of spot), pre (the 6-max seat it plays like, preflop), ep (an early
+       full-ring seat), and with opts.lib pros { f, c, r } and plu { f, c, r, n } | null };
+     - stats: what a tracker counts (see statsOf);
+     - net, adj: the result and the all-in adjusted one, in hundredths; sd: the seat reached a showdown;
+       allin: adj differs from net because the board was run out after an all-in with every hand known;
+     - check: { pot } everything put in, less what the history says was won, given back and raked: 0 when it adds
+       up (null without a total). */
+  function replay(rec, opts = {}) {
+    const s0 = opts.seat == null ? rec.hero : opts.seat;
+    const n = rec.p.length;
+    const board = (rec.b.match(/../g) || []);
+    const deal = (st) => (st === 1 ? board.slice(0, 3) : board.slice(st + 1, st + 2));
+    const tb = new Table(rec.s.map((x, i) => Math.max(0, x - rec.dead[i])), rec.bl, rec.h, deal);
+    for (let i = 0; i < n; i++) tb.total[i] += Math.min(rec.dead[i], rec.s[i]); // antes and dead blinds: in the pot
+    const names = seats(n);
+    const asOf = (i) => (names[i][1] === 'EP' ? 'UTG' : names[i][1]);
+    const decisions = [];
+    let sawFlop = false;
+    for (let ai = 0; ai < rec.a.length; ai++) {
+      const [s, st, k, x] = rec.a[ai];
+      if (k === 'f' && tb.stack[s] === 0 && !tb.folded[s] && tb.toAct !== s) { tb.folded[s] = true; continue; } // all in for the ante, folded unasked
+      if (tb.over) return { ok: false, err: 'over', at: ai };
+      if (tb.street !== st) return { ok: false, err: 'street', at: ai };
+      if (tb.toAct !== s) return { ok: false, err: 'turn', at: ai };
+      if (st >= 1 && !tb.folded[s0]) sawFlop = true;
+      let sn = null;
+      if (s === s0) {
+        sn = tb.snapshot(s);
+        sn.pos = asOf(s); // the engine names seats only at 6-max and heads-up tables
+      }
+      const to = k === 'b' ? tb.commit[s] + x : k === 'r' ? x : 0;
+      const before = tb.total[s];
+      let kind;
+      try {
+        if (k === 'c' && Math.abs(Math.min(tb.level - tb.commit[s], tb.stack[s]) - x) > 0) return { ok: false, err: 'call', at: ai };
+        kind = tb.act(s, k === 'b' ? 'r' : k, to);
+      } catch (e) {
+        return { ok: false, err: 'illegal', at: ai };
+      }
+      if (sn) {
+        const d = { i: ai, st, k: kind, to: kind === 'b' || kind === 'r' ? to : null, add: tb.total[s] - before,
+          pot: sn.pot, toCall: sn.toCall, level: sn.level, stack: sn.stack, raises: sn.raises, ip: sn.ip, active: sn.active,
+          cat: categoryOf(sn), pre: sn.pos, ep: names[s][1] === 'EP', sn };
+        if (opts.lib) {
+          const hole = rec.h[s];
+          const m = opts.lib.model ? prosMix(opts.lib.model, sn, hole) : [1 / 3, 1 / 3, 1 / 3];
+          d.pros = { f: m[0], c: m[1], r: m[2] };
+          d.plu = st === 0 && opts.lib.grids && !d.ep ? gridMix(opts.lib, sn, hole) : null;
+        }
+        decisions.push(d);
+      }
+    }
+    if (!tb.over) return { ok: false, err: 'short', at: rec.a.length };
+    if (tb.runoutFrom != null && tb.runoutFrom < 3 && !tb.folded[s0]) sawFlop = true;
+    const alive = tb.alive();
+    const sd = alive.length > 1 && !tb.folded[s0];
+    /* The bet nobody called goes back to its bettor: the most anyone put in less the next most. Older histories and
+       converted ones may leave out the "Uncalled bet" line; then either what the winner collected leaves the bet out
+       (it was given back unsaid) or takes it in (collected = the whole pot). The one that adds up with the rake is
+       taken: what was won and given back, plus the rake, is everything put in. */
+    const top = Math.max(...tb.total);
+    const giver = tb.total.indexOf(top);
+    const back = Math.max(0, top - Math.max(...tb.total.filter((_, i) => i !== giver)));
+    const wonAll = rec.won.reduce((x, y) => x + y, 0);
+    const ret = rec.ret.slice();
+    if (!ret.some((x) => x > 0) && back > 0 && !(wonAll + rec.rake === tb.pot && wonAll + rec.rake !== tb.pot - back)) ret[giver] = back;
+    const net = rec.net ? rec.net[s0] : rec.won[s0] + ret[s0] - tb.total[s0]; // (rec.net: fromLibrary)
+    let adj = net;
+    let allin = false;
+    if (opts.ev !== false && tb.runoutFrom != null && !rec.rit && !rec.cash && alive.every((i) => rec.h[i].length === 4)) {
+      const actual = tb.payouts()[s0];
+      const ev = tb.payoutsEV(rngFrom(hash('hands', rec.id)))[s0];
+      const kept = tb.pot > 0 && rec.rake > 0 ? 1 - rec.rake / tb.pot : 1; // what the winner keeps after the rake
+      adj = net - (actual - ev) * kept;
+      allin = true;
+    }
+    // what was won and the rake against the pot (less the uncalled bet): 0 when the history adds up
+    const check = { pot: rec.pot == null || rec.net ? null : tb.pot - ret.reduce((x, y) => x + y, 0) - wonAll - rec.rake };
+    const sc = scopeOf(rec, s0);
+    const stats = statsOf(decisions, { sawFlop, sd, net, pos: names[s0][1] });
+    for (const d of decisions) { d.board = d.sn.board.join(''); delete d.sn; }
+    return { ok: true, seat: s0, n, pos: names[s0][0], as: names[s0][1], ...sc, decisions, stats, net, adj, sd, allin, check };
+  }
+
+  /* What a tracker counts for one seat in one hand, from its decisions (the engine's snapshots): each stat is
+     [opportunities, times], so totals add up across hands. vpip, pfr: put money in, raised, before the flop (the
+     big blind's check is not voluntary); open: first in (no raise or call before, not the big blind), raised;
+     limp: first in, called; steal: first in from CO, BTN or SB, raised; threeBet: facing one raise (the first
+     time), re-raised; foldTo3: the opener facing a 3-bet, folded; cbet: the preflop raiser first to bet on the
+     flop (nobody bet before), bet; foldToCbet: facing a flop bet from the preflop raiser (one bet, no raise),
+     folded (vpip and pfr count every hand with a decision before the flop; a walk has none); wtsd: saw the flop, reached a showdown; wsd: reached a showdown, won something; wwsf: saw the flop,
+     won something. agg: postflop actions [bets and raises, calls, folds, checks]. */
+  function statsOf(ds, { sawFlop, sd, net, pos }) {
+    const z = () => [0, 0];
+    const st = { vpip: z(), pfr: z(), open: z(), limp: z(), steal: z(), threeBet: z(), foldTo3: z(), cbet: z(),
+      foldToCbet: z(), wtsd: z(), wsd: z(), wwsf: z(), agg: [0, 0, 0, 0] };
+    if (ds.some((d) => d.st === 0)) { st.vpip[0] = 1; st.pfr[0] = 1; } // (a walk is no hand to play)
+    const once = new Set();
+    const mark = (key, opp, did) => { if (!opp || once.has(key)) return; once.add(key); st[key][0] += 1; if (did) st[key][1] += 1; };
+    for (const d of ds) {
+      const sn = d.sn;
+      const raise = d.k === 'b' || d.k === 'r';
+      if (d.st === 0) {
+        if (d.k === 'c' || raise) st.vpip[1] = 1;
+        if (raise) st.pfr[1] = 1;
+        const first = !sn.acted && sn.raises === 0 && sn.callers === 0 && pos !== 'BB';
+        mark('open', first, raise);
+        mark('limp', first, d.k === 'c');
+        mark('steal', first && (pos === 'CO' || pos === 'BTN' || pos === 'SB'), raise);
+        mark('threeBet', sn.raises === 1, raise);
+        mark('foldTo3', sn.raises === 2 && sn.opener === sn.seat, d.k === 'f');
+      } else {
+        st.agg[raise ? 0 : d.k === 'c' ? 1 : d.k === 'f' ? 2 : 3] += 1;
+        if (d.st === 1) {
+          mark('cbet', sn.raises === 0 && sn.init, raise);
+          mark('foldToCbet', sn.raises === 1 && sn.pfa != null && sn.pfa !== sn.seat && sn.aggressor === sn.pfa, d.k === 'f');
+        }
+      }
+    }
+    if (sawFlop) { st.wtsd = [1, sd ? 1 : 0]; st.wwsf = [1, net > 0 ? 1 : 0]; }
+    if (sd) st.wsd = [1, net > 0 ? 1 : 0];
+    return st;
+  }
+
+  // A record from the trainer's own data (web/data: amounts in bb), for the same stats as your hands: Pluribus's
+  // and the pros' baselines are counted by this very code.
+  function fromLibrary(h) {
+    const c = (x) => Math.round(x * UNIT);
+    const won = h.net.map(() => 0); // the result is the record's own (net), not won and ret
+    return { v: VERSION, site: 'lib', id: `lib:${h.id}`, hid: h.id, t: 0, date: '', fmt: 'cash', tid: null, cur: '',
+      play: false, sb: c(Math.min(...h.bl.filter((x) => x > 0))), bb: c(Math.max(...h.bl)), max: h.p.length, seatNo: h.p.map((_, i) => i + 1),
+      p: h.p, s: h.s.map(c), bl: h.bl.map(c), dead: h.p.map(() => 0), h: h.h, dealt: [h.hero], hero: h.hero, b: h.b,
+      a: h.a.map(([s, st, k, add, to]) => (k === 'r' ? [s, st, 'r', c(to)] : k === 'b' || k === 'c' ? [s, st, k, c(add)] : [s, st, k, 0])),
+      won, ret: won.slice(), pot: null, rake: 0, rit: false, cash: false, net: h.net.map(c) };
+  }
+
+  /* A record from a file (web/hands.js import): true only if every field has the shape read() gives it and the hand
+     replays, so that nothing else in a file edited by hand ever reaches the page (its text goes into HTML). */
+  const CARDS = /^(?:[2-9TJQKA][shdc])*$/;
+  const INT = (x) => Number.isInteger(x) && x >= 0 && x < 1e13;
+  function valid(r) {
+    if (!r || typeof r !== 'object' || r.v !== VERSION || r.site !== 'ps') return false;
+    const n = Array.isArray(r.p) ? r.p.length : 0;
+    if (n < 2 || n > 10 || !r.p.every((x) => typeof x === 'string' && x.length <= 60)) return false;
+    const arr = (k, f) => Array.isArray(r[k]) && r[k].length === n && r[k].every(f);
+    if (!arr('s', INT) || !arr('bl', INT) || !arr('dead', INT) || !arr('won', INT) || !arr('ret', INT) || !arr('seatNo', INT)) return false;
+    if (!arr('h', (x) => typeof x === 'string' && (x === '' || (x.length === 4 && CARDS.test(x))))) return false;
+    if (typeof r.b !== 'string' || r.b.length > 10 || !CARDS.test(r.b)) return false;
+    if (typeof r.id !== 'string' || !/^ps:\d{1,20}$/.test(r.id) || r.hid !== r.id.slice(3)) return false;
+    if (typeof r.date !== 'string' || !/^(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)?$/.test(r.date) || !INT(r.t)) return false;
+    if (!['cash', 'mtt'].includes(r.fmt) || !['$', '€', '£', ''].includes(r.cur) || (r.tid != null && !/^\d{1,20}$/.test(r.tid))) return false;
+    if (!INT(r.sb) || !INT(r.bb) || !(r.bb > 0) || !INT(r.max) || !INT(r.rake) || (r.pot != null && !INT(r.pot))) return false;
+    if (!Number.isInteger(r.hero) || r.hero < 0 || r.hero >= n || r.h[r.hero].length !== 4) return false;
+    if (!Array.isArray(r.dealt) || !r.dealt.every((x) => Number.isInteger(x) && x >= 0 && x < n)) return false;
+    if (!Array.isArray(r.a) || !r.a.every((x) => Array.isArray(x) && x.length === 4 && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < n
+      && [0, 1, 2, 3].includes(x[1]) && 'fxcbr'.includes(x[2]) && x[2].length === 1 && INT(x[3]))) return false;
+    if (typeof r.play !== 'boolean' || typeof r.rit !== 'boolean' || typeof r.cash !== 'boolean' || 'net' in r) return false;
+    return replay(r).ok;
+  }
+
+  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, _: { parseHand, amt, cards } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.HandHistory = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this));

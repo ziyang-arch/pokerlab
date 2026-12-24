@@ -88,9 +88,11 @@ def test_page_files_are_version_stamped():
 
 def test_page_scripts_load_in_order():
     """Each script uses the ones before it: web/app.js the engine, web/tourney.js app.js's helpers, web/practice.js
-    (the practice report) tourney.js's grading, drawing and file helpers; web/analytics.js stays before tourney.js."""
+    (the practice report) tourney.js's grading, drawing and file helpers, web/handhistory.js the engine, and
+    web/hands.js (my hands) all of them; web/analytics.js stays before tourney.js."""
     import re
 
     html = (WEB.parents[1] / "index.html").read_text()
     scripts = re.findall(r'<script src="(web/[\w.-]+\.js)', html)
-    assert scripts == ["web/engine.js", "web/app.js", "web/analytics.js", "web/tourney.js", "web/practice.js"]
+    assert scripts == ["web/engine.js", "web/app.js", "web/analytics.js", "web/tourney.js", "web/practice.js",
+                       "web/handhistory.js", "web/hands.js"]

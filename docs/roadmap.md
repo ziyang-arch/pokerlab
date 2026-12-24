@@ -3,9 +3,11 @@
 Planned work that is not built yet: what it is for, the design we have agreed on so far, and what other tools charge
 for the same thing. Nothing in this file is live on the site.
 
-## Upload your own hands (planned, not started)
+## Upload your own hands (phase 1 built)
 
-*Analysis and research done 2026-12-24. No code yet.*
+*Analysis and research done 2026-12-24. Phase 1 built the same day: the My hands tab (see the README), with
+PokerStars-format text, the layer-1 report and a JSON file. Still to do from phase 1: manual entry and sharing a
+hand as a link.*
 
 Players upload the hands they really played, online or live, and get a report like the practice report: every
 decision graded, their style against Pluribus and the pros, their leaks, and a way to drill each leak.

@@ -33,6 +33,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 | Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`): whole hands or single spots; or `python3 scripts/quiz.py` |
 | Test your style: play 50–200 hands in Pluribus's seat, then see your style, your leaks and your score against Pluribus, GTO and the pros | the web trainer's challenge mode ([below](#challenge-mode-a-style-test)) |
 | Review your practice: progress by day, every answer graded against GTO and Pluribus, your style and leaks | the web trainer's practice report ([below](#practice-report)) |
+| Review the hands you really played: upload PokerStars hand histories, see every decision graded, your stats against Pluribus's and the pros', your leaks | the web trainer's *My hands* tab ([below](#my-hands-your-own-hand-histories)) |
 | See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
@@ -299,6 +300,42 @@ latest 20,000 and says what it did; a file it cannot read changes nothing. A bet
 check when it is no more than the big blind. *Clear the log* (two clicks) deletes the log only, not the per-street
 totals or the mistakes.
 
+## My hands: your own hand histories
+
+The third tab, *我的手牌 / My hands*, reads the hands you played yourself and grades them with the same rules as
+practice and the challenge. Everything happens in the browser: the hands are kept in this browser (IndexedDB) and
+never uploaded. [web/handhistory.js](web/handhistory.js) reads the text and replays each hand on the challenge's table
+(`web/engine.js`); [web/hands.js](web/hands.js) keeps the hands and draws the report.
+
+- **Input:** no-limit hold'em hand histories in PokerStars format (`.txt`, several files at once, or pasted), cash
+  games and tournaments. Many tools convert other sites' hands to this format. Amounts are kept exact (hundredths of
+  the history's own unit), every action must be the right player's turn and legal on the table, and what was won,
+  given back and raked must add up to the pot. Hands that are not no-limit hold'em, have a straddle or blinds the
+  table cannot show (no small blind, a big blind all in for less), have none of your hole cards, or are cut short are
+  left out and counted by reason. **GGPoker is not supported:** since October 2026 GG bans third-party tools, and its
+  policy forbids using them to import or convert hand histories.
+- **The report:** results in bb/100 for cash hands, all-in adjusted (a hand run out after an all-in counts the equity
+  you had, as trackers do) with a 95% range; the running totals, split into showdown and non-showdown winnings;
+  results, VPIP and PFR by position; 13 tracker stats (VPIP, PFR, open, limp, steal, 3-bet, fold to 3-bet, c-bet,
+  fold to c-bet, WTSD, W$SD, WWSF, postflop aggression) next to Pluribus's and the pros', counted by the same code
+  from the trainer's 10,000 hands (they match the [Pluribus report](analysis/pluribus/REPORT.md)); grades by street;
+  style in each of the 19 kinds of spot against the reference; leaks, each with *Practise these*; bet sizes against
+  Pluribus's; and every hand, which opens to its action street by street and your decisions with their grades.
+- **Grading:** by frequency, with the challenge's `gradeDecision`: preflop by Pluribus's chart for the hand, else the
+  pros model; postflop by the pros model. Your hands have no GTO solve, so nothing is graded worse than a mistake.
+  The references come from 6-max cash at 100bb without antes. Seats at other tables are read as the 6-max seat they
+  play like (the last four before the blinds as UTG, HJ, CO and BTN); hands at other tables, other depths, with antes
+  or in tournaments are graded but marked *approx.*; heads-up tables, stacks under 25bb effective and an early
+  full-ring seat's first move before the flop are not graded.
+- **Files:** *Export (.json)* saves `pokerlab-hands-<date>-<time>.json` (`"format": "pokerlab-hands", "version": 1`,
+  the records as [web/handhistory.js](web/handhistory.js) describes them); choosing that file again imports it, and only
+  records of exactly that shape that replay are kept. *Clear my hands* (two clicks) deletes them from the browser.
+
+`node tests/hands_check.js` (also run by `tests/test_hands.py`) writes all 10,000 Pluribus hands out as PokerStars text
+and checks that each reads back as the same hand, with the same decisions, references and stats as the record; it
+also checks hands written by hand for antes, side pots, a 9-handed table, heads-up, run it twice and the hands left
+out. Give it a folder of `.txt` hand histories to read them all and check that every hand adds up.
+
 ## Headline findings: Pluribus (6-max)
 
 From [the report](analysis/pluribus/REPORT.md). "Pros" = the human players at the same tables.
@@ -359,11 +396,13 @@ scripts/
 solver/              gto-solve: small Rust wrapper around postflop-solver (AGPL-3.0)
 index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/);
                      web/engine.js plays the challenge mode's hands and writes its report (web/tourney.js);
-                     web/practice.js draws the practice report
+                     web/practice.js draws the practice report; web/handhistory.js reads your own hand
+                     histories and web/hands.js draws My hands
 analysis/            generated reports, charts and stats.json for each bot
 docs/                knowledge base
 tests/               replay and evaluator checks against the recorded results; web data and GTO checks;
-                     engine_check.js (Node) checks web/engine.js against all 10,000 hands
+                     engine_check.js (Node) checks web/engine.js against all 10,000 hands; hands_check.js
+                     (Node) checks the hand-history reader
 data/raw/            downloaded datasets (git-ignored)
 data/gto/            cached GTO solutions (git-ignored)
 ```

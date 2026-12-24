@@ -6,7 +6,7 @@
 <title>Poker AI trainer</title>
 <meta name="description" content="Sit in Pluribus's or DeepStack's seat, decide, then see what the superhuman poker AI did.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
-<link rel="stylesheet" href="web/style.css?v=0ffe3f77f9">
+<link rel="stylesheet" href="web/style.css?v=a50c925ab4">
 </head>
 <body>
 <header class="top">
@@ -17,6 +17,7 @@
   <nav class="tabs" aria-label="View">
     <button id="tab-train" type="button" data-view="train"></button>
     <button id="tab-tourney" type="button" data-view="tourney"></button>
+    <button id="tab-hands" type="button" data-view="hands"></button>
   </nav>
   <span id="session" class="session"></span>
   <div class="top-links">
@@ -55,6 +56,8 @@
 <div id="tourney" class="tourney" hidden></div>
 <!-- The practice report (web/practice.js): your practice answers, graded against Pluribus and GTO. -->
 <div id="preport" class="preport" hidden></div>
+<!-- My hands (web/hands.js): your own hand histories, read and graded in this browser. -->
+<div id="myhands" class="myhands" hidden></div>
 
 <section class="card-box below">
   <div id="stats"></div>
@@ -75,10 +78,12 @@
 </section>
 
 <noscript>This trainer needs JavaScript.</noscript>
-<script src="web/engine.js?v=24a4098199"></script>
-<script src="web/app.js?v=910bfd5fc0"></script>
+<script src="web/engine.js?v=73e94b67a5"></script>
+<script src="web/app.js?v=d5e1296412"></script>
 <script src="web/analytics.js?v=03cd0cf7e3"></script>
-<script src="web/tourney.js?v=b252f3cee2"></script>
+<script src="web/tourney.js?v=a4465264a2"></script>
 <script src="web/practice.js?v=2a2572e9fb"></script>
+<script src="web/handhistory.js?v=90f81b724d"></script>
+<script src="web/hands.js?v=5505a8367e"></script>
 </body>
 </html>

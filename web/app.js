@@ -1748,8 +1748,9 @@ function onClick(e) {
 }
 
 function onKey(e) {
-  // web/tourney.js has its own keys; the practice report (web/practice.js) has none of these
-  if (document.body.classList.contains('in-tourney') || document.body.classList.contains('in-preport')) return;
+  // web/tourney.js has its own keys; the practice report (web/practice.js) and my hands have none of these
+  if (document.body.classList.contains('in-tourney') || document.body.classList.contains('in-preport')
+    || document.body.classList.contains('in-hands')) return; // (my hands, web/hands.js: none either)
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
