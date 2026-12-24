@@ -308,13 +308,19 @@ practice and the challenge. Everything happens in the browser: the hands are kep
 never uploaded. [web/handhistory.js](web/handhistory.js) reads the text and replays each hand on the challenge's table
 (`web/engine.js`); [web/hands.js](web/hands.js) keeps the hands and draws the report.
 
-- **Input:** no-limit hold'em hand histories in PokerStars format (`.txt`, several files at once, or pasted), cash
-  games and tournaments. Many tools convert other sites' hands to this format. Amounts are kept exact (hundredths of
-  the history's own unit), every action must be the right player's turn and legal on the table, and what was won,
-  given back and raked must add up to the pot. Hands that are not no-limit hold'em, have a straddle or blinds the
-  table cannot show (no small blind, a big blind all in for less), have none of your hole cards, or are cut short are
-  left out and counted by reason. **GGPoker is not supported:** since October 2026 GG bans third-party tools, and its
-  policy forbids using them to import or convert hand histories.
+- **Hand histories:** no-limit hold'em, cash games and tournaments, several files at once or pasted: text from
+  PokerStars, Winamax and ACR (WPN, as written since 2019), PokerNow logs (`.csv`) and Open Hand History (`.ohh`).
+  [web/formats.js](web/formats.js) turns the others into PokerStars' text, so every hand goes through the same reader
+  and the same checks; many tools convert other sites' hands to PokerStars format as well. Amounts are kept exact
+  (hundredths of the history's own unit), and every action must be the right player's turn and legal on the table.
+  Hands that are not no-limit hold'em, have a straddle or blinds the table cannot show (no small blind, a big blind all
+  in for less), have none of your hole cards, or are cut short are left out and counted by reason, and for the first one
+  that cannot be followed the page says where it goes wrong. In the formats other than PokerStars', a hand whose money does
+  not add up, or that the site added money to, is left out too. A PokerNow log does not say which player you are: the page
+  takes whoever showed the cards the log gives as yours, or the only one who can have had them, and leaves the hands out
+  when nothing tells. **GGPoker is not
+  supported**, in Open Hand History either: since October 2026 GG bans third-party tools, and its policy forbids using
+  them to import or convert hand histories.
 - **The report:** results in bb/100 for cash hands, all-in adjusted (a hand run out after an all-in counts the equity
   you had, as trackers do) with a 95% range; the running totals, split into showdown and non-showdown winnings;
   results, VPIP and PFR by position; 13 tracker stats (VPIP, PFR, open, limp, steal, 3-bet, fold to 3-bet, c-bet,

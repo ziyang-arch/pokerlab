@@ -1,4 +1,5 @@
-/* Checks web/handhistory.js (your own hands: reading PokerStars-format text and replaying it).
+/* Checks web/handhistory.js (your own hands: reading PokerStars-format text and replaying it) and web/formats.js (the
+   other sites' formats).
    Run by tests/test_hands.py, or directly: node tests/hands_check.js [folder of .txt hand histories]
    Needs web/data/pluribus.json and web/data/pluribus-sim.json (python3 scripts/build_web.py).
 
@@ -9,7 +10,10 @@
       sitting out and a returning player's dead blind, heads-up, run it twice, chat lines, names with spaces, and the
       hands that are left out (Omaha, a straddle, a hand you only watched, another site's format), each with the
       numbers worked out by hand.
-   3. With a folder argument: every .txt in it is read, with counts by reason for the hands left out, and every hand
+   3. The same 10,000 hands written as Winamax, ACR (WPN), Open Hand History and PokerNow write them, each read back as
+      the same hand; and what those formats have besides: seats not dealt in, a raise into an all-in, dead blinds, a pot
+      nobody contested, run it twice, PokerNow's unnamed "you", GGPoker's hands refused in any of them.
+   4. With a folder argument: every hand history in it (.txt, .ohh, .csv) is read, with counts by reason for the hands left out, and every hand
       read must replay with the history's own pot and rake. */
 'use strict';
 const fs = require('fs');
@@ -324,6 +328,251 @@ near(JSON.stringify(r.heroes), JSON.stringify({ 'Big Fish 77': 1 }), 'heroes');
   tamper.forEach((f, k) => { const x = JSON.parse(JSON.stringify(recs[0])); f(x); if (HH.valid(x)) fail(`valid: tampered record ${k} passed`); });
 }
 
+/* ---------- 3. the other formats ---------- */
+// What happens in a recorded hand, for each format to write its own way, in bb: ['street', street, the board so far],
+// ['act', seat, kind, put in, raised to, had in on the street, all in], ['show', seat], ['back', seat, x], ['win', seat, x]
+function events(h) {
+  const b = h.b.match(/../g) || [];
+  const tb = new Table(h.s.map(toChips), h.bl.map(toChips), h.h, (st) => (st === 1 ? b.slice(0, 3) : b.slice(st + 1, st + 2)));
+  const ev = [];
+  let street = 0;
+  const upTo = (st) => { while (street < st) { street += 1; ev.push(['street', street, b.slice(0, street + 2)]); } };
+  for (const [s, st, k, add, to, , allin] of h.a) {
+    upTo(st);
+    ev.push(['act', s, k, add, to, tb.commit[s] / 100, allin]);
+    tb.act(s, k === 'b' ? 'r' : k, k === 'b' || k === 'r' ? toChips(to) : 0);
+  }
+  if (tb.runoutFrom != null) upTo(3);
+  const alive = tb.alive();
+  if (alive.length > 1) alive.forEach((s) => ev.push(['show', s]));
+  const top = Math.max(...tb.total);
+  const giver = tb.total.indexOf(top);
+  const back = top - Math.max(...tb.total.filter((_, i) => i !== giver));
+  if (back > 0) ev.push(['back', giver, back / 100]);
+  tb.payouts().forEach((x, s) => { const c = x - (s === giver ? back : 0); if (c > 0) ev.push(['win', s, c / 100]); });
+  return ev;
+}
+const STREET = ['', 'FLOP', 'TURN', 'RIVER'];
+const n2 = (x) => String(Math.round(x * 100) / 100);
+const WRITE = {
+  wx(h, hid) { // an uncalled bet is collected with the pot, unsaid
+    const L = [`Winamax Poker - CashGame - HandId: #${hid}-1-15 - Holdem no limit (0.50€/1€) - 2019/07/11 12:00:00 UTC`,
+      `Table: 'Pluribus' 6-max (real money) Seat #${h.p.length} is the button`, ...h.p.map((nm, i) => `Seat ${i + 1}: ${nm} (${h.s[i]}€)`),
+      '*** ANTE/BLINDS ***', `${h.p[0]} posts small blind 0.50€`, `${h.p[1]} posts big blind 1€`, `Dealt to ${h.p[h.hero]} [${spaced(h.h[h.hero])}]`, '*** PRE-FLOP *** '];
+    let back = [];
+    for (const [t, s, x, add, to, was, allin] of events(h)) {
+      const end = allin ? ' and is all-in' : '';
+      if (t === 'street') L.push(`*** ${STREET[s]} *** [${x.slice(0, s === 1 ? 3 : -1).join(' ')}]${s > 1 ? `[${x[x.length - 1]}]` : ''}`);
+      else if (t === 'act') L.push(`${h.p[s]} ${{ f: 'folds', x: 'checks', c: `calls ${n2(add)}€${end}`, b: `bets ${n2(add)}€${end}`, r: `raises ${n2(to - was)}€ to ${n2(to)}€${end}` }[x]}`);
+      else if (t === 'show') L.push(`${h.p[s]} shows [${spaced(h.h[s])}] (One pair : 2)`);
+      else if (t === 'back') back = [s, x];
+      else { L.push(`${h.p[s]} collected ${n2(x + (back[0] === s ? back[1] : 0))}€ from pot`); if (back[0] === s) back = []; }
+    }
+    if (back.length) L.push(`${h.p[back[0]]} collected ${n2(back[1])}€ from side pot 1`);
+    return [...L, '*** SUMMARY ***', 'Total pot 1€ | No rake', `Board: [${spaced(h.b)}]`, `Seat 1: ${h.p[0]} (small blind) won 1€`, '', ''].join('\n');
+  },
+  wp(h, hid) {
+    const L = [`Hand #${hid} - Holdem(No Limit) - $0.50/$1.00 - 2019/11/08 04:43:23 UTC`, `Fort Lupton 6-max Seat #${h.p.length} is the button`,
+      ...h.p.map((nm, i) => `Seat ${i + 1}: ${nm} ($${h.s[i].toFixed(2)})`), `${h.p[0]} posts the small blind $0.50`, `${h.p[1]} posts the big blind $1.00`,
+      '*** HOLE CARDS ***', `Dealt to ${h.p[h.hero]} [${spaced(h.h[h.hero])}]`];
+    const won = [];
+    for (const [t, s, x, add, to, was, allin] of events(h)) {
+      const end = allin ? ' and is all-in' : '';
+      if (t === 'street') L.push(`*** ${STREET[s]} *** [${x.slice(0, s === 1 ? 3 : -1).join(' ')}]${s > 1 ? ` [${x[x.length - 1]}]` : ''}`, 'Main pot $1.00 | Rake $0.00');
+      else if (t === 'act') L.push(`${h.p[s]} ${{ f: 'folds', x: 'checks', c: `calls $${add.toFixed(2)}${end}`, b: `bets $${add.toFixed(2)}${end}`, r: `raises $${(to - was).toFixed(2)} to $${to.toFixed(2)}${end}` }[x]}`);
+      else if (t === 'show') L.push(`${h.p[s]} shows [${spaced(h.h[s])}] (a pair of Sixs [6d 6c As Qh 7d])`);
+      else if (t === 'back') L.push(`Uncalled bet ($${x.toFixed(2)}) returned to ${h.p[s]}`);
+      else won.push([s, x]);
+    }
+    const shown = L.some((x) => / shows \[/.test(x));
+    if (shown) won.forEach(([s, x]) => L.push(`${h.p[s]} collected $${x.toFixed(2)} from main pot`));
+    return [...L, '*** SUMMARY ***', 'Total pot $1.00', ...(shown ? [] : won.map(([s, x]) => `Seat ${s + 1}: ${h.p[s]}${s < 2 ? ' (blind)' : ''} did not show and won $${x.toFixed(2)}`)), '', ''].join('\n');
+  },
+  oh(h, hid) {
+    const act = (id, action, amount = 0, cards = undefined) => ({ action_number: 1, player_id: 10 + id, action, amount, is_allin: false, cards });
+    const rounds = [{ id: 0, street: 'Preflop', actions: [act(0, 'Post SB', 0.5), act(1, 'Post BB', 1), act(h.hero, 'Dealt Cards', 0, h.h[h.hero].match(/../g))] }];
+    const wins = [];
+    for (const [t, s, x, add] of events(h)) {
+      const cur = rounds[rounds.length - 1];
+      if (t === 'street') rounds.push({ id: rounds.length, street: ['', 'Flop', 'Turn', 'River'][s], cards: x.slice(s === 1 ? 0 : -1), actions: [] });
+      else if (t === 'act') cur.actions.push(act(s, { f: 'Fold', x: 'Check', c: 'Call', b: 'Bet', r: 'Raise' }[x], add));
+      else if (t === 'show') { if (cur.street !== 'Showdown') rounds.push({ id: 9, street: 'Showdown', actions: [] }); rounds[rounds.length - 1].actions.push(act(s, 'Shows Cards', 0, h.h[s].match(/../g))); }
+      else if (t === 'win') wins.push({ player_id: 10 + s, win_amount: x });
+    }
+    return `${JSON.stringify({ ohh: { spec_version: '1.4.9', site_name: 'Test', network_name: 'Test', game_type: 'Holdem', game_number: String(hid), start_date_utc: '2020-04-07T14:32:50',
+      currency: 'USD', table_name: 'T', table_size: 6, dealer_seat: h.p.length, small_blind_amount: 0.5, big_blind_amount: 1, ante_amount: 0, bet_limit: { bet_type: 'NL', bet_cap: 0 }, hero_player_id: 10 + h.hero,
+      players: h.p.map((name, i) => ({ id: 10 + i, seat: i + 1, name, starting_stack: h.s[i] })), rounds,
+      pots: [{ number: 0, amount: wins.reduce((a, w) => a + w.win_amount, 0), rake: 0, player_wins: wins }] } }, null, hid % 2 ? 2 : 0)}\n\n`;
+  },
+};
+// PokerNow's log is one file, newest event first; amounts are what a player then has in on the street; you are not named
+const pnName = (nm) => `${nm} @ ${nm.slice(0, 3)}-x_9`;
+const sym = (cs) => (Array.isArray(cs) ? cs : cs.match(/../g)).map((c) => (c[0] === 'T' ? '10' : c[0]) + { s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]).join(', ');
+function writePN(hands) {
+  const rows = [];
+  const say = (e) => rows.push([e, '2024-09-10T20:27:35.000Z', String(174200000000000 + rows.length)]);
+  hands.forEach((h, k) => {
+    const q = (s) => `"${pnName(h.p[s])}"`;
+    say(`-- starting hand #${k + 1} (id: abc${k})  (No Limit Texas Hold'em) (dealer: ${q(h.p.length - 1)}) --`);
+    say(`Player stacks: ${h.p.map((_, s) => `#${s + 1} ${q(s)} (${n2(h.s[s])})`).join(' | ')}`);
+    say(`Your hand is ${sym(h.h[h.hero])}`);
+    say(`${q(0)} posts a small blind of 0.50`); say(`${q(1)} posts a big blind of 1`);
+    for (const [t, s, x, add, to, was, allin] of events(h)) {
+      const end = allin ? ' and go all in' : '';
+      if (t === 'street') say(s === 1 ? `Flop:  [${sym(x)}]` : `${['', '', 'Turn', 'River'][s]}: ${sym(x.slice(0, -1))} [${sym(x.slice(-1))}]`);
+      else if (t === 'act') say(`${q(s)} ${{ f: 'folds', x: 'checks', c: `calls ${n2(was + add)}${end}`, b: `bets ${n2(to)}${end}`, r: `raises to ${n2(to)}${end}` }[x]}`);
+      else if (t === 'show') say(`${q(s)} shows a ${sym(h.h[s])}.`);
+      else if (t === 'back') say(`Uncalled bet of ${n2(x)} returned to ${q(s)}`);
+      else say(`${q(s)} collected ${n2(x)} from pot`);
+    }
+    say(`-- ending hand #${k + 1} --`);
+  });
+  return `entry,at,order\n${rows.reverse().map((r) => `${/[",]/.test(r[0]) ? `"${r[0].replace(/"/g, '""')}"` : r[0]},${r[1]},${r[2]}`).join('\n')}\n`;
+}
+{
+  const t2 = Date.now();
+  const files = { ...Object.fromEntries(Object.entries(WRITE).map(([site, f]) => [site, lib.hands.map((h, k) => f(h, 1000 + k)).join('')])), pn: writePN(lib.hands) };
+  for (const [site, text] of Object.entries(files)) {
+    const got = HH.read(text);
+    if (got.hands.length !== lib.hands.length) { fail(`${site}: ${got.hands.length} of ${lib.hands.length} hands, skipped ${JSON.stringify(got.skipped)}`); continue; }
+    got.hands.forEach((g, k) => {
+      const h = lib.hands[k];
+      const p = all.hands[k];
+      const a = HH.replay(g, { lib });
+      const same = ['s', 'bl', 'dead', 'a', 'b', 'hero', 'sb', 'bb', 'h'].filter((x) => !eq(g[x], p[x]));
+      const names = site === 'pn' ? h.p.map(pnName) : h.p;
+      if (same.length || !eq(g.p, names) || g.site !== site || !HH.valid(g)) fail(`${site} ${h.id}: ${same.join()} differ, ${g.id}`);
+      if (Math.abs(a.net - toChips(h.net[h.hero])) > 1 || (site !== 'pn' && site !== 'wx' && a.check.pot !== 0)) fail(`${site} ${h.id}: net ${a.net} vs ${h.net[h.hero]}, pot off by ${a.check.pot}`);
+    });
+  }
+  console.log(`Winamax, ACR, Open Hand History, PokerNow: ${lib.hands.length} hands each, read back as the same hands (${((Date.now() - t2) / 1000).toFixed(1)} s)`);
+
+  // Winamax: seat 3 is not dealt in and nothing says so; alice (190) goes all in, Hero "raises" to 350, which nobody can
+  // call: a call of 160, and the 160 too much comes back in the 540 collected. +190.
+  const wx = (acts, end) => `Winamax Poker - Tournament "Expresso" buyIn: 0.93€ + 0.07€ level: 2 - HandId: #4707527861450309633-9-1776262296 - Holdem no limit (15/30) - 2026/04/15 14:11:36 UTC
+Table: 'Expresso(1096056742)#0' 3-max (real money) Seat #1 is the button
+Seat 1: alice (190)
+Seat 2: Hero (1310, 0.50€ bounty)
+Seat 3: gone (20)
+*** ANTE/BLINDS ***
+alice posts small blind 15
+Hero posts big blind 30
+Dealt to Hero [Td Tc]
+*** PRE-FLOP ***
+${acts}
+*** FLOP *** [Kh Ts Qh]
+*** TURN *** [Kh Ts Qh][6s]
+*** RIVER *** [Kh Ts Qh 6s][2h]
+*** SHOW DOWN ***
+alice shows [2s Ad] (One pair : 2)
+Hero shows [Td Tc] (Trips of Tens)
+${end}
+*** SUMMARY ***
+Total pot 540 | No rake
+Board: [Kh Ts Qh 6s 2h]
+`;
+  let g = one(wx('alice raises 160 to 190 and is all-in\nHero raises 160 to 350', 'Hero collected 540 from pot'), 'Winamax raise into an all-in');
+  if (g) near(`${g.fmt}/${g.p}/${HH.replay(g).net}/${HH.replay(g).check.pot}/${g.a[1]}`, 'mtt/alice,Hero/19000/0/1,0,c,16000', 'Winamax raise into an all-in');
+  g = one(wx('alice raises 160 to 190 and is all-in\nHero raises 160 to 350', 'alice collected 380 from pot\nHero collected 160 from side pot 1'), 'Winamax raise into an all-in, lost');
+  if (g) near(`${HH.replay(g).net}/${HH.replay(g).check.pot}`, '-19000/0', 'Winamax raise into an all-in, lost');
+
+  // ACR: a returning player's dead blinds, a pot won unseen (only the summary says so), the jackpot's fee as rake
+  const wp = `Hand #784383001 - Holdem(No Limit) - $0.02/$0.05 - 2021/04/20 18:42:26 UTC
+Fort Lupton 9-max Seat #5 is the button
+Seat 1: Player0 ($5.07)
+Seat 2: Player1 ($9.74) is sitting out
+Seat 3: Hero ($6.15)
+Seat 5: Player4 ($2.42)
+Seat 7: Player6 ($5.46)
+Seat 8: Player7 ($6.39)
+Player6 posts the small blind $0.02
+Player7 posts the big blind $0.05
+Player0 posts dead $0.07
+*** HOLE CARDS ***
+Dealt to Hero [As 6h]
+Player0 checks
+Hero raises $0.40 to $0.40
+Player4 folds
+Player6 folds
+Player7 folds
+Player0 calls $0.35
+*** FLOP *** [5s 3s 3c]
+Main pot $0.89 | Rake $0.04
+Player0 checks
+Hero bets $0.50
+Player0 folds
+Uncalled bet ($0.50) returned to Hero
+Hero does not show
+*** SUMMARY ***
+Total pot $0.84 | Rake $0.04 | JP Fee $0.01
+Board [5s 3s 3c]
+Seat 3: Hero did not show and won $0.84
+`;
+  g = one(wp, 'ACR');
+  if (g) near(`${g.p}/${g.dead}/${g.bl}/${HH.replay(g).net}/${HH.replay(g).check.pot}/${g.rake}`, 'Player6,Player7,Player0,Hero,Player4/0,0,2,0,0/2,5,5,0,0/44/0/5', 'ACR');
+  near(JSON.stringify(HH.read(wp.replace('Fort Lupton 9-max', 'Miramar (Cap) 9-max')).skipped), '{"game":1}', 'ACR capped');
+
+  // PokerNow: a missed big blind is live, a missing small blind dead; the second run is left out; a straddle; Omaha
+  const log = (lines) => `entry,at,order\n${lines.map((x, i) => `"${x.replace(/"/g, '""')}",2024-09-10T20:27:${String(i % 60).padStart(2, '0')}.000Z,${1742000000 + i}`).reverse().join('\n')}`;
+  const A = '"Al, the @ man @ aaa-1"'; const B = '"Bo @ bbb_2"'; const C = '"Cy @ ccc3"';
+  const start = (k, game = 'No Limit Texas Hold\'em') => [`-- starting hand #${k}  (${game}) (dealer: ${A}) --`, `Player stacks: #1 ${A} (1000) | #4 ${B} (500) | #9 ${C} (700.50)`];
+  const hand1 = [...start(1), 'Your hand is A♠, 10♦', `${B} posts a small blind of 5`, `${C} posts a big blind of 10`, `${A} posts a missing small blind of 5`, `${A} posts a missed big blind of 10`,
+    `${A} checks`, `${B} raises to 40`, `${C} folds`, `${A} raises to 995 and go all in`, `${B} calls 500 and go all in`, 'Flop:  [2♥, 9♠, 10♣]', 'Turn: 2♥, 9♠, 10♣ [3♣]', 'River: 2♥, 9♠, 10♣, 3♣ [J♥]',
+    'Flop (second run):  [4♦, 8♥, A♥]', 'Turn (second run): 4♦, 8♥, A♥ [Q♠]', 'River (second run): 4♦, 8♥, A♥, Q♠ [5♣]', `Uncalled bet of 495 returned to ${A}`,
+    `${A} shows a 10♦, A♠.`, `${B} shows a K♥, K♦.`, `${B} collected 507.50 from pot with Pair, K's (combination: K♥, K♦, J♥, 10♣, 9♠)`, `${A} collected 507.50 from pot with Pair, A's on the second run (combination: A♥, A♠, Q♠, 10♦, 8♥)`, '-- ending hand #1 --'];
+  const hand2 = [...start(2), 'Your hand is 7♠, 2♦', `${B} posts a small blind of 5`, `${C} posts a big blind of 10`, `${A} folds`, `${B} folds`, 'Uncalled bet of 5 returned to "Cy @ ccc3"', `${C} collected 10 from pot`, '-- ending hand #2 --'];
+  const pn = log([...hand1, ...hand2, ...start(3, 'Pot Limit Omaha Hi'), '-- ending hand #3 --', ...start(4), `${B} posts a small blind of 5`, `${C} posts a big blind of 10`, `${A} posts a straddle of 20`, `${B} folds`, '-- ending hand #4 --', ...start(5), `${B} folds`]);
+  r = HH.read(pn);
+  near(JSON.stringify([r.hands.length, r.skipped, r.heroes]), JSON.stringify([2, { game: 1, straddle: 1, broken: 1 }, { 'Al, the @ man @ aaa-1': 2 }]), 'PokerNow: read, left out, and who you are');
+  if (r.hands.length === 2) near(r.hands.map((x) => `${x.b}/${x.dead}/${x.rit}/${HH.replay(x).net}`).join(' '), '2h9sTc3cJh/0,0,500/true/250 /0,0,0/false/0', 'PokerNow: boards, dead blind, results');
+  near(JSON.stringify(HH.read(log(hand2)).skipped), '{"noHero":1}', 'PokerNow: cards never shown, three players it could be');
+
+  near(JSON.stringify(HH.read(hu.replace('Hero: calls $4', 'Hero: calls $5')).bad), '{"err":"call","act":{"st":0,"who":"Hero","k":"c","x":5}}', 'where a broken PokerStars hand goes wrong');
+
+  // The bet nobody called is worked out without the antes: a big blind ante of 1, the BTN wins 0.5 + 1 + 1 + 2.5 - 1 ...
+  const bba = (hero) => {
+    const o = JSON.parse(WRITE.oh(lib.hands[0], 9)).ohh;
+    const act = (id, action, amount = 0, cards) => ({ player_id: id, action, amount, cards });
+    Object.assign(o, { players: [0, 1, 2].map((id) => ({ id, seat: id + 1, name: `P${id}`, starting_stack: 100 })), dealer_seat: 3, hero_player_id: hero, rounds: [
+      { street: 'Preflop', actions: [act(1, 'Post Ante', 1), act(0, 'Post SB', 0.5), act(1, 'Post BB', 1), act(hero, 'Dealt Cards', 0, ['Ah', 'Kd']), act(2, 'Raise', 2.5), act(0, 'Fold'), act(1, 'Call', 1.5)] },
+      { street: 'Flop', cards: ['2c', '7d', '9h'], actions: [act(1, 'Check'), act(2, 'Bet', 3), act(1, 'Fold')] }], pots: [{ amount: 6.5, rake: 0, player_wins: [{ player_id: 2, win_amount: 6.5 }] }] });
+    return HH.read(JSON.stringify({ ohh: o }));
+  };
+  near([2, 1].map((s) => HH.replay(bba(s).hands[0]).net / 100).join(), '4,-3.5', 'one ante and an uncalled bet');
+  // Cut short before anybody collects, or with money from elsewhere in the pot: left out, not read as a loss
+  const why = (text) => { const q = HH.read(text); return `${q.hands.length}/${q.bad && q.bad.err}`; };
+  near(why(wp.slice(0, wp.indexOf('*** SUMMARY'))), '0/short', 'ACR cut short');
+  near(why(hu.slice(0, hu.indexOf('Hero collected'))), '0/short', 'PokerStars cut short');
+  near(why(wp.replace('won $0.84', 'won $5.84')), '0/sum', 'more won than was put in');
+  const wxs = wx('alice raises 160 to 190 and is all-in\nHero calls 160', 'Hero collected 190 from pot\nalice collected 190 from pot');
+  near(`${why(wxs)} ${why(wxs.slice(0, wxs.indexOf('alice collected')))}`, '1/undefined 0/short', 'Winamax cut short in the middle of a split pot');
+  near(JSON.stringify(HH.read(wxs.replace('*** FLOP', 'Escape to Pot: total 50€\n*** FLOP')).skipped), '{"game":1}', 'Winamax: money the site adds to the pot');
+  // Raising a player who is all in is Winamax's own; elsewhere such a hand is wrong
+  near(why(hu.replace('villain: bets $4', 'villain: bets $344.40 and is all-in').replace('Hero: raises $10 to $14', 'Hero: raises $10 to $360')), '0/illegal', 'PokerStars: a raise that cannot be');
+  // Eleven at the table is more than the seats have names for: that hand is left out, the next one read
+  const eleven = hu.replace('Seat 1: Hero', `${Array.from({ length: 9 }, (_, i) => `Seat ${i + 3}: x${i} ($100 in chips)`).join('\n')}\nSeat 1: Hero`);
+  near(HH.read(`${eleven}\n\n${twice}`).hands.length, 1, 'eleven seats do not stop the rest');
+  // Names that are words of the language, and a player who changes his name in PokerNow
+  g = one(hu.replace(/villain/g, '__proto__'), 'a player called __proto__');
+  if (g) near(`${g.p}/${HH.replay(g).net}/${HH.valid(JSON.parse(JSON.stringify(g)))}`, '__proto__,Hero/1900/true', 'a player called __proto__');
+  const ren = (nm) => [...hand2.map((x) => x.replace(/Al, the @ man/g, nm))];
+  near(JSON.stringify(HH.read(log([...ren('Al'), ...ren('Alan')])).skipped), '{"noHero":2}', 'PokerNow: a new name, cards never shown: nobody is taken for you');
+  near(JSON.stringify(HH.read(log([...hand1, ...ren('Alan')])).heroes), '{"Al, the @ man @ aaa-1":1,"Alan @ aaa-1":1}', 'PokerNow: a new name, the same id');
+  // (heads-up the one who did not show is you, whoever the opponent; two who could be you: nobody is)
+  const h2 = (k, opp, mine) => ['-- starting hand #' + k + "  (No Limit Texas Hold'em) (dealer: \"Me @ me-1\") --", `Player stacks: #1 "Me @ me-1" (100) | #2 "${opp}" (100)`, `Your hand is ${mine}`, '"Me @ me-1" posts a small blind of 1', `"${opp}" posts a big blind of 2`,
+    '"Me @ me-1" calls 2', `"${opp}" checks`, 'Flop:  [2♥, 9♠, 10♣]', `"${opp}" checks`, '"Me @ me-1" checks', 'Turn: 2♥, 9♠, 10♣ [3♣]', `"${opp}" checks`, '"Me @ me-1" checks', 'River: 2♥, 9♠, 10♣, 3♣ [J♥]', `"${opp}" checks`, '"Me @ me-1" checks',
+    `"${opp}" shows a K♥, K♦.`, `"${opp}" collected 4 from pot`, `-- ending hand #${k} --`];
+  near(JSON.stringify(HH.read(log([...h2(1, 'Xi @ xi-1', '4♠, 5♦'), ...h2(2, 'Yo @ yo-1', '6♠, 5♦')])).heroes), '{"Me @ me-1":2}', 'PokerNow: heads-up, the other one showed');
+  near(JSON.stringify(HH.read(log([...h2(1, 'Xi @ xi-1', '4♠, 5♦'), ...h2(2, 'Xi @ xi-1', 'K♥, K♦')])).skipped), '{"noHero":2}', 'PokerNow: two who could be you');
+  // The same hand number at two sites is two hands
+  near(new Set([['Test', 'A'], ['Test', 'B']].map(([x, y]) => HH.read(WRITE.oh(lib.hands[0], 7).replace(`"network_name": "${x}"`, `"network_name": "${y}"`)).hands[0].id)).size, 2, 'Open Hand History: hand numbers');
+
+  // Open Hand History: GGPoker's hands are refused in it too; Omaha; a file cut short
+  const oh = WRITE.oh(lib.hands[0], 7);
+  r = HH.read([oh.replace('"network_name": "Test"', '"network_name": " GGNetwork"'), oh.replace('"Holdem"', '"Omaha"'), oh, oh.slice(0, 500)].join('\n'));
+  near(JSON.stringify([r.hands.length, r.skipped, r.other]), JSON.stringify([1, { game: 1, broken: 1 }, { gg: 1 }]), 'Open Hand History: left out');
+}
+
 // Days in a row (web/app.js streakOf, taken out of the page's script): today counts once, yesterday's run still stands
 {
   const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8');
@@ -334,10 +583,10 @@ near(JSON.stringify(r.heroes), JSON.stringify({ 'Big Fish 77': 1 }), 'heroes');
   near([[], at(3), at(2), at(1), at(-1, 0, 0, 1, 2, 3, 3), at(-2, 0, 1, 2), at(2, 4), [null], [['x']]].map(run).join(' '), '0 1t 1 0 5t 3 1 0 0', 'days in a row');
 }
 
-/* ---------- 3. a folder of real histories ---------- */
+/* ---------- 4. a folder of real histories ---------- */
 const dir = process.argv[2];
 if (dir) {
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.txt'));
+  const files = fs.readdirSync(dir).filter((f) => /\.(txt|ohh|csv)$/i.test(f));
   const tot = { hands: 0, skipped: {}, other: {}, potOff: 0, scope: {}, replayFail: 0 };
   for (const f of files) {
     let buf = fs.readFileSync(path.join(dir, f));

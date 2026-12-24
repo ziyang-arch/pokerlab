@@ -31,7 +31,7 @@ Object.assign(T.zh, {
   mhNoDb: '这个浏览器不让网页保存数据（比如无痕模式）：读入的手牌只在这一页里，关掉就没了。',
   // importing
   mhImportHead: '导入手牌历史',
-  mhImportNote: '支持 PokerStars 格式的无限注德州手牌历史（.txt），可以一次选多个文件；很多工具能把别的平台的手牌转成这个格式。现金局和锦标赛都可以读，但参考来自 6 人桌、100bb 的现金局，其他情况只能大致参考。',
+  mhImportNote: '可以读无限注德州的手牌历史：PokerStars、Winamax、ACR（2019 年以后的格式）的文本（.txt），PokerNow 的日志（.csv），Open Hand History（.ohh）。可以一次选多个文件；很多工具能把别的平台的手牌转成 PokerStars 格式。现金局和锦标赛都可以读，但参考来自 6 人桌、100bb 的现金局，其他情况只能大致参考。',
   mhGgNote: '暂不支持 GGPoker：GG 2026 年 10 月起禁止第三方工具，它的政策写明不许用第三方工具导入或转换手牌历史，上传可能让你的账号有风险。',
   mhPick: '选择文件…',
   mhPasteLabel: '或者把手牌历史粘贴在这里：',
@@ -44,10 +44,12 @@ Object.assign(T.zh, {
   mhNone: '没有读到可以分析的手牌',
   mhSkipped: '没有读入：{list}',
   mhSkip: { game: '不是无限注德州 {n} 手', straddle: '有 straddle {n} 手', blinds: '盲注不寻常（缺小盲、大盲不足额等）{n} 手',
-    noHero: '没有你的底牌（旁观的牌）{n} 手', broken: '记录不完整或读不通 {n} 手' },
-  mhOther: '这里面有别的平台的手牌（{list}），目前只读 PokerStars 格式',
+    noHero: '没有你的底牌，或者看不出哪个玩家是你 {n} 手', broken: '记录不完整或读不通 {n} 手' },
+  mhOther: '这里面有暂时读不了的格式（{list}）',
   mhOtherGg: '这里面有 GGPoker 的手牌（{n} 手）：暂不支持。GG 的政策禁止用第三方工具导入或转换手牌历史',
-  mhSites: { winamax: 'Winamax', '888': '888poker', party: 'partypoker', wpn: 'ACR / WPN', ipoker: 'iPoker', bovada: 'Bovada / Ignition', coinpoker: 'CoinPoker' },
+  mhSites: { '888': '888poker', party: 'partypoker', wpnOld: 'ACR 2019 年以前的格式', ipoker: 'iPoker', bovada: 'Bovada / Ignition', coinpoker: 'CoinPoker' },
+  mhBad: '第一处对不上的地方：{where}{why}', mhBadAt: '{x}，',
+  mhBadWhy: { turn: '这时候没轮到这个人', street: '这个行动不在这条街（上一条街没写完，或者多写了）', call: '跟注的数目不对', illegal: '这时候不能这样打，或者尺度不合规则', over: '这时候牌局已经结束了', short: '牌局没有打完', sum: '赢走的钱和放进底池的对不上' },
   mhFileErr: '{f} 读不出来',
   mhJsonAdded: '从文件里读入了 {n} 手新的手牌',
   mhJsonBad: '这个 JSON 文件不是“我的手牌”导出的文件',
@@ -127,7 +129,7 @@ Object.assign(T.en, {
   mhRetry: 'Try again',
   mhNoDb: 'This browser does not let pages keep data (private browsing?): the hands read stay on this page only and are gone when it closes.',
   mhImportHead: 'Import hand histories',
-  mhImportNote: 'Reads no-limit hold\'em hand histories in PokerStars format (.txt), several files at once; many tools convert other sites\' hands to it. Cash games and tournaments are read, but the references come from 6-max cash at 100bb, so anything else is graded only roughly.',
+  mhImportNote: 'Reads no-limit hold\'em hand histories: text from PokerStars, Winamax and ACR (as written since 2019) (.txt), PokerNow logs (.csv) and Open Hand History (.ohh), several files at once; many tools convert other sites\' hands to PokerStars format. Cash games and tournaments are read, but the references come from 6-max cash at 100bb, so anything else is graded only roughly.',
   mhGgNote: 'GGPoker is not supported for now: GG has banned third-party tools since October 2026, and its policy forbids using them to import or convert hand histories, so uploading them could put your account at risk.',
   mhPick: 'Choose files…',
   mhPasteLabel: 'Or paste hand histories here:',
@@ -140,10 +142,12 @@ Object.assign(T.en, {
   mhNone: 'No hands to analyse were found',
   mhSkipped: 'Left out: {list}',
   mhSkip: { game: '{n} not no-limit hold\'em', straddle: '{n} with a straddle', blinds: '{n} with unusual blinds (no small blind, a short big blind…)',
-    noHero: '{n} without your hole cards (hands you watched)', broken: '{n} cut short or unreadable' },
-  mhOther: 'This holds hands from other sites ({list}); only PokerStars format is read for now',
+    noHero: '{n} without your hole cards, or where nothing tells which player you are', broken: '{n} cut short or unreadable' },
+  mhOther: 'This holds a format that is not read yet ({list})',
   mhOtherGg: 'This holds GGPoker hands ({n}): not supported. GG\'s policy forbids importing or converting hand histories with third-party tools',
-  mhSites: { winamax: 'Winamax', '888': '888poker', party: 'partypoker', wpn: 'ACR / WPN', ipoker: 'iPoker', bovada: 'Bovada / Ignition', coinpoker: 'CoinPoker' },
+  mhSites: { '888': '888poker', party: 'partypoker', wpnOld: 'ACR before 2019', ipoker: 'iPoker', bovada: 'Bovada / Ignition', coinpoker: 'CoinPoker' },
+  mhBad: 'The first thing that does not fit: {where}{why}', mhBadAt: '{x}, ',
+  mhBadWhy: { turn: 'it is not this player\'s turn', street: 'this is not the street it belongs to (the one before is unfinished, or has too much)', call: 'the amount called is wrong', illegal: 'this cannot be played here, or not at this size', over: 'the hand is over by then', short: 'the hand is not finished', sum: 'what was won does not match what was put into the pot' },
   mhFileErr: 'could not read {f}',
   mhJsonAdded: '{n} new hands read from the file',
   mhJsonBad: 'This JSON file was not exported from My hands',
@@ -283,12 +287,13 @@ async function mhText(file) {
 }
 // Hand-history text: read, keep the new hands, and say what happened (MH.msg parts: [key, values, count])
 async function mhAddText(texts) {
-  const tot = { hands: [], skipped: {}, other: {} };
+  const tot = { hands: [], skipped: {}, other: {}, bad: null };
   for (const text of texts) {
     const r = HandHistory.read(text);
     tot.hands.push(...r.hands);
     for (const [k, v] of Object.entries(r.skipped)) tot.skipped[k] = (tot.skipped[k] || 0) + v;
     for (const [k, v] of Object.entries(r.other)) tot.other[k] = (tot.other[k] || 0) + v;
+    tot.bad = tot.bad || r.bad;
   }
   const n = await mhAdd(tot.hands);
   const parts = [];
@@ -297,6 +302,7 @@ async function mhAddText(texts) {
   if (tot.hands.length > n) parts.push(['mhDup', { n: prN(tot.hands.length - n) }]);
   const skips = Object.entries(tot.skipped).map(([k, v]) => [k, v]);
   if (skips.length) parts.push(['mhSkipped', { list: skips }]);
+  if (tot.bad) parts.push(['mhBad', tot.bad]);
   if (tot.other.gg) parts.push(['mhOtherGg', { n: prN(tot.other.gg) }]);
   const others = Object.keys(tot.other).filter((k) => k !== 'gg');
   if (others.length) parts.push(['mhOther', { list: others }]);
@@ -305,6 +311,11 @@ async function mhAddText(texts) {
 function mhMsgText(m) {
   const s = m.parts.map(([k, v, c]) => {
     if (k === 'mhSkipped') return t('mhSkipped', { list: v.list.map(([why, x]) => t('mhSkip')[why].replace('{n}', prN(x))).join(lang === 'zh' ? '，' : ', ') });
+    if (k === 'mhBad') { // (what to look at)
+      const x = v.act && r2(v.act.x);
+      const did = v.act && { f: t('aF'), x: t('aX'), c: `${t('aC')}${x ? ` ${x}` : ''}`, b: t('aB', { x }), r: x ? t('aR', { x }) : t('mhAllin') }[v.act.k];
+      return t('mhBad', { why: t('mhBadWhy')[v.err], where: v.act ? t('mhBadAt', { x: [t(`street${v.act.st}`), v.act.who, did].filter(Boolean).join(' ') }) : '' });
+    }
     if (k === 'mhOther') return t('mhOther', { list: v.list.map((x) => t('mhSites')[x] || x).join(', ') });
     if (k === 'mhFileErr') return t('mhFileErr', v);
     return t(c === 1 && T[lang][`${k}_1`] != null ? `${k}_1` : k, v);
@@ -322,7 +333,7 @@ async function mhImportFiles(input) {
   for (const f of files) {
     let text;
     try { text = await mhText(f); } catch (err) { parts.push(['mhFileErr', { f: f.name }]); continue; }
-    if (/^\s*\{/.test(text)) { // a file this page exported
+    if (/^\s*\{/.test(text) && !/^\s*\{\s*"ohh"/.test(text)) { // a file this page exported (not Open Hand History)
       const r = mhFromJson(text);
       if (r == null) parts.push(['mhJsonBad', {}]);
       else jsonAdded += await mhAdd(r);
@@ -543,7 +554,7 @@ function mhImportHtml(open) {
   return `<details class="mh-import"${open ? ' open' : ''}><summary>${t('mhImportHead')}</summary>`
     + `<p class="note">${t('mhImportNote')}</p><p class="note">${t('mhGgNote')}</p>`
     + `<div class="followup"><button class="btn primary" type="button" data-hact="pick">${t('mhPick')}</button>`
-    + '<input type="file" id="mh-file" multiple accept=".txt,.json,text/plain,application/json" hidden></div>'
+    + '<input type="file" id="mh-file" multiple hidden></div>' // (no accept: phones would grey out .ohh, a type they do not know)
     + `<label class="mh-paste-l" for="mh-paste">${t('mhPasteLabel')}</label>`
     + '<textarea id="mh-paste" class="mh-paste" rows="5" spellcheck="false" autocomplete="off" placeholder="PokerStars Hand #…"></textarea>'
     + `<div class="followup"><button class="btn" type="button" data-hact="paste">${t('mhPasteGo')}</button></div></details>`;
