@@ -89,7 +89,7 @@ const T = {
     lblFormat: '练法', f_hand: '整手（从头打到尾）', f_spot: '单题',
     lblReach: '打到', hs_all: '全部手牌', hs_flop: '至少到翻牌', hs_turn: '至少到转牌', hs_river: '至少到河牌',
     sessionHands: '本次 {m}/{n} 一致 · 可练 {pool} 手',
-    step: '第 {k}/{n} 个决定',
+    step: '第 {k} 个决定',
     cont: '继续这一手 →', toResult: '看这一手的结果 →', nextHand: '下一手 →', replayHand: '重打这一手',
     prevHead: '前面几步的分析', prevStep: '第 {k} 步 · {street}　你：{a}　{bot}：{b}',
     skipStep: '跳过这一步',
@@ -251,7 +251,7 @@ const T = {
     lblFormat: 'Practice', f_hand: 'Whole hands', f_spot: 'Single spots',
     lblReach: 'Reaches', hs_all: 'all hands', hs_flop: 'the flop', hs_turn: 'the turn', hs_river: 'the river',
     sessionHands: 'Session {m}/{n} matched · {pool} hands',
-    step: 'Decision {k} of {n}',
+    step: 'Decision {k}',
     cont: 'Continue the hand →', toResult: 'See how the hand ended →', nextHand: 'Next hand →', replayHand: 'Replay this hand',
     prevHead: 'The earlier steps', prevStep: 'Step {k} · {street} — You: {a} · {bot}: {b}',
     skipStep: 'Skip this step',
@@ -1131,7 +1131,9 @@ function renderDecision(h, q) {
   const [idx, pot, call, stack, sb] = q;
   const pos = positions(h.p.length)[h.hero];
   const street = h.a[idx][1];
-  const step = S.hand ? `<span class="step">${t('step', { k: S.cur[1] + 1, n: h.q.length })}</span>` : '';
+  // Which decision of the hand this is, without how many there are: the total would tell you whether the bot
+  // folds here (its last decision) or plays on.
+  const step = S.hand ? `<span class="step">${t('step', { k: S.cur[1] + 1 })}</span>` : '';
   let html = `<h2 tabindex="-1">${t('yourTurn', { pos })} ${cardsHtml(h.h[h.hero])}${step}</h2>`;
   html += `<div class="facts"><span>${t('pot')} <b>${bb(pot)}</b></span><span>${t('toCall')} <b>${bb(call)}</b></span>`
     + `<span>${t('stack')} <b>${bb(stack)}</b></span></div>`;
