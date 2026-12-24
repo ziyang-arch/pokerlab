@@ -597,7 +597,7 @@ table.t-freq td { min-width: 96px; }
   /* the challenge's lobby and report read better at a page width */
   .tourney > section:not(.t-bar), body.in-tourney.t-page .below,
   .preport > section, body.in-preport .below,
-  .myhands > section, body.in-hands .below { max-width: 920px; margin-left: auto; margin-right: auto; }
+  .myhands > section:not(.t-bar), body.in-hands .below { max-width: 920px; margin-left: auto; margin-right: auto; }
 }
 /* a narrow laptop window: the decision's buttons are a little narrower, so fold, call and skip share a line */
 @media (min-width: 1024px) and (max-width: 1279px) {
@@ -1053,7 +1053,7 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
 .stats-report { margin: 12px 0 4px; }
 /* and the way back from it, above its heading (practice.js) */
 .p-back { margin: 0 0 4px; }
-.p-report h2[tabindex="-1"]:focus { outline: none; }
+.p-report h2[tabindex="-1"]:focus, .myhands h2[tabindex="-1"]:focus { outline: none; }
 @media print { .p-back { display: none; } }
 
 /* My hands (web/hands.js): the practice report's page and classes, an import box, a results chart in the trackers'
@@ -1084,3 +1084,20 @@ table.stats.mh-table, table.stats.mh-st { max-width: 720px; }
 .mh-streets li, .mh-moves li { margin: 3px 0; }
 .mh-me { font-weight: 700; }
 .tl-g.g-na { color: var(--muted); }
+/* a hand typed in (web/entry.js): the table's form, a row of choices, and 52 cards to tap */
+.en-fields { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 6px 0; }
+.en-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }
+.en-fields input, .en-fields select { width: 6.6em; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.en-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.ghost.on { border-color: var(--accent); background: var(--hero-bg); font-weight: 600; }
+.en-cards { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; max-width: 520px; margin: 8px 0; }
+.en-c {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42px; padding: 0; cursor: pointer;
+  border: 1px solid #d6cdc3; border-radius: 5px; background: #fffdfb; line-height: 1.1; font-size: 14px;
+}
+.en-c i { font-style: normal; font-size: 12px; }
+.en-c.s { color: #2a2420; } .en-c.h { color: #c0392b; } .en-c.d { color: #3d6a9e; } .en-c.c_ { color: #3f7d4a; }
+.en-c:hover { border-color: var(--accent); }
+.en-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.en-c:disabled { opacity: .22; cursor: default; }
+@media (max-width: 520px) { .en-cards { gap: 2px; margin: 8px -8px; } }

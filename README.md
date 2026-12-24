@@ -321,6 +321,12 @@ never uploaded. [web/handhistory.js](web/handhistory.js) reads the text and repl
   when nothing tells. **GGPoker is not
   supported**, in Open Hand History either: since October 2026 GG bans third-party tools, and its policy forbids using
   them to import or convert hand histories.
+- **A hand typed in** ([web/entry.js](web/entry.js)), for live hands and apps that export none: the number of players,
+  your seat, the blinds, an ante and the stacks, then the hand on the trainer's table, action by action, with the cards
+  to tap or type. Amounts are in the stakes' own unit, with big blinds beside them. *Everyone folds to…* skips the seats
+  before the next one that matters; *Undo* goes back a step at a time; a hand half typed is kept for the next visit. Once
+  you have folded, the rest is not asked for. Cards nobody showed can be left out: then you say who won. No straddles,
+  the result leaves rake out, and there are no pot odds here: this is for hands that are over.
 - **The report:** results in bb/100 for cash hands, all-in adjusted (a hand run out after an all-in counts the equity
   you had, as trackers do) with a 95% range; the running totals, split into showdown and non-showdown winnings;
   results, VPIP and PFR by position; 13 tracker stats (VPIP, PFR, open, limp, steal, 3-bet, fold to 3-bet, c-bet,

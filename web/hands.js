@@ -1,5 +1,5 @@
-/* My hands (我的手牌): the hands you really played, read from PokerStars-format hand histories, graded by the rules
-   practice and the challenge use, and summed up as a tracker would.
+/* My hands (我的手牌): the hands you really played, read from hand histories or typed in (web/entry.js),
+   graded by the rules practice and the challenge use, and summed up as a tracker would.
 
    web/handhistory.js reads the text and replays each hand on the engine's table; this file keeps the hands, works the
    report out and draws it. Everything stays in this browser: the hands are kept in IndexedDB (database
@@ -54,7 +54,7 @@ Object.assign(T.zh, {
   mhJsonAdded: '从文件里读入了 {n} 手新的手牌',
   mhJsonBad: '这个 JSON 文件不是“我的手牌”导出的文件',
   // the report
-  mhEmpty: '还没有手牌。导入 PokerStars 格式的手牌历史，就能看到这份报告。',
+  mhEmpty: '还没有手牌。导入手牌历史，或者手动录入一手，就能看到这份报告。',
   mhSay: '我的手牌：{n} 手，现金局 {c} 手，锦标赛 {m} 手。',
   mhLead: '{n} 手，从{from}到{to}：现金局 {c} 手，锦标赛 {m} 手。你的名字：{names}。',
   mhLeadName: '{name}（{n} 手）',
@@ -110,12 +110,15 @@ Object.assign(T.zh, {
   mhMix: '加注 {r} · 跟注 {c} · 弃牌 {f}',
   mhYourMoves: '你的决定',
   mhStreetNone: '（没人行动）',
-  mhAllin: '全下',
+  mhAllin: '全下', mhAnte: '每人前注 {x}',
   mhRes: '结果 {x}', mhResAdj: '（全下调整 {x}）',
   // files
   mhExport: '导出 (.json)', mhImportJson: '导入 (.json)', mhClear: '清空我的手牌', mhClearAsk: '确定清空？再点一次',
   mhClearWarn: '会删掉这个浏览器里的 {n} 手牌，不能恢复。先导出可以留一份。',
   mhCleared: '已经清空了。',
+  // one hand: typed in, deleted
+  mhTyped: '手动录入',
+  mhDelete: '删除这手', mhDeleteAsk: '确定删除？再点一次', mhDeleteErr: '浏览器没能删除这手牌，它还在。再试一次',
 });
 Object.assign(T.en, {
   tabHands: 'My hands',
@@ -151,7 +154,7 @@ Object.assign(T.en, {
   mhFileErr: 'could not read {f}',
   mhJsonAdded: '{n} new hands read from the file',
   mhJsonBad: 'This JSON file was not exported from My hands',
-  mhEmpty: 'No hands yet. Import hand histories in PokerStars format to see this report.',
+  mhEmpty: 'No hands yet. Import hand histories, or type a hand in, to see this report.',
   mhSay: 'My hands: {n} hands, {c} cash, {m} tournament.',
   mhLead: '{n} hands, from {from} to {to}: {c} cash, {m} tournament. Your name: {names}.',
   mhLeadName: '{name} ({n} hands)',
@@ -207,11 +210,13 @@ Object.assign(T.en, {
   mhMix: 'raise {r} · call {c} · fold {f}',
   mhYourMoves: 'Your decisions',
   mhStreetNone: '(no action)',
-  mhAllin: 'all in',
+  mhAllin: 'all in', mhAnte: 'ante {x} each',
   mhRes: 'Result {x}', mhResAdj: ' (all-in adjusted {x})',
   mhExport: 'Export (.json)', mhImportJson: 'Import (.json)', mhClear: 'Clear my hands', mhClearAsk: 'Sure? Click again to clear',
   mhClearWarn: 'This deletes the {n} hands in this browser for good. Export first to keep a copy.',
   mhCleared: 'Cleared.',
+  mhTyped: 'typed in',
+  mhDelete: 'Delete this hand', mhDeleteAsk: 'Sure? Click again to delete', mhDeleteErr: 'The browser could not delete the hand: it is still there. Try again',
 });
 
 const MH_SLICE = 40; // ms of work at a time, between which the page responds
@@ -226,6 +231,7 @@ const MH = {
   base: null, // Pluribus's and the pros' stats and sizes (mhBaseline)
   busy: null, err: '', msg: null, armed: false, job: 0,
   list: 'recent', page: MH_PAGE, open: new Set(),
+  del: null, // the hand whose 删除 waits for its second click, by id
 };
 
 /* ---------- keeping the hands (IndexedDB) ---------- */
@@ -256,6 +262,7 @@ function mhTx(mode, fn) {
 const mhAll = () => mhTx('readonly', (st) => st.getAll());
 const mhPut = (recs) => mhTx('readwrite', (st) => { for (const r of recs) st.put(r); });
 const mhWipe = () => mhTx('readwrite', (st) => { st.clear(); });
+const mhDrop = (id) => mhTx('readwrite', (st) => { st.delete(id); });
 async function mhLoad() {
   if (MH.loaded) return;
   try {
@@ -440,7 +447,7 @@ function mhAggregate(rows) {
     if (r.cash) A.cash += 1; else A.mtt += 1;
     if (rec.t && (A.first == null || rec.t < A.first)) A.first = rec.t;
     if (rec.t && (A.last == null || rec.t > A.last)) A.last = rec.t;
-    const nm = rec.p[rec.hero];
+    const nm = rec.site === 'me' ? '' : rec.p[rec.hero]; // ('': typed in)
     A.names.set(nm, (A.names.get(nm) || 0) + 1);
     A.scope[a.scope] += 1;
     mhAddStats(A.stats, a.stats);
@@ -527,6 +534,7 @@ function mhRender() {
   mhBody();
   if (TOUR.view !== 'hands') return;
   const box = $('myhands');
+  if (EN.on) { box.innerHTML = enHtml(); return; } // a hand being typed in (web/entry.js)
   if (MH.err) {
     box.innerHTML = `<section class="card-box"><p class="empty-state">${t(MH.err)}</p>`
       + `<p><button class="btn" type="button" data-hact="retry">${t('mhRetry')}</button></p></section>`;
@@ -567,10 +575,11 @@ function mhHtml() {
     + `<div class="t-rhead"><h2 tabindex="-1">${t('mhHead')}</h2><div class="t-tools">${mhTools('ghost')}</div></div>`
     + `<p class="pr-lead">${t('mhIntro')}</p><p class="note">${t('mhPrivacy')}</p>`
     + (MH.db ? '' : `<p class="err">${t('mhNoDb')}</p>`)
-    + mhMsgHtml() + mhImportHtml(!MH.recs.length);
+    + mhMsgHtml() + `<div class="followup"><button class="btn" type="button" data-eact="open">${t(enDraft() ? 'enResume' : 'enOpen')}</button></div>`
+    + mhImportHtml(!MH.recs.length);
   if (!D || !D.rows.length) return `${html}<p class="empty-state">${t('mhEmpty')}</p></section>`;
   const { A } = D;
-  const names = [...A.names.entries()].sort((p, q) => q[1] - p[1]).map(([name, n]) => t('mhLeadName', { name: esc(name), n: prN(n) }));
+  const names = [...A.names.entries()].sort((p, q) => q[1] - p[1]).map(([name, n]) => t('mhLeadName', { name: name ? esc(name) : t('mhTyped'), n: prN(n) }));
   html += `<p class="pr-lead">${t('mhLead', { n: prN(A.n), from: A.first ? mhDateText(A.first) : '–', to: A.last ? mhDateText(A.last) : '–',
     c: prN(A.cash), m: prN(A.mtt), names: names.join(lang === 'zh' ? '，' : ', ') })}</p>`;
   html += `<p class="note">${t('mhScope', { s: prN(A.scope.std), a: prN(A.scope.approx), x: prN(A.scope.none) })}</p>`;
@@ -753,7 +762,8 @@ function mhDetailHtml(r) {
       : k === 'b' ? t('aB', { x: bb(r2(v / u)) }) : t('aR', { x: bb(r2(v / u)) });
     streets[st].push(`<span class="${s === rec.hero ? 'mh-me' : ''}">${esc(who(s))} ${esc(name)}</span>`);
   }
-  const sbBlind = `${esc(names[0][0])} ${bb(r2(rec.bl[0] / u))} · ${esc(names[1][0])} ${bb(r2(rec.bl[1] / u))}`;
+  const ante = Math.min(...rec.dead); // (0 unless every seat posts one: a returning player's dead blind is not an ante)
+  const sbBlind = `${esc(names[0][0])} ${bb(rec.bl[0] / u)} · ${esc(names[1][0])} ${bb(rec.bl[1] / u)}${ante ? ` · ${t('mhAnte', { x: bb(ante / u) })}` : ''}`;
   let html = '<div class="mh-detail"><ol class="mh-streets">';
   for (let st = 0; st < 4; st++) {
     const cards = st === 0 ? '' : st === 1 ? board.slice(0, 3).join('') : board.slice(0, st + 2).join('');
@@ -779,7 +789,27 @@ function mhDetailHtml(r) {
   }
   html += '</ul>';
   if (a.scope === 'approx' && why) html += `<p class="note">${t('mhApprox')}: ${esc(why)}</p>`;
-  return `${html}</div>`;
+  return `${html}${mhToolsHtml(rec.id)}</div>`;
+}
+// Under an open hand: deleting it
+function mhToolsHtml(id) {
+  return `<div class="followup"><button class="btn" type="button" data-hact="delete" data-id="${esc(id)}">${t(MH.del === id ? 'mhDeleteAsk' : 'mhDelete')}</button></div>`;
+}
+
+/* ---------- one hand: deleted ---------- */
+async function mhDelete(id) {
+  if (MH.del !== id) { MH.del = id; mhRedrawList(`[data-hact="delete"][data-id="${CSS.escape(id)}"]`); return; }
+  MH.del = null;
+  try { await mhDrop(id); } catch (err) {
+    console.error(err);
+    // (a browser without a database at all has the hand on this page only: nothing else to delete)
+    if (await mhDb().then(() => true, () => false)) { MH.msg = { parts: [['mhDeleteErr', {}]], err: true }; mhRender(); return; }
+  }
+  MH.msg = null;
+  MH.recs = MH.recs.filter((r) => r.id !== id);
+  const rows = MH.data.rows.filter((r) => r.rec.id !== id);
+  MH.data = { rows, A: mhAggregate(rows) };
+  mhRender();
 }
 
 /* ---------- entering, events ---------- */
@@ -800,7 +830,7 @@ async function mhRefresh() {
 }
 // Opening the view (tourney.js setView)
 async function handsEnter() {
-  MH.msg = null; MH.armed = false;
+  MH.msg = null; MH.armed = false; MH.del = null; EN.on = false;
   await mhRefresh();
   if (TOUR.view !== 'hands' || !MH.loaded || MH.err) return;
   const A = MH.data && MH.data.A;
@@ -811,6 +841,7 @@ function mhClick(e) {
   const el = e.target.closest('[data-hact]');
   const a = el ? el.dataset.hact : null;
   if (MH.armed && a !== 'clear') { MH.armed = false; if (TOUR.view === 'hands') mhRender(); }
+  if (MH.del && a !== 'delete') { MH.del = null; if (TOUR.view === 'hands' && $('mh-list')) mhRedrawList(); }
   if (!el) return;
   if (a === 'pick') { const f = $('mh-file'); if (f) f.click(); } else if (a === 'paste') mhImportPaste();
   else if (a === 'print') window.print();
@@ -818,6 +849,7 @@ function mhClick(e) {
   else if (a === 'clear') mhClear();
   else if (a === 'retry') mhRefresh();
   else if (a === 'practise') tourneyPractise(el.dataset.cat);
+  else if (a === 'delete') mhDelete(el.dataset.id);
   else if (a === 'list') { MH.list = el.dataset.list; MH.page = MH_PAGE; mhRedrawList('[data-hact="list"][aria-pressed="true"]'); } else if (a === 'more') {
     const before = MH.page;
     MH.page += MH_PAGE;
