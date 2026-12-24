@@ -33,7 +33,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 | Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`): whole hands or single spots; or `python3 scripts/quiz.py` |
 | Test your style: play 50–200 hands in Pluribus's seat, then see your style, your leaks and your score against Pluribus, GTO and the pros | the web trainer's challenge mode ([below](#challenge-mode-a-style-test)) |
 | Review your practice: progress by day, every answer graded against GTO and Pluribus, your style and leaks | the web trainer's practice report ([below](#practice-report)) |
-| Review the hands you really played: upload PokerStars hand histories, see every decision graded, your stats against Pluribus's and the pros', your leaks | the web trainer's *My hands* tab ([below](#my-hands-your-own-hand-histories)) |
+| Review the hands you really played: import hand histories, type a hand in or have a chatbot write it out, see every decision graded, your stats against Pluribus's and the pros', your leaks; share a hand as a link or a picture | the web trainer's *My hands* tab ([below](#my-hands-your-own-hand-histories)) |
 | See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
@@ -371,9 +371,11 @@ never uploaded. [web/handhistory.js](web/handhistory.js) reads the text and repl
   records of exactly that shape that replay are kept. *Clear my hands* (two clicks) deletes them from the browser.
 
 `node tests/hands_check.js` (also run by `tests/test_hands.py`) writes all 10,000 Pluribus hands out as PokerStars text
-and checks that each reads back as the same hand, with the same decisions, references and stats as the record; it
-also checks hands written by hand for antes, side pots, a 9-handed table, heads-up, run it twice and the hands left
-out. Give it a folder of `.txt` hand histories to read them all and check that every hand adds up.
+and checks that each reads back as the same hand, with the same decisions, references and stats as the record. It does
+the same with all 10,000 as Winamax, ACR, PokerNow and Open Hand History write them, typed in step by step, told in the
+short form, and sent as links; and it checks hands written by hand for antes, side pots, a 9-handed table, heads-up, run
+it twice, cards nobody saw, each format's own oddities and the hands left out. Give it a folder of hand histories
+(`.txt`, `.csv`, `.ohh`) to read them all and check that every hand adds up.
 
 ## Headline findings: Pluribus (6-max)
 
@@ -435,13 +437,14 @@ scripts/
 solver/              gto-solve: small Rust wrapper around postflop-solver (AGPL-3.0)
 index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/);
                      web/engine.js plays the challenge mode's hands and writes its report (web/tourney.js);
-                     web/practice.js draws the practice report; web/handhistory.js reads your own hand
-                     histories and web/hands.js draws My hands
+                     web/practice.js draws the practice report; My hands is web/hands.js, with
+                     web/handhistory.js (reads and replays your hands), web/formats.js (other sites' formats),
+                     web/entry.js (typing a hand in) and web/handimage.js (a hand as a picture)
 analysis/            generated reports, charts and stats.json for each bot
 docs/                knowledge base
 tests/               replay and evaluator checks against the recorded results; web data and GTO checks;
                      engine_check.js (Node) checks web/engine.js against all 10,000 hands; hands_check.js
-                     (Node) checks the hand-history reader
+                     (Node) checks your own hands: every format, typing in, links
 data/raw/            downloaded datasets (git-ignored)
 data/gto/            cached GTO solutions (git-ignored)
 ```

@@ -3,11 +3,11 @@
 Planned work that is not built yet: what it is for, the design we have agreed on so far, and what other tools charge
 for the same thing. Nothing in this file is live on the site.
 
-## Upload your own hands (phase 1 built)
+## Upload your own hands (phases 1 and 2 built)
 
-*Analysis and research done 2026-12-24. Phase 1 built the same day: the My hands tab (see the README), with
-PokerStars-format text, the layer-1 report and a JSON file. Still to do from phase 1: manual entry and sharing a
-hand as a link.*
+*Analysis and research done 2026-12-24. Phases 1 and 2 are built (see My hands in the README): PokerStars-format text and
+four more formats, manual entry, a prompt for the player's own chatbot, the layer-1 report, a JSON file, sharing a hand
+as a link or a picture, and days in a row on the practice page. Next is phase 3, which starts with measuring.*
 
 Players upload the hands they really played, online or live, and get a report like the practice report: every
 decision graded, their style against Pluribus and the pros, their leaks, and a way to drill each leak.
@@ -28,11 +28,15 @@ decision graded, their style against Pluribus and the pros, their leaks, and a w
 
 ### Inputs, in order
 
-1. **PokerStars-format text.** The de facto standard, and many converters write it.
-2. **Manual entry, street by street,** reusing the trainer's table. For live hands and for apps that export nothing.
-3. **"Ask your own AI".** The player describes a hand in words; the page writes a prompt that asks any chatbot (Claude,
-   ChatGPT, DeepSeek, Kimi…) to turn it into our format, and the player pastes the result back. It costs us nothing.
-4. **Later:** ACR/WPN, Winamax, Open Hand History (OHH JSON), PokerNow CSV logs; screenshots last.
+1. **PokerStars-format text** (built). The de facto standard, and many converters write it.
+2. **Manual entry, street by street,** reusing the trainer's table (built). For live hands and for apps that export
+   nothing.
+3. **"Ask your own AI"** (built). The player describes a hand in words; the page writes a prompt that asks any chatbot
+   (Claude, ChatGPT, DeepSeek, Kimi…) to turn it into our format, and the player pastes the result back. It costs us
+   nothing. Our format is a short form close to how a hand is told. A first version asked for PokerStars text, and small
+   models got the seats, the folds and the pot wrong; with the short form the page works those out itself.
+4. **ACR/WPN, Winamax, Open Hand History (OHH JSON), PokerNow CSV logs** (built; ACR's format before 2019 is not read).
+5. **Later:** screenshots.
 
 **GGPoker is not on the list for now.** GG banned third-party tools on 2026-10-15, enforced from 2026-12-01. Its
 Security & Ecology Policy (v20261029, §7.2, as quoted by our research; not re-checked on GG's own site) says: "User is
@@ -71,9 +75,9 @@ it; speed and memory must be measured before promising it.
 
 ### Phases
 
-1. **MVP: a "My hands" page.** PokerStars-format text and manual entry, the layer-1 report, and sharing a hand as a
-   link with the whole hand encoded in the URL (no server, as PokrShark does).
-2. A share image for chat groups, the AI prompt, more formats, daily streaks.
+1. **MVP: a "My hands" page (built).** PokerStars-format text and manual entry, the layer-1 report, and sharing a hand
+   as a link with the whole hand encoded in the URL (no server, as PokrShark does).
+2. **(Built.)** A share image for chat groups, the AI prompt, more formats, daily streaks.
 3. Layer-2 solving in the browser (measured on a computer first). An aggregated flop report: the flop's first decision
    in common 6-max 100bb single-raised and 3-bet pots across the 1,755 flops, solved in advance on our solving server.
    The files are small; the solving time is not yet measured.
@@ -81,8 +85,9 @@ it; speed and memory must be measured before promising it.
 
 ### Open decisions
 
-- GGPoker: no support, or support behind a clear warning about GG's policy.
-- When to start the MVP.
+- GGPoker: no support (as built), or support behind a clear warning about GG's policy.
+- Phase 3: whether an AGPL solver in the page is fine beside the MIT code, once its speed and memory are measured; and the
+  time on the solving server for the flop report.
 
 ## What other tools offer
 
