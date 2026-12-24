@@ -53,7 +53,7 @@ const T = {
     bFold: '弃牌', bCheck: '过牌', bCall: '跟注 {x}', bCallAllin: '跟注 {x}（全下）',
     betSizes: '下注（占底池比例）', raiseSizes: '加注到（当前注的倍数）',
     allin: '全下', potRaise: '底池', bSkip: '跳过', custom: '自定义 bb', go: '确定',
-    errBet: '下注要在 1bb 到 {max} 之间', errRaise: '加注要大于 {min}，最多 {max}',
+    errBet: '下注要在 1bb 到 {max} 之间', errRaise: '加注要大于 {min}，最多 {max}', errRaiseMin: '加注至少到 {min}，最多 {max}',
     same: '✓ 和 {bot} 同类动作', diff: '✗ 和 {bot} 不同', inMix: '≈ 不一样，但也在 {bot} 的混合策略里',
     youDid: '你：{a}', botDid: '{bot}：{a}',
     sizeCmp: '尺度：你 {a}% · {bot} {b}%（占底池）', sizeNoteRaise: '加注按“加注幅度 ÷ 跟注后底池”算。',
@@ -82,7 +82,7 @@ const T = {
       ['analysis/pluribus/REPORT.md', 'Pluribus 数据报告'], ['docs/resources.md', '书、课程与工具']],
     credits: '数据：Pluribus 对职业玩家的 10,000 手（Brown & Sandholm, Science 2019，由 uoftcprg/phh-dataset 转换）。DeepStack 对职业玩家的手牌（Moravčík 等, Science 2017）。',
     disclaimer: '个人学习项目，仅供练习：不涉及真钱，请不要在真钱牌局中边打边用。与 Pluribus、DeepStack 的作者及其所属机构（Meta、卡内基梅隆大学、阿尔伯塔大学等）无关。',
-    spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
+    spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注（不在大盲）', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
     sample: '（随机抽样 {n} 手）',
     lblFormat: '练法', f_hand: '整手（从头打到尾）', f_spot: '单题',
     lblReach: '打到', hs_all: '全部手牌', hs_flop: '至少到翻牌', hs_turn: '至少到转牌', hs_river: '至少到河牌',
@@ -183,7 +183,7 @@ const T = {
     // phones: the button the filters fold away behind, with the choices in use in short
     filtersBtn: '筛选', fs_hand: '整手', fs_spot: '单题', fsReach: '{x}', fsAllStreets: '全部街',
     fs_mistakes: '错题本', fs_gto: '有 GTO 解',
-    navView: '练习或挑战赛', navFilters: '筛选', // names of the two navigation landmarks, for screen readers
+    navView: '练习、挑战赛和练习报告', navFilters: '筛选', // names of the two navigation landmarks, for screen readers
   },
   en: {
     title: 'Poker AI trainer',
@@ -210,7 +210,7 @@ const T = {
     bFold: 'Fold', bCheck: 'Check', bCall: 'Call {x}', bCallAllin: 'Call {x} (all-in)',
     betSizes: 'Bet (share of pot)', raiseSizes: 'Raise to (multiple of the current bet)',
     allin: 'All-in', potRaise: 'Pot', bSkip: 'Skip', custom: 'custom bb', go: 'Go',
-    errBet: 'A bet must be between 1bb and {max}', errRaise: 'A raise must be above {min} and at most {max}',
+    errBet: 'A bet must be between 1bb and {max}', errRaise: 'A raise must be above {min} and at most {max}', errRaiseMin: 'A raise must be to at least {min} and at most {max}',
     same: '✓ Same kind of action as {bot}', diff: '✗ Different from {bot}', inMix: '≈ Different, but part of {bot}\'s mix',
     youDid: 'You: {a}', botDid: '{bot}: {a}',
     sizeCmp: 'Size: you {a}% · {bot} {b}% of the pot', sizeNoteRaise: 'Raises are measured as the raise increment ÷ the pot after calling.',
@@ -239,7 +239,7 @@ const T = {
       ['analysis/pluribus/REPORT.md', 'Pluribus report'], ['docs/resources.md', 'Books, courses and tools']],
     credits: 'Data: Pluribus vs. pros, 10,000 hands (Brown & Sandholm, Science 2019, converted by uoftcprg/phh-dataset). DeepStack vs. pros (Moravčík et al., Science 2017).',
     disclaimer: 'A personal study project, for practice only: no real money is involved, and it is not for use during real-money games. Not affiliated with the authors of Pluribus or DeepStack or their institutions (Meta, Carnegie Mellon University, the University of Alberta and others).',
-    spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
+    spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open (not BB)', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
     sample: ' (random sample of {n} hands)',
     lblFormat: 'Practice', f_hand: 'Whole hands', f_spot: 'Single spots',
     lblReach: 'Reaches', hs_all: 'all hands', hs_flop: 'the flop', hs_turn: 'the turn', hs_river: 'the river',
@@ -340,7 +340,7 @@ const T = {
     foldMany: 'fold',
     filtersBtn: 'Filters', fs_hand: 'Whole hands', fs_spot: 'Single spots', fsReach: 'reaches {x}', fsAllStreets: 'all streets',
     fs_mistakes: 'Mistakes', fs_gto: 'GTO spots',
-    navView: 'Practice or challenge', navFilters: 'Filters',
+    navView: 'Practice, challenge and practice report', navFilters: 'Filters',
   },
 };
 
@@ -737,8 +737,9 @@ function answer(kind, to) {
   if (kind === 'raise') frac = (to - sb) / (pot + call);
   const same = GROUP[kind] === GROUP[a[2]];
   let mix = null;
-  if (spot && d.grids[spot]) {
-    const f = d.grids[spot][handClass(h.h[h.hero])];
+  const grid = spotGrid(d, h, spot);
+  if (grid) {
+    const f = grid[handClass(h.h[h.hero])];
     if (f) {
       const n = Object.values(f).reduce((x, y) => x + y, 0);
       const mine = Object.entries(f).filter(([k]) => GROUP[k] === GROUP[kind]).reduce((x, [, v]) => x + v, 0);
@@ -844,10 +845,13 @@ function renderGto(d, h, A) {
   return html;
 }
 
+/* The sizes on offer at quiz spot q: bets where the street has no bet yet, else raises. The big blind's option
+   preflop (nothing to call, but the street has the big blind's bet) is a raise too, to at least twice the bet. */
+const bbOption = (q) => q[2] === 0 && q[4] > 0;
 function presets(q) {
   const [, pot, call, stack, sb] = q;
   const out = [];
-  if (call === 0) {
+  if (call === 0 && !bbOption(q)) {
     for (const p of [0.25, 0.33, 0.5, 0.75, 1, 1.5, 2]) {
       const to = r2(pot * p);
       if (to >= 1 && to < stack) out.push({ label: `${Math.round(p * 100)}%`, to });
@@ -860,7 +864,7 @@ function presets(q) {
   const seen = new Set();
   const add = (label, to) => {
     to = r2(to);
-    if (to > sb && to < maxTo && !seen.has(to)) { seen.add(to); out.push({ label, to }); }
+    if ((call > 0 ? to > sb : to >= 2 * sb) && to < maxTo && !seen.has(to)) { seen.add(to); out.push({ label, to }); }
   };
   for (const m of [2, 2.5, 3, 4]) add(`${m}x`, sb * m);
   add(t('potRaise'), sb + pot + call);
@@ -1133,8 +1137,35 @@ function mixParts(f) {
   return { r: (100 * g.aggressive) / n, c: (100 * g.passive) / n, f: (100 * g.fold) / n };
 }
 
-function renderRange(d, spot, cls) {
-  const grid = d.grids[spot];
+/* The bot's chart at quiz spot `spot` of hand h ({hand class: {action: count}}), or null, for the seats it is made
+   from (pokerlab/stats.py), as the challenge's engine reads it (web/engine.js gridMix): the data's 'vs open: all'
+   counts every seat facing an open, the big blind too, and the big blind has its own chart ('vs open: BB'), so the
+   other seats get it less the big blind's hands; 'vs 3-bet: as opener' counts the opener's answers only, so a seat
+   that limped or called before facing two raises gets none. */
+const NOT_BB = new WeakMap(); // the bot's data -> its 'vs open: all' less the big blind's hands
+function spotGrid(d, h, spot) {
+  const grid = spot && d.grids ? d.grids[spot] : null;
+  if (!grid) return null;
+  if (spot === 'vs 3-bet: as opener') {
+    const open = h.a.find((a) => a[1] === 0 && (a[2] === 'r' || a[2] === 'b')); // the first raise preflop
+    return open && open[0] === h.hero ? grid : null;
+  }
+  const bbGrid = spot === 'vs open: all' ? d.grids['vs open: BB'] : null;
+  if (!bbGrid) return grid;
+  let g = NOT_BB.get(d);
+  if (!g) {
+    g = {};
+    for (const [cls, cell] of Object.entries(grid)) {
+      const less = bbGrid[cls] || {};
+      const left = Object.entries(cell).map(([k, v]) => [k, v - (less[k] || 0)]).filter(([, v]) => v > 0);
+      if (left.length) g[cls] = Object.fromEntries(left);
+    }
+    NOT_BB.set(d, g);
+  }
+  return g;
+}
+
+function renderRange(grid, cls) {
   let html = '<div class="grid13">';
   for (let i = 0; i < 13; i++) {
     for (let j = 0; j < 13; j++) {
@@ -1346,8 +1377,9 @@ function renderStudy(d, h, q) {
     if (A.inMix) mr += `<p class="note">${t('partOfMix', { p: Math.round((100 * A.mix.mine) / A.mix.n) })}</p>`;
     else if (!A.same) mr += `<p class="note">${t('neverDoes', { bot })}</p>`;
   }
-  if (spot && d.grids[spot]) {
-    mr += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(spot, h)) })}</h3>${renderRange(d, spot, cls)}`
+  const grid = spotGrid(d, h, spot);
+  if (grid) {
+    mr += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(spot, h)) })}</h3>${renderRange(grid, cls)}`
       + `<p class="note">${t('rangeNote')}</p></div>`;
   }
   if (mr) html += `<div class="mixrange">${mr}</div>`;
@@ -1587,13 +1619,16 @@ function customSubmit(e) {
   if (!Number.isFinite(v)) return;
   // a size that cannot be played: say why, keep what was typed and the focus in the box
   const refuse = (err) => { S.err = err; S.customVal = typed; render(); const box = $('custom-bb'); if (box) box.focus({ preventScroll: true }); };
-  if (call === 0) {
+  if (call === 0 && !bbOption(q)) {
     if (v < Math.min(1, stack) || v > stack + 1e-9) { refuse(['errBet', { max: bb(stack) }]); return; }
     answer('bet', r2(v));
   } else {
-    const maxTo = r2(stack + (sb - call));
-    if (v <= sb || v > maxTo + 1e-9) { refuse(['errRaise', { min: bb(sb), max: bb(maxTo) }]); return; }
+    // rounded first, so that the size checked is the size played; at the big blind's option a raise goes to at
+    // least twice the bet (all-in may be less)
     v = r2(v);
+    const maxTo = r2(stack + (sb - call));
+    const low = call > 0 ? v <= sb : v < 2 * sb - 1e-9 && v !== maxTo;
+    if (low || v > maxTo + 1e-9) { refuse([call > 0 ? 'errRaise' : 'errRaiseMin', { min: bb(call > 0 ? sb : 2 * sb), max: bb(maxTo) }]); return; }
     answer('raise', v);
   }
 }
@@ -1630,7 +1665,8 @@ function onClick(e) {
 }
 
 function onKey(e) {
-  if (document.body.classList.contains('in-tourney')) return; // web/tourney.js has its own keys
+  // web/tourney.js has its own keys; the practice report (web/practice.js) has none of these
+  if (document.body.classList.contains('in-tourney') || document.body.classList.contains('in-preport')) return;
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();

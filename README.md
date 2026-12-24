@@ -32,6 +32,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 |---|---|
 | Practise: sit in the bot's seat and compare your choice with its own | the web trainer (`index.html`): whole hands or single spots; or `python3 scripts/quiz.py` |
 | Test your style: play 50–200 hands in Pluribus's seat, then see your style, your leaks and your score against Pluribus, GTO and the pros | the web trainer's challenge mode ([below](#challenge-mode-a-style-test)) |
+| Review your practice: progress by day, every answer graded against GTO and Pluribus, your style and leaks | the web trainer's practice report ([below](#practice-report)) |
 | See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
@@ -216,6 +217,67 @@ tests/engine_check.js` (run by `pytest`) replays all 10,000 hands on the engine,
 result against the record, and checks that the pros model in all six seats plays close to the pros'
 real stats.
 
+## Practice report
+
+The trainer logs every practice answer in the browser (the latest 20,000; a skipped decision is not an answer). Its
+third tab, *练习报告 / Practice report* ([web/practice.js](web/practice.js)), turns the log into a report like the
+challenge's, only more exact: every practice spot is a decision Pluribus really faced, so its own action there is on
+record, and most heads-up postflop spots have a GTO answer, so what your choice gives up is computed, not estimated.
+Each answer is graded by the challenge's rules (`gradeDecision` in [web/tourney.js](web/tourney.js)): by GTO's EV loss
+as a share of the pot where the spot is solved, otherwise by how often Pluribus (its preflop chart, or its action) and
+the pros make that choice. `PokerEngine.spotRefs` gives a practice spot the same references a challenge decision at
+that spot gets; `node tests/engine_check.js` checks this at every quiz spot and at the challenge decisions it plays.
+Pluribus's preflop chart is used for the seats it was made from: the data's *facing an open* chart counts the big
+blind's hands too, and the big blind has a chart of its own, so the other seats get it less the big blind's hands (in
+practice, the challenge and this report alike); the *opener facing a 3-bet* chart is used for the opener only. The
+engine check confirms that each chart, averaged over the quiz spots it is used at, is what Pluribus did there.
+
+The report has:
+
+- a head: how many answers over which days, how many at solved spots, the share graded best or good, how often you
+  took Pluribus's kind of action, and GTO's EV loss per answer next to Pluribus's at the same spots;
+- progress by day: the share graded best or good and the share like Pluribus, with each day's grades underneath (the
+  lines are dashed into days with fewer than 10 answers);
+- the GTO spots: the EV given up so far, yours and Pluribus's at the same spots, and both of you grade by grade;
+- grades by street, by GTO and by frequency apart;
+- style in each of the challenge's 19 kinds of spot: your fold / check-call / bet-raise mix against what Pluribus did at
+  the same spots, and GTO's mix where solved (with yours on those solved spots). A gap is flagged only when it is both
+  large (10 points) and sure (|z| ≥ 2), and the looser / tighter, more / less aggressive verdict needs the same kind
+  of evidence;
+- bet sizes by street, yours against Pluribus's (median and middle half, % of the pot);
+- leaks: kinds of spot where GTO says you give up at least 1% of the pot per answer more than Pluribus, then the surest
+  frequency gaps (postflop against GTO's mix where at least 8 answers of the kind are solved, otherwise against what
+  Pluribus did; a gap GTO says costs under 1% of the pot per answer beyond Pluribus comes last, marked as cheap), each
+  with *Practise these*;
+- every answer, newest first, with its grade, the reason and *Practise again*.
+
+An answer at a spot you answered before (the mistakes book, *Practise again*, a spot dealt again) is a repeat: you may
+have seen what Pluribus and GTO did there. The head's shares, progress by day and the GTO comparison count only your
+first answer at each spot (repeats are counted per day); the grades and the list of answers keep every answer. In the
+style section a spot answered k times still has only one action of Pluribus's, so its answers count together in z
+(k + k² times one answer's variance) and repeats do not make a gap look surer.
+
+Limits: Pluribus's action at a spot is one sample of a mixed strategy (its preflop chart gives the frequencies;
+postflop there is only that one action), GTO covers heads-up postflop spots only (and a few of those have no solve),
+and the solves have their own error (under 1% of the pot on average: 0.65% over the 4,082 solved spots). Practice not
+in the log (from before it began, cleared, or beyond its limit) kept only totals per street, which the report shows
+apart: the per-street totals less the answers in the log that this browser logged itself.
+
+**Saving it.** *Print / save as PDF* prints the report alone, as the challenge's does. *Export (.json)* saves
+`pokerlab-practice-<date>-<time>.json` in a versioned format (`"format": "pokerlab-practice", "version": 1`): the raw
+`log` (`[time in ms, hand id, action index, kind, amount bet or raised to or null, "h" whole hand | "s" single spot]`,
+and an optional seventh field `"i"` on an entry imported from another browser's file; this is what an import reads),
+`answers` (one per logged answer: the spot, your action and Pluribus's, whether it is a repeat, GTO's options and EV
+losses, the grade, its basis and reason, and Pluribus's own grade) and `summary` (the report's numbers). The optional
+`device` is a random id of the exporting browser, so that a file imported back into the browser that exported it
+(say after clearing) counts as that browser's own answers again. Every field is listed in `web/practice.js`
+("files"). *Import (.json)* merges a file into this browser's log: it checks each entry against this site's data,
+skips entries already there (same time, hand and action), marks the others from another browser `"i"`, keeps the
+latest 20,000 and says what it did; a file it cannot read changes nothing. A bet logged at the big blind's option
+(older versions of the trainer offered bets there; it now offers raises to at least 2bb) is read as a raise, or as a
+check when it is no more than the big blind. *Clear the log* (two clicks) deletes the log only, not the per-street
+totals or the mistakes.
+
 ## Headline findings: Pluribus (6-max)
 
 From [the report](analysis/pluribus/REPORT.md). "Pros" = the human players at the same tables.
@@ -274,7 +336,8 @@ scripts/
   gto_remote.py      pack jobs, run them on another machine, merge the results; gto_fetch.sh fetches them
 solver/              gto-solve: small Rust wrapper around postflop-solver (AGPL-3.0)
 index.html, web/     the web trainer: static page, no build step (web/app.js, web/style.css, web/data/);
-                     web/engine.js plays the challenge mode's hands and writes its report
+                     web/engine.js plays the challenge mode's hands and writes its report (web/tourney.js);
+                     web/practice.js draws the practice report
 analysis/            generated reports, charts and stats.json for each bot
 docs/                knowledge base
 tests/               replay and evaluator checks against the recorded results; web data and GTO checks;

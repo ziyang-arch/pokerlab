@@ -6,7 +6,7 @@
 <title>Poker AI trainer</title>
 <meta name="description" content="Sit in Pluribus's or DeepStack's seat, decide, then see what the superhuman poker AI did.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
-<link rel="stylesheet" href="web/style.css?v=4c57a245b3">
+<link rel="stylesheet" href="web/style.css?v=404a954e7f">
 </head>
 <body>
 <header class="top">
@@ -17,6 +17,7 @@
   <nav class="tabs" aria-label="View">
     <button id="tab-train" type="button" data-view="train"></button>
     <button id="tab-tourney" type="button" data-view="tourney"></button>
+    <button id="tab-report" type="button" data-view="report"></button>
   </nav>
   <span id="session" class="session"></span>
   <div class="top-links">
@@ -53,6 +54,8 @@
      and a live region is only heard if it stays in the page, so this one lives outside it. -->
 <p id="t-live" class="sr-only" aria-live="polite"></p>
 <div id="tourney" class="tourney" hidden></div>
+<!-- The practice report (web/practice.js): your practice answers, graded against Pluribus and GTO. -->
+<div id="preport" class="preport" hidden></div>
 
 <section class="card-box below">
   <div id="stats"></div>
@@ -74,8 +77,9 @@
 
 <noscript>This trainer needs JavaScript.</noscript>
 <script src="web/engine.js?v=e1fd15ec4c"></script>
-<script src="web/app.js?v=c34c53aaad"></script>
+<script src="web/app.js?v=a1691dbc07"></script>
 <script src="web/analytics.js?v=03cd0cf7e3"></script>
-<script src="web/tourney.js?v=49c4c14b6e"></script>
+<script src="web/tourney.js?v=8766277838"></script>
+<script src="web/practice.js?v=1e89e4f666"></script>
 </body>
 </html>

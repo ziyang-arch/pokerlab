@@ -8,7 +8,7 @@
    (or saves as a PDF) on its own, and challenges go to and from JSON files: see "printing" and "files" below. */
 
 Object.assign(T.zh, {
-  tabTrain: '练习', tabTourney: '挑战赛', tYouName: '你',
+  tabTrain: '练习', tabTourney: '挑战赛', tabReport: '练习报告', tYouName: '你',
   tNoEngine: '挑战赛的引擎还没装好，过一阵再来。',
   tLoading: '正在载入牌局…',
   tLoadError: '载入挑战赛的数据失败了，刷新页面再试一次。',
@@ -166,7 +166,7 @@ Object.assign(T.zh, {
   tHistLine: '第 {k} 场 · {n} 手', // the history on a phone, one challenge per item
 });
 Object.assign(T.en, {
-  tabTrain: 'Practice', tabTourney: 'Challenge', tYouName: 'You',
+  tabTrain: 'Practice', tabTourney: 'Challenge', tabReport: 'Practice report', tYouName: 'You',
   tNoEngine: 'The challenge engine is not installed yet. Check back later.',
   tLoading: 'Loading the hands…',
   tLoadError: 'Could not load the challenge data. Reload the page and try again.',
@@ -322,7 +322,7 @@ Object.assign(T.en, {
 });
 
 const TOUR = {
-  view: load('view', 'train'), // 'train' or 'tourney'
+  view: load('view', 'train'), // 'train', 'tourney' or 'report' (the practice report, web/practice.js)
   state: 'lobby', // 'lobby' | 'play' | 'report'
   lib: null,
   loading: false,
@@ -499,23 +499,24 @@ function tourneyPractise(cat) {
 }
 
 /* ---------- drawing ---------- */
+const VIEW_HASH = { tourney: '#tourney', report: '#report' }; // (practice has none)
 function setView(v) {
   TOUR.view = v; save('view', v);
   TOUR.msg = null; TOUR.ask = null; TOUR.rmsg = null;
   tourneyBody(); // (here too: the practice view is not drawn by tourneyRender, and a report's classes must not stay)
   $('tourney').hidden = v !== 'tourney';
-  if (location.hash !== (v === 'tourney' ? '#tourney' : '') && history.replaceState) {
-    history.replaceState(null, '', v === 'tourney' ? '#tourney' : location.pathname + location.search);
-  }
-  if (v === 'tourney') tourneyEnter(); else render();
+  $('preport').hidden = v !== 'report';
+  const hash = VIEW_HASH[v] || '';
+  if (location.hash !== hash && history.replaceState) history.replaceState(null, '', hash || location.pathname + location.search);
+  if (v === 'tourney') tourneyEnter(); else if (v === 'report') practiceEnter(); else render();
   tourneyTabs();
   tourneyLive();
 }
 function tourneyTabs() {
-  $('tab-train').textContent = t('tabTrain');
-  $('tab-tourney').textContent = t('tabTourney');
-  $('tab-train').classList.toggle('on', TOUR.view === 'train');
-  $('tab-tourney').classList.toggle('on', TOUR.view === 'tourney');
+  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney'], ['report', 'tab-report', 'tabReport']]) {
+    $(id).textContent = t(key);
+    $(id).classList.toggle('on', TOUR.view === v);
+  }
 }
 async function tourneyEnter() {
   tourneyRender();
@@ -528,6 +529,9 @@ async function tourneyEnter() {
 function tourneyBody() {
   const on = TOUR.view === 'tourney';
   document.body.classList.toggle('in-tourney', on);
+  // the practice report (web/practice.js): its own page; p-report-on, a report on the page, is set there
+  document.body.classList.toggle('in-preport', TOUR.view === 'report');
+  if (TOUR.view !== 'report') document.body.classList.remove('p-report-on');
   document.body.classList.toggle('t-page', on && !(TOUR.state === 'play' && TOUR.v));
   document.body.classList.toggle('t-report-on', on && TOUR.state === 'report' && !!TOUR.report && !!TOUR.lib && !TOUR.err);
 }
@@ -1882,7 +1886,8 @@ function tourneyInit() {
   if (location.hash === '#tourney') TOUR.view = 'tourney';
   tourneyBody();
   $('tourney').hidden = TOUR.view !== 'tourney';
+  $('preport').hidden = TOUR.view !== 'report';
   tourneyTabs();
-  if (TOUR.view === 'tourney') tourneyEnter();
+  if (TOUR.view === 'tourney') tourneyEnter(); // (the practice report starts itself: web/practice.js)
 }
 tourneyInit();
