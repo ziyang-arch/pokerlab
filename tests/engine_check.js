@@ -258,6 +258,85 @@ if (!B.busted || B.stack !== 0 || B.bustedAt !== B.hands.length || !RB.busted ||
 console.log(`${shortRuns} hands played with 7/30/160bb; shoving every hand runs out at hands ${B.rebuys.join(', ')} `
   + `(rebuys) and ${B.bustedAt} (DQ); Pluribus's record over that run would run out at ${RB.scores.chips.pluribusBustAt}`);
 
+// 8. practice spots (web/practice.js): PokerEngine.spotRefs gives a quiz spot the references a challenge decision
+// at that spot gets in the report. At every quiz spot: the mixes sum to 1, the category is spotCategory's, and
+// Pluribus's chart (plu) is there only preflop, for the seats the chart is made from (pokerlab/stats.py): the quiz's
+// 'vs open: all' less the big blind's own chart (which stats.py counts in it too), and 'vs 3-bet: as opener' only
+// for the opener (spots.py names the spot of a seat that limped or called first after it as well). Each chart is
+// Pluribus's record, so over the quiz spots it is used at, its average mix must be what Pluribus did there (the quiz
+// leaves out only hands the chart always folds, every one of them); the chart with the big blind's hands in it was
+// off by 13 points of folds. At every decision of the challenges above that was still on the record: spotRefs at
+// the same action equals the report's decision.
+const sum3 = (m) => m.r + m.c + m.f;
+const GRP = { f: 'f', x: 'c', c: 'c', b: 'r', r: 'r', fold: 'f', check: 'c', call: 'c', bet: 'r', raise: 'r' };
+let refSpots = 0;
+let refCharts = 0;
+let notOpener = 0;
+const chartUse = {}; // chart name -> { n, chart: summed mix, rec: Pluribus's actions by group }
+const allG = main.grids['vs open: all'];
+const bbG = main.grids['vs open: BB'];
+for (const [cls, cell] of Object.entries(bbG)) { // the big blind's chart is a part of 'vs open: all'
+  for (const [k, v] of Object.entries(cell)) if (!allG[cls] || !(allG[cls][k] >= v)) fail(`vs open: BB ${cls} ${k} ${v} is not in vs open: all`);
+}
+for (const h of main.hands) {
+  for (const q of h.q) {
+    const r = E.spotRefs(lib, h, q);
+    const at = `${h.id} action ${q[0]}`;
+    refSpots++;
+    if (!['r', 'c', 'f'].every((k) => r.pros[k] >= 0) || Math.abs(sum3(r.pros) - 1) > 0.012) fail(`${at}: pros mix ${JSON.stringify(r.pros)}`);
+    if (r.category !== E.spotCategory(h, q)) fail(`${at}: category ${r.category} vs ${E.spotCategory(h, q)}`);
+    if (h.a[q[0]][1] > 0) {
+      if (r.plu !== null) fail(`${at}: a chart postflop`);
+      continue;
+    }
+    const sn = E._.spotSnapshot(h, q);
+    const spot = q[5] === 'vs 3-bet: as opener' && sn.opener !== sn.seat ? null : q[5] || null;
+    if (spot !== (q[5] || null)) notOpener++;
+    if (E._.preflopSpot(sn) !== spot) fail(`${at}: engine spot ${E._.preflopSpot(sn)} vs quiz ${q[5]}`);
+    const cls = E._.handClass(h.h[h.hero]);
+    let cell = spot && main.grids[spot] ? main.grids[spot][cls] : null;
+    if (cell && spot === 'vs open: all') {
+      const less = bbG[cls] || {};
+      cell = Object.fromEntries(Object.entries(cell).map(([k, v]) => [k, v - (less[k] || 0)]).filter(([, v]) => v > 0));
+    }
+    const n = cell ? Object.values(cell).reduce((x, y) => x + y, 0) : 0;
+    if (!n !== !r.plu) fail(`${at}: chart ${spot} cell ${JSON.stringify(cell)}, plu ${JSON.stringify(r.plu)}`);
+    if (r.plu) {
+      refCharts++;
+      const off = (k) => Math.abs(r.plu[k] - Object.entries(cell).filter(([a]) => GRP[a] === k).reduce((x, [, v]) => x + v, 0) / n) > 0.0006;
+      if (r.plu.n !== n || ['r', 'c', 'f'].some(off)) fail(`${at}: chart mix ${JSON.stringify(r.plu)} from ${JSON.stringify(cell)}`);
+      const U = chartUse[spot] || (chartUse[spot] = { n: 0, chart: { r: 0, c: 0, f: 0 }, rec: { r: 0, c: 0, f: 0 } });
+      U.n++;
+      for (const k of 'rcf') U.chart[k] += r.plu[k];
+      U.rec[GRP[h.a[q[0]][2]]]++;
+    }
+  }
+}
+const pc3 = (m, n) => ['r', 'c', 'f'].map((k) => (100 * m[k] / n).toFixed(1)).join('/');
+for (const [spot, U] of Object.entries(chartUse)) {
+  const gap = Math.max(...['r', 'c', 'f'].map((k) => Math.abs(U.chart[k] - U.rec[k]) / U.n));
+  if (gap > 0.005) fail(`chart ${spot} at its ${U.n} quiz spots: average r/c/f ${pc3(U.chart, U.n)}, Pluribus did ${pc3(U.rec, U.n)}`);
+}
+if (!chartUse['vs open: all'] || !chartUse['vs 3-bet: as opener'] || notOpener < 1) fail('no spots to check the charts at');
+console.log(`charts at the quiz spots they are used at, average r/c/f against what Pluribus did there: ${Object.entries(chartUse)
+  .map(([s, U]) => `${s} (${U.n}) ${pc3(U.chart, U.n)} vs ${pc3(U.rec, U.n)}`).join('; ')}; ${notOpener} spots named 'vs 3-bet: as opener' for a seat that did not open get no chart`);
+let refDecisions = 0;
+for (const RR of [R, RP]) {
+  for (const rv of RR.review) {
+    const rec = lib.byId.get(rv.id);
+    const heroActs = rec.a.map((a, i) => (a[0] === rec.hero ? i : -1)).filter((i) => i >= 0);
+    rv.decisions.forEach((d, k) => {
+      if (!d.onRecord) return; // (off the record, the table is not the record's)
+      const got = JSON.stringify(E.spotRefs(lib, rec, [heroActs[k]]));
+      const want = JSON.stringify({ category: d.category, pros: d.pros, plu: d.plu });
+      if (got !== want) fail(`${rv.id} decision ${k}: spotRefs ${got} vs report ${want}`);
+      refDecisions++;
+    });
+  }
+}
+if (refDecisions < 100) fail(`only ${refDecisions} challenge decisions to compare spotRefs with`);
+console.log(`spotRefs at ${refSpots} quiz spots (${refCharts} with Pluribus's chart) and at ${refDecisions} challenge decisions on the record`);
+
 if (fails.length) {
   console.error(`${fails.length} failures`);
   process.exit(1);

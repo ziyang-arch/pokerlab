@@ -463,13 +463,15 @@
   const CATEGORIES = ['pre-open-early', 'pre-open-late', 'pre-open-sb', 'pre-vs-open-bb', 'pre-vs-open', 'pre-vs-3bet',
     'pre-other', ...['flop', 'turn', 'river'].flatMap((s) => [`cbet-${s}`, `lead-${s}`, `vsbet-${s}`, `vsraise-${s}`])];
 
-  // The quiz's preflop chart names (pokerlab/spots.py preflop_spot).
+  /* The quiz's preflop chart names (pokerlab/spots.py preflop_spot), for the seats each chart is made from
+     (pokerlab/stats.py). 'vs 3-bet: as opener' counts only the opener's answers to a 3-bet, so a seat that limped
+     or called before facing two raises gets no chart here (spots.py names that spot after it all the same). */
   function preflopSpot(sn) {
     if (sn.street !== 0) return null;
     if (!sn.acted) {
       if (sn.raises === 0 && sn.callers === 0 && sn.pos !== 'BB') return `RFI ${sn.pos}`;
       if (sn.raises === 1 && sn.callers === 0) return sn.pos === 'BB' ? 'vs open: BB' : 'vs open: all';
-    } else if (sn.raises === 2) return 'vs 3-bet: as opener';
+    } else if (sn.raises === 2 && sn.opener === sn.seat) return 'vs 3-bet: as opener';
     return null;
   }
 
@@ -858,8 +860,8 @@
     return true;
   }
 
-  // Category of a quiz spot (hand.q entry): the state before the bot's action q[0], from the record.
-  function spotCategory(hand, q) {
+  // The state before the bot's action q[0] of a recorded hand (q: a hand.q entry, or [action index]), from the record.
+  function spotSnapshot(hand, q) {
     const tb = new Table(hand.s.map(toChips), hand.bl.map(toChips), hand.h, (st) => {
       const b = split(hand.b);
       return st === 1 ? b.slice(0, 3) : b.slice(st + 1, st + 2);
@@ -868,7 +870,24 @@
       const a = hand.a[i];
       tb.act(a[0], a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0);
     }
-    return categoryOf(tb.snapshot(hand.a[q[0]][0]));
+    return tb.snapshot(hand.a[q[0]][0]);
+  }
+  // Category of a quiz spot (hand.q entry).
+  function spotCategory(hand, q) {
+    return categoryOf(spotSnapshot(hand, q));
+  }
+  /* A practice spot's references, for the practice report (web/practice.js): the same numbers a challenge
+     decision at that spot gets in report().review (replayEntry's refs, rounded as report() rounds them), so
+     the practice report grades by the challenge's rules. category; pros: the pros model's mix { r, c, f }
+     (bet-raise, check-call, fold); plu: Pluribus's preflop chart for the hand ({ r, c, f, n }, n = how often
+     the chart saw it; gridMix), null postflop or where there is none. lib: PokerEngine.library (its model and
+     grids); hand: a recorded hand; q: its quiz entry (only q[0], the action index, is read). */
+  function spotRefs(lib, hand, q) {
+    const sn = spotSnapshot(hand, q);
+    const hole = hand.h[sn.seat];
+    const pros = rcf3(toRCF(lib && lib.model ? prosMix(lib.model, sn, hole) : [1 / 3, 1 / 3, 1 / 3]));
+    const g = sn.street === 0 && lib ? gridMix(lib, sn, hole) : null;
+    return { category: categoryOf(sn), pros, plu: g ? { ...rcf3(g), n: g.n } : null };
   }
 
   /* ---------- the report ---------- */
@@ -895,13 +914,22 @@
     node.a.forEach((x, i) => { if ('brA'.includes(x[0]) && Math.abs(x[1] - toBBv) < bd) { bd = Math.abs(x[1] - toBBv); best = i; } });
     return best;
   }
+  /* Pluribus's chart for the hand at a preflop spot: { f, c, r } and n, how often the chart saw the hand; null
+     without one. The data's 'vs open: all' counts every seat facing an open, the big blind too (pokerlab/stats.py),
+     and the big blind has a chart of its own ('vs open: BB', a part of it), so preflopSpot gives 'vs open: all'
+     only to the other seats, and they get it without the big blind's hands. */
   function gridMix(lib, sn, hole) {
     const spot = preflopSpot(sn);
-    const cell = spot && lib.grids && lib.grids[spot] && lib.grids[spot][handClass(hole)];
+    const cls = handClass(hole);
+    const cell = spot && lib.grids && lib.grids[spot] && lib.grids[spot][cls];
     if (!cell) return null;
+    const bbCell = spot === 'vs open: all' && lib.grids['vs open: BB'] ? lib.grids['vs open: BB'][cls] || {} : {};
     const p = { f: 0, c: 0, r: 0 };
     let n = 0;
-    for (const [k, v] of Object.entries(cell)) { p[GROUP[k]] += v; n += v; }
+    for (const [k, v] of Object.entries(cell)) {
+      const m = v - (bbCell[k] || 0);
+      if (m > 0) { p[GROUP[k]] += m; n += m; }
+    }
     return n ? { f: p.f / n, c: p.c / n, r: p.r / n, n } : null;
   }
 
@@ -1178,12 +1206,13 @@
   }
 
   const api = {
-    VERSION, CATEGORIES, library, tourneyCount, newTourney, playHand, finishHand, isOver, spotCategory, report, bustRate,
-    needsRebuy, rebuy, disqualify,
+    VERSION, CATEGORIES, library, tourneyCount, newTourney, playHand, finishHand, isOver, spotCategory, spotRefs, report,
+    bustRate, needsRebuy, rebuy, disqualify,
     prosPolicy: (model) => prosPolicy(model),
     // internals, for tests/engine_check.js and the report
     _: { Table, HandRun, evaluate, evalCards, category, topRanks, made, draws, modelGroup, handClass, prosMix,
-      categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split },
+      categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
+      spotSnapshot },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PokerEngine = api;
