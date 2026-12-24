@@ -10,10 +10,13 @@
       sitting out and a returning player's dead blind, heads-up, run it twice, chat lines, names with spaces, and the
       hands that are left out (Omaha, a straddle, a hand you only watched, another site's format), each with the
       numbers worked out by hand.
-   3. The same 10,000 hands written as Winamax, ACR (WPN), Open Hand History and PokerNow write them, each read back as
+   3. The same 10,000 hands typed in (web/entry.js's way: blank, where, settle) and as the trainer's own record again
+      (toLibrary): the same hand and the same result for every seat each time. Showdowns with cards nobody saw, worked
+      out by hand.
+   4. The same 10,000 hands written as Winamax, ACR (WPN), Open Hand History and PokerNow write them, each read back as
       the same hand; and what those formats have besides: seats not dealt in, a raise into an all-in, dead blinds, a pot
       nobody contested, run it twice, PokerNow's unnamed "you", GGPoker's hands refused in any of them.
-   4. With a folder argument: every hand history in it (.txt, .ohh, .csv) is read, with counts by reason for the hands left out, and every hand
+   5. With a folder argument: every hand history in it (.txt, .ohh, .csv) is read, with counts by reason for the hands left out, and every hand
       read must replay with the history's own pot and rake. */
 'use strict';
 const fs = require('fs');
@@ -328,7 +331,79 @@ near(JSON.stringify(r.heroes), JSON.stringify({ 'Big Fish 77': 1 }), 'heroes');
   tamper.forEach((f, k) => { const x = JSON.parse(JSON.stringify(recs[0])); f(x); if (HH.valid(x)) fail(`valid: tampered record ${k} passed`); });
 }
 
-/* ---------- 3. the other formats ---------- */
+/* ---------- 3. typed in, and drawn as the trainer's own record ---------- */
+const nets = (rec) => rec.p.map((_, seat) => HH.replay(rec, { seat, ev: false }).net);
+// Hand h (its record rec) typed in by seat `hero` as web/entry.js does it: your cards, then an action or the street's
+// cards, whichever where() asks for, until it says the hand is over or you have folded; then the cards shown down
+function typeIn(rec, h, hero) {
+  const R = HH.blank({ hero, sb: rec.sb, bb: rec.bb, s: rec.s.slice() });
+  let i = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    const w = HH.where(R);
+    if (w.need === 'hole') R.h[hero] = h.h[hero];
+    else if (w.need === 'board') R.b += h.b.slice(R.b.length, R.b.length + 2 * w.k);
+    else if (w.need === 'act') {
+      const [s, st, k, x] = rec.a[i++];
+      if (w.tb.toAct !== s || w.tb.street !== st) return null;
+      R.a.push([s, st, k, k === 'c' ? w.tb.legal(s).call : x]);
+    } else {
+      if (w.tb.over && w.tb.alive().length > 1) for (const s of w.tb.alive()) R.h[s] = h.h[s];
+      return HH.settle(R);
+    }
+  }
+  return null;
+}
+{
+  const t1 = Date.now();
+  all.hands.forEach((rec, k) => {
+    const h = lib.hands[k];
+    // typed in by Pluribus, who often folds before the end: the same decisions and the same result; and by a seat that
+    // stays to the end: the whole hand, and every seat's result
+    // (the record's results are rounded to 0.01bb: an odd chip in a split pot can differ by one)
+    const near1 = (x, s) => Math.abs(x - toChips(h.net[s])) <= 1;
+    const R = typeIn(rec, h, h.hero);
+    const stayed = h.p.findIndex((_, s) => !h.a.some((x) => x[0] === s && x[2] === 'f'));
+    const W = typeIn(rec, h, stayed);
+    if (!R || !W) fail(`${h.id}: typed in, asked for something else than the record has`);
+    else {
+      const [x, y] = [HH.replay(R, { lib }), HH.replay(rec, { lib })];
+      if (!HH.valid(R) || !near1(x.net, h.hero) || !eq([x.decisions, x.stats, x.sd], [y.decisions, y.stats, y.sd])) fail(`${h.id}: typed in, net ${x.net} vs ${h.net[h.hero]}`);
+      if (!HH.valid(W) || !eq(W.a, rec.a) || !nets(W).every(near1)) fail(`${h.id}: typed in to the end, results ${nets(W)} vs ${h.net}`);
+      const cut = HH.toLibrary(R);
+      if (Math.abs(cut.net[h.hero] - h.net[h.hero]) > 0.011 || cut.net.some((v, s) => v == null && s === h.hero)) fail(`${h.id}: typed in, drawn with net ${cut.net}`);
+    }
+    const d = HH.toLibrary(rec);
+    const bare = (a) => a.map((x) => x.filter((_, i) => i !== 5)); // (the size, a share of the pot: Python rounds 0.625 down)
+    if (!eq([d.p, d.h[d.hero], d.b, d.s, d.bl, d.hero, bare(d.a), d.sd], [h.p, h.h[h.hero], h.b, h.s, h.bl, h.hero, bare(h.a), h.sd])
+      || d.a.some((x, i) => Math.abs(x[5] - h.a[i][5]) > 0.011) || d.net.some((x, s) => Math.abs(x - h.net[s]) > 0.011)) {
+      fail(`${h.id}: toLibrary gives another hand`);
+    }
+  });
+  console.log(`typed in and drawn: ${all.hands.length} hands (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+
+  // Cards nobody saw. Blinds 1/2: you (UTG, 200) go all in, the BTN (40) and the BB (100) call all in: a main pot of 121
+  // (3 x 40 and the SB's 1), a side pot of 120 (you and the BB) and 100 of yours back.
+  const three = () => {
+    const R = HH.blank({ hero: 2, sb: 100, bb: 200, s: [20000, 10000, 20000, 4000] });
+    R.h[2] = 'AhAd'; R.b = '2c7d9hTsJc';
+    R.a = [[2, 0, 'r', 20000], [3, 0, 'c', 4000], [0, 0, 'f', 0], [1, 0, 'c', 9800]];
+    return R;
+  };
+  const res = (R, first) => { HH.settle(R, first); const v = HH.valid(R); return `${nets(R).map((x) => x / 100).join(',')} ${v}`; };
+  near(res(three()), '-1,-100,141,-40 true', 'nobody else shows: you win both pots');
+  near(res(three(), [3]), '-1,-100,20,81 true', 'the BTN said to win: the main pot; you the side pot');
+  near(res(three(), [1]), '-1,141,-100,-40 true', 'the BB said to win: both pots');
+  near(res(three(), [2, 3]), '-1,-100,80.5,20.5 true', 'a split with the BTN: half the main pot each, the side pot yours');
+  const seen = three(); seen.h[1] = 'KhQd'; // a straight
+  near(res(seen), '-1,141,-100,-40 true', 'the BB shows a straight');
+  const both = three(); both.h[1] = 'KhQd'; both.h[3] = '3c3d';
+  near(res(both, [3]), '-1,141,-100,-40 true', 'every hand seen: the cards decide, whoever was said to win before');
+  near(HH.where(three()).need, 'end', 'three all in, the whole board: over');
+  const short = three(); short.b = '2c7d9h';
+  near(`${HH.where(short).need} ${HH.where(short).k}`, 'board 2', 'three all in: the turn and the river still to come');
+}
+
+/* ---------- 4. the other formats ---------- */
 // What happens in a recorded hand, for each format to write its own way, in bb: ['street', street, the board so far],
 // ['act', seat, kind, put in, raised to, had in on the street, all in], ['show', seat], ['back', seat, x], ['win', seat, x]
 function events(h) {
@@ -583,7 +658,7 @@ Seat 3: Hero did not show and won $0.84
   near([[], at(3), at(2), at(1), at(-1, 0, 0, 1, 2, 3, 3), at(-2, 0, 1, 2), at(2, 4), [null], [['x']]].map(run).join(' '), '0 1t 1 0 5t 3 1 0 0', 'days in a row');
 }
 
-/* ---------- 4. a folder of real histories ---------- */
+/* ---------- 5. a folder of real histories ---------- */
 const dir = process.argv[2];
 if (dir) {
   const files = fs.readdirSync(dir).filter((f) => /\.(txt|ohh|csv)$/i.test(f));

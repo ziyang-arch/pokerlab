@@ -412,14 +412,17 @@
       for (const s of this.alive()) if (this.stack[s] > 0) this.needs.add(s);
     }
 
-    // Chips each seat collects with this board (side pots, split pots).
-    payouts(board = this.board) {
+    // Chips each seat collects with this board (side pots, split pots). score: { seat: rank }, the highest wins, for a
+    // showdown whose cards are not all known (web/handhistory.js settle); without it, the hands themselves.
+    payouts(board = this.board, score = null) {
       const pay = new Array(this.n).fill(0);
       const alive = this.alive();
       if (alive.length === 1) { pay[alive[0]] = this.pot; return pay; }
-      const score = {};
-      const bcodes = board.map(code);
-      for (const s of alive) score[s] = evaluate([...split(this.holes[s]).map(code), ...bcodes]);
+      if (!score) {
+        score = {};
+        const bcodes = board.map(code);
+        for (const s of alive) score[s] = evaluate([...split(this.holes[s]).map(code), ...bcodes]);
+      }
       const levels = [...new Set(alive.map((s) => this.total[s]))].sort((a, b) => a - b);
       let prev = 0;
       let paid = 0;

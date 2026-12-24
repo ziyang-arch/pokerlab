@@ -684,33 +684,48 @@ function playHtml() {
 }
 
 function actionsHtml(v) {
-  const L = v.legal;
   const pos = positions(v.names.length)[v.hero];
-  let html = `<h2 tabindex="-1">${t('tTurn', { pos })} ${cardsHtml(v.holes[v.hero])}</h2>`;
-  html += `<div class="facts"><span>${t('pot')} <b>${bb(L.pot)}</b></span><span>${t('toCall')} <b>${bb(L.toCall)}</b></span>`
-    + `<span>${t('stack')} <b>${bb(L.stack)}</b></span></div>`;
-  if (L.toCall > 0) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * L.call) / (L.pot + L.call)) })}</p>`;
+  return `<h2 tabindex="-1">${t('tTurn', { pos })} ${cardsHtml(v.holes[v.hero])}</h2>${moveHtml(v.legal)}<p class="note">${t('tKeys')}</p>`;
+}
+/* What a move at the table needs: the facts, fold, check or call, the sizes and a box for any other size, for the engine's
+   legal moves L. A hand typed in (web/entry.js) has the same buttons, in the stakes' own unit: on, the data attribute
+   their clicks are told by; form, the box's id; amount, an amount as the buttons write it; least, the smallest bet;
+   step, what the sizes on offer are rounded to; hint, the box's placeholder; err and val, why the size last typed cannot
+   be played, and that size; odds, false for no pot odds (a hand being typed in may still be going on: no help with it). */
+function moveHtml(L, { on = 'tact', form = 't-custom', amount = bb, least = 1, step = 0.01, hint = t('custom'), err = TOUR.actErr, val = TOUR.customVal, odds = true } = {}) {
+  let html = `<div class="facts"><span>${t('pot')} <b>${amount(L.pot)}</b></span><span>${t('toCall')} <b>${amount(L.toCall)}</b></span>`
+    + `<span>${t('stack')} <b>${amount(L.stack)}</b></span></div>`;
+  if (odds && L.toCall > 0) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * L.call) / (L.pot + L.call)) })}</p>`;
   html += '<div class="actions">';
-  if (!L.canCheck) html += `<button class="btn fold" data-tact="fold">${t('bFold')}${kbd('F')}</button>`;
-  if (L.canCheck) html += `<button class="btn passive" data-tact="check">${t('bCheck')}${kbd('X')}</button>`;
-  else html += `<button class="btn passive${L.call >= L.stack ? ' allin' : ''}" data-tact="call">${t(L.call >= L.stack ? 'bCallAllin' : 'bCall', { x: bb(L.call) })}${kbd('C')}</button>`;
+  if (!L.canCheck) html += `<button class="btn fold" data-${on}="fold">${t('bFold')}${kbd('F')}</button>`;
+  if (L.canCheck) html += `<button class="btn passive" data-${on}="check">${t('bCheck')}${kbd('X')}</button>`;
+  else html += `<button class="btn passive${L.call >= L.stack ? ' allin' : ''}" data-${on}="call">${t(L.call >= L.stack ? 'bCallAllin' : 'bCall', { x: amount(L.call) })}${kbd('C')}</button>`;
   html += '</div>';
   if (L.kind && L.maxTo > 0) {
-    const ps = presets([0, L.pot, L.toCall, L.stack, L.streetBet]);
-    const list = ps.list.filter((p) => p.to >= L.minTo - 1e-9 && p.to < L.maxTo - 1e-9);
+    const ps = presets([0, L.pot, L.toCall, L.stack, L.streetBet], least);
+    const seen = new Set();
+    const list = ps.list.slice(0, -1).map((p) => ({ label: p.label, to: r2(Math.round(p.to / step) * step) })) // (its last is all in: below)
+      .filter((p) => p.to >= L.minTo - 1e-9 && p.to < L.maxTo - 1e-9 && !seen.has(p.to) && seen.add(p.to));
     if (L.minTo < L.maxTo && !list.some((p) => Math.abs(p.to - L.minTo) < 1e-9)) list.unshift({ label: t('tMin'), to: L.minTo });
     list.push({ label: t('allin'), to: L.maxTo });
     html += `<div class="sizes-label">${t(L.kind === 'bet' ? 'betSizes' : 'raiseSizes')}</div><div class="sizes">`;
     list.forEach((p, k) => {
-      html += `<button class="size" data-tact="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span><small>${bb(p.to)}</small>${k < 9 ? kbd(k + 1) : ''}</button>`;
+      html += `<button class="size" data-${on}="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span><small>${amount(p.to)}</small>${k < 9 ? kbd(k + 1) : ''}</button>`;
     });
     // any size to the cent; the engine checks it and says why it cannot be played (novalidate: not the browser)
-    html += `</div><form class="custom" id="t-custom" novalidate><input id="t-custom-bb" type="number" inputmode="decimal" step="any" min="${L.minTo}" max="${L.maxTo}" placeholder="${t('custom')}"`
-      + `${TOUR.actErr && TOUR.customVal ? ` value="${esc(TOUR.customVal)}"` : ''}><button class="btn" type="submit">${t('go')}</button></form>`;
+    html += `</div><form class="custom" id="${form}" novalidate><input id="${form}-bb" type="number" inputmode="decimal" step="any" min="${L.minTo}" max="${L.maxTo}" placeholder="${hint}"`
+      + `${err && val ? ` value="${esc(val)}"` : ''}><button class="btn" type="submit">${t('go')}</button></form>`;
   }
-  if (TOUR.actErr) html += `<p class="err">${esc(t(...TOUR.actErr))}</p>`;
-  html += `<p class="note">${t('tKeys')}</p>`;
+  if (err) html += `<p class="err">${esc(t(...err))}</p>`;
   return html;
+}
+// F, C or X and 1-9 press the buttons of a move (moveHtml) in the panel
+function moveKey(e, panel, on = 'tact') {
+  const k = e.key.toLowerCase();
+  const b = k === 'f' ? panel.querySelector(`[data-${on}="fold"]`)
+    : k === 'c' || k === 'x' ? panel.querySelector(`[data-${on}="call"], [data-${on}="check"]`)
+      : /^[1-9]$/.test(k) ? panel.querySelectorAll('.size')[Number(k) - 1] : null;
+  if (b) { e.preventDefault(); b.click(); }
 }
 
 function resultHtml(v, last, bustAt = null) {
@@ -1887,12 +1902,7 @@ function tourneyKey(e) {
   if (!panel) return;
   const click = (sel) => { const b = panel.querySelector(sel); if (b) { e.preventDefault(); b.click(); } };
   if (TOUR.v.done) { if (k === 'enter' || k === ' ' || k === 'n') click('[data-tact="next"]'); return; }
-  if (k === 'f') click('[data-tact="fold"]');
-  else if (k === 'c' || k === 'x') click('[data-tact="call"], [data-tact="check"]');
-  else if (/^[1-9]$/.test(k)) {
-    const b = panel.querySelectorAll('.size')[Number(k) - 1];
-    if (b) { e.preventDefault(); b.click(); }
-  }
+  moveKey(e, panel);
 }
 function tourneySubmit(e) {
   if (e.target.id !== 't-custom') return;

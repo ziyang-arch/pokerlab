@@ -14,6 +14,9 @@
       all-in adjusted result. With opts.lib (PokerEngine.library: the pros model and Pluribus's charts), each
       decision also gets the references a practice answer gets: its kind of spot (categoryOf), the pros model's mix
       (prosMix) and, preflop, Pluribus's chart for the hand (gridMix).
+   3. A hand typed in (web/entry.js) grows as the same record: blank() starts it, where() says what it needs next (cards,
+      an action, the end) and settle() works the result out.
+   4. toLibrary(rec): the hand as the trainer's own record, which app.js's renderTable and renderHand draw.
 
    The references come from 6-max games at 100bb without antes. Seats are named for the table's size, and each seat
    is read as the 6-max seat it plays like: the last four before the blinds as UTG, HJ, CO and BTN, earlier ones
@@ -23,8 +26,8 @@
 
    A record (one hand, seats in the engine's order: small blind first, the button last; heads-up the button, who
    posts the small blind, then the big blind):
-     v version; site 'ps', or the other formats' 'wx', 'wp', 'oh' and 'pn' (web/formats.js); id 'ps:<hand number>' and
-     so on; hid the hand number; t time (ms, the history's clock read as
+     v version; site 'ps', the other formats' 'wx', 'wp', 'oh' and 'pn' (web/formats.js), or 'me' for a hand typed in; id
+     'ps:<hand number>' and so on, 'me:<when, ms>'; hid the number in it; t time (ms, the history's clock read as
      UTC); date 'YYYY-MM-DD HH:MM:SS'; fmt 'cash' | 'mtt'; tid tournament number or null; cur '$', '€', '£' or '';
      play true for play money; sb, bb the stakes; max the table's seats; seatNo the seat numbers; p names; s
      stacks at the start; bl live blinds; dead antes and dead blinds; h hole cards where known ('' otherwise);
@@ -36,7 +39,7 @@
   'use strict';
   const E = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.PokerEngine;
   const F = typeof module !== 'undefined' && module.exports ? require('./formats.js') : root.HandFormats;
-  const { Table, categoryOf, prosMix, gridMix, rngFrom, hash, split } = E._;
+  const { Table, categoryOf, prosMix, gridMix, rngFrom, hash, split, evalCards, category, topRanks } = E._;
 
   const VERSION = 1;
   const UNIT = 100; // hundredths of the history's unit
@@ -336,7 +339,8 @@
     return { scope, why, eff };
   }
 
-  // The table at the start of a record's hand, antes and dead blinds in the pot
+  // The table at the start of a record's hand, antes and dead blinds in the pot. A hand being typed in may not have its
+  // whole board yet: the table then has the cards there are.
   function tableOf(rec) {
     const board = split(rec.b);
     const tb = new Table(rec.s.map((x, i) => Math.max(0, x - rec.dead[i])), rec.bl, rec.h,
@@ -407,7 +411,8 @@
         decisions.push(d);
       }
     }
-    if (!tb.over) return { ok: false, err: 'short', at: rec.a.length };
+    // (a hand typed in stops once you have folded: what came after is not known, and your result does not need it)
+    if (!tb.over && !(rec.site === 'me' && tb.folded[rec.hero])) return { ok: false, err: 'short', at: rec.a.length };
     if (tb.runoutFrom != null && tb.runoutFrom < 3 && !tb.folded[s0]) sawFlop = true;
     const alive = tb.alive();
     const sd = alive.length > 1 && !tb.folded[s0];
@@ -495,7 +500,7 @@
   const CARDS = /^(?:[2-9TJQKA][shdc])*$/;
   const INT = (x) => Number.isInteger(x) && x >= 0 && x < 1e13;
   function valid(r) {
-    if (!r || typeof r !== 'object' || r.v !== VERSION || !['ps', 'wx', 'wp', 'oh', 'pn'].includes(r.site)) return false;
+    if (!r || typeof r !== 'object' || r.v !== VERSION || !['ps', 'wx', 'wp', 'oh', 'pn', 'me'].includes(r.site)) return false;
     const n = Array.isArray(r.p) ? r.p.length : 0;
     if (n < 2 || n > 10 || !r.p.every((x) => typeof x === 'string' && x.length <= 60)) return false;
     const arr = (k, f) => Array.isArray(r[k]) && r[k].length === n && r[k].every(f);
@@ -514,7 +519,76 @@
     return replay(r).ok;
   }
 
-  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, _: { parseHand, amt, cards } };
+  /* ---------- the trainer's own record ---------- */
+  /* fromLibrary the other way round: a record as web/data has its hands, amounts in bb (not rounded), for app.js's
+     renderTable and renderHand. A hand still being typed in gives the action so far; `sd` (hands shown down: [seat,
+     category, top ranks, won]) and `net` are there once it is over (a hand typed in up to your fold: only your own
+     net, the others' null). h has '' for cards nobody saw; dead: antes and dead blinds, already in the pot. */
+  function toLibrary(rec) {
+    const tb = tableAt(rec);
+    const x = (v) => v / rec.bb;
+    const known = tb.over && (rec.net || rec.won.some((y) => y > 0));
+    const net = !tb.over && !tb.folded[rec.hero] ? null
+      : rec.p.map((_, seat) => (known || seat === rec.hero ? x(replay(rec, { seat, ev: false }).net) : null));
+    const alive = tb.alive();
+    const sd = !tb.over || alive.length < 2 || tb.board.length < 5 ? [] : alive.filter((s) => rec.h[s]).map((s) => {
+      const sc = evalCards([...split(rec.h[s]), ...tb.board]);
+      return [s, category(sc), topRanks(sc), rec.won[s] > 0 ? 1 : 0];
+    });
+    return { id: rec.id, p: rec.p, h: rec.h, b: rec.b, s: rec.s.map(x), bl: rec.bl.map(x), dead: rec.dead.map(x),
+      hero: rec.hero, a: tb.log.map(([s, st, k, add, to, size, allin]) => [s, st, k, x(add * UNIT), x(to * UNIT), size, allin]),
+      sd, net };
+  }
+
+  /* ---------- a hand typed in ---------- */
+  // An empty record: n seats, your seat (hero), the stakes sb and bb, an ante each player posts, the stacks s
+  function blank({ hero, sb, bb, ante = 0, s }) {
+    const zero = () => s.map(() => 0);
+    return { v: VERSION, site: 'me', id: 'me:0', hid: '0', t: 0, date: '', fmt: 'cash', tid: null, cur: '', play: false, sb, bb,
+      max: s.length, seatNo: s.map((_, i) => i + 1), p: seats(s.length).map(([nm]) => nm), s, bl: s.map((_, i) => [sb, bb][i] || 0),
+      dead: s.map(() => ante), h: s.map(() => ''), dealt: [hero], hero, b: '', a: [], won: zero(), ret: zero(), pot: null, rake: 0,
+      rit: false, cash: false };
+  }
+  // The table after every action of a record
+  function tableAt(rec) {
+    const tb = tableOf(rec);
+    for (const [s, , k, x] of rec.a) {
+      if (k === 'f' && s !== tb.toAct) tb.folded[s] = true; // (all in for the ante, folded unasked: replay)
+      else tb.act(s, k === 'b' ? 'r' : k, k === 'b' ? tb.commit[s] + x : x);
+    }
+    return tb;
+  }
+  /* What a hand typed in needs next: { tb, need, k }. need: 'hole' your cards, 'board' the street's cards (k of them
+     still to come; after an all-in, all that is left), 'act' an action of tb.toAct, 'end' nothing: it is over, or you
+     have folded (the rest is not asked for). */
+  function where(rec) {
+    const tb = tableAt(rec);
+    const mine = 2 - rec.h[rec.hero].length / 2;
+    if (mine > 0) return { tb, need: 'hole', k: mine };
+    if (tb.folded[rec.hero]) return { tb, need: 'end', k: 0 };
+    const k = tb.alive().length > 1 ? [0, 3, 4, 5][tb.street] - rec.b.length / 2 : 0;
+    return k > 0 ? { tb, need: 'board', k } : { tb, need: tb.over ? 'end' : 'act', k: 0 };
+  }
+  /* The result of a hand typed in, from the cards: who collected what, and the bet nobody called given back. Cards
+     nobody saw lose to any that were shown (a hand mucked). `first`: the seats you say won, which then come before all
+     others; it counts only while somebody's cards are missing. */
+  function settle(rec, first = []) {
+    const tb = tableAt(rec);
+    const alive = tb.alive();
+    // (you folded, and two or more went on: without their cards or a winner nobody can tell)
+    if (!tb.over || (alive.length > 1 && (tb.board.length < 5 || (!first.length && alive.every((s) => !rec.h[s]))))) return rec;
+    const rank = {};
+    const seen = alive.every((s) => rec.h[s]);
+    for (const s of alive) rank[s] = !seen && first.includes(s) ? Infinity : rec.h[s] ? evalCards([...split(rec.h[s]), ...tb.board]) : -1;
+    const pay = tb.payouts(tb.board, rank);
+    const [giver, back] = uncalled(rec, tb);
+    rec.ret = pay.map((_, i) => (i === giver ? back : 0));
+    rec.won = pay.map((x, i) => x - rec.ret[i]);
+    rec.pot = tb.pot - back;
+    return rec;
+  }
+
+  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, toLibrary, blank, where, settle, cards };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HandHistory = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

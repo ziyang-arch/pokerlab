@@ -183,10 +183,10 @@ const T = {
     gtoMissing: '这一手没有 GTO 解：多人底池求解器算不了，或者这手还没有计算。',
     // the table and the action line
     logHead: '行动线',
-    tagF: '弃牌', tagX: '过牌', tagC: '跟注', tagB: '下注', tagR: '加注', tagAllin: '全下', tagTurn: '轮到你',
+    tagF: '弃牌', tagX: '过牌', tagC: '跟注', tagB: '下注', tagR: '加注', tagAllin: '全下', tagTurn: '轮到你', tagActs: '待行动',
     srTable: '牌桌，{street}：{board}底池 {pot}。', srBoard: '公共牌 {c}，', srSeat: '{pos} {name}{you}：{parts}。',
     srYou: '（你）', srStack: '后手 {x}', srBet: '本街已下 {x}', srCards: '手牌 {c}', srFolded: '已弃牌', srAllin: '全下',
-    srNet: '结果 {x}', srTurn: '轮到你。', srButton: '庄家位：{pos}。',
+    srNet: '结果 {x}', srTurn: '轮到你。', srTurnOf: '轮到 {pos}。', srButton: '庄家位：{pos}。',
     foldMany: '弃牌', // several players folding in a row, one chip: "HJ CO 弃牌"
     // phones: the button the filters fold away behind, with the choices in use in short
     filtersBtn: '筛选', fs_hand: '整手', fs_spot: '单题', fsReach: '{x}', fsAllStreets: '全部街',
@@ -347,10 +347,10 @@ const T = {
     gtoMissing: 'No GTO answer for this hand: either 3+ players saw the flop (two-player solvers only) or it has not been solved yet.',
     // the table and the action line
     logHead: 'Action',
-    tagF: 'Fold', tagX: 'Check', tagC: 'Call', tagB: 'Bet', tagR: 'Raise', tagAllin: 'All-in', tagTurn: 'To act',
+    tagF: 'Fold', tagX: 'Check', tagC: 'Call', tagB: 'Bet', tagR: 'Raise', tagAllin: 'All-in', tagTurn: 'To act', tagActs: 'To act',
     srTable: 'Table, {street}: {board}pot {pot}.', srBoard: 'board {c}, ', srSeat: '{pos} {name}{you}: {parts}.',
     srYou: ' (you)', srStack: 'stack {x}', srBet: '{x} in front on this street', srCards: 'cards {c}', srFolded: 'folded', srAllin: 'all-in',
-    srNet: 'result {x}', srTurn: 'Your turn.', srButton: 'Button: {pos}.',
+    srNet: 'result {x}', srTurn: 'Your turn.', srTurnOf: '{pos} to act.', srButton: 'Button: {pos}.',
     foldMany: 'fold',
     filtersBtn: 'Filters', fs_hand: 'Whole hands', fs_spot: 'Single spots', fsReach: 'reaches {x}', fsAllStreets: 'all streets',
     fs_mistakes: 'Mistakes', fs_gto: 'GTO spots',
@@ -584,7 +584,8 @@ async function syncInit() {
 }
 
 /* ---------- helpers ---------- */
-const positions = (n) => (n === 2 ? POSHU : n === 6 ? POS6 : Array.from({ length: n }, (_, i) => `p${i + 1}`));
+// The seats' names, small blind first (tables of other sizes than the bots': your own hands only, web/handhistory.js)
+const positions = (n) => (n === 2 ? POSHU : n === 6 ? POS6 : HandHistory.seats(n).map(([nm]) => nm));
 const split = (s) => (s.match(/../g) || []);
 function cardHtml(c) {
   if (!c || c[0] === '?') return '<span class="c back">??</span>';
@@ -881,15 +882,16 @@ function renderGto(d, h, A) {
 }
 
 /* The sizes on offer at quiz spot q: bets where the street has no bet yet, else raises. The big blind's option
-   preflop (nothing to call, but the street has the big blind's bet) is a raise too, to at least twice the bet. */
+   preflop (nothing to call, but the street has the big blind's bet) is a raise too, to at least twice the bet. least: the
+   smallest bet, a big blind (1 unless the amounts are in another unit: a hand typed in). */
 const bbOption = (q) => q[2] === 0 && q[4] > 0;
-function presets(q) {
+function presets(q, least = 1) {
   const [, pot, call, stack, sb] = q;
   const out = [];
   if (call === 0 && !bbOption(q)) {
     for (const p of [0.25, 0.33, 0.5, 0.75, 1, 1.5, 2]) {
       const to = r2(pot * p);
-      if (to >= 1 && to < stack) out.push({ label: `${Math.round(p * 100)}%`, to });
+      if (to >= least && to < stack) out.push({ label: `${Math.round(p * 100)}%`, to });
     }
     out.push({ label: t('allin'), to: stack });
     return { kind: 'bet', list: out };
@@ -919,11 +921,12 @@ const hcText = (cat, top) => t('hc')[cat].replace('{0}', top[0] || '').replace('
 
 /* The table at one moment of hand h, cut the same way as renderHand: after actions 0..upto-1, or after all
    of them, with every card shown, when upto is null. pending: the bot is about to act at `upto`; street:
-   the street on show, when h.a ends before it (the challenge's engine view). Per seat: chips behind
-   (stack), chips in front on this street (bet), all chips put in (invested), folded, all-in, its last
+   the street on show, when h.a ends before it (the challenge's engine view); toAct: the seat about to act, when it
+   is not the hero's (a hand typed in, web/entry.js). Per seat: chips behind (stack), chips in front on this street
+   (bet), all chips put in (invested; antes too, where the hand has them: h.dead), folded, all-in, its last
    action on this street, and its cards when they are shown. Amounts in bb. At a quiz spot q (pending at
    q[0]), the bot's seat has stack q[3], the pot is q[1], the top bet is q[4] and the bot's bet q[4] - q[2]. */
-function tableState(h, upto, { pending = true, street = null } = {}) {
+function tableState(h, upto, { pending = true, street = null, toAct = h.hero } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
@@ -932,7 +935,7 @@ function tableState(h, upto, { pending = true, street = null } = {}) {
   const st = streetAt(h, upto, pending, street);
   const seats = h.p.map((name, s) => {
     const blind = Math.min(h.bl[s] || 0, h.s[s]);
-    return { s, name, pos: pos[s], hero: s === h.hero, start: h.s[s], invested: blind, bet: st === 0 ? blind : 0,
+    return { s, name, pos: pos[s], hero: s === h.hero, start: h.s[s], invested: blind + (h.dead ? h.dead[s] : 0), bet: st === 0 ? blind : 0,
       folded: false, allin: false, last: null, cards: reveal || s === h.hero ? h.h[s] : null, net: null };
   });
   for (const a of acts) {
@@ -961,7 +964,7 @@ function tableState(h, upto, { pending = true, street = null } = {}) {
     top, // the highest bet on this street
     board: board.slice(0, [0, 3, 4, 5][st]),
     button: n === 2 ? 0 : n - 1, // seats run SB, BB, ..., BTN; heads-up the SB has the button
-    toAct: !reveal && pending ? h.hero : null,
+    toAct: !reveal && pending ? toAct : null,
   };
 }
 
@@ -987,8 +990,8 @@ const unitVar = (a) => `--ux:${Math.cos(a).toFixed(3)};--uy:${Math.sin(a).toFixe
 
 /* Same arguments as renderHand, so the table always shows the moment the action line stops at.
    meta: the caption instead of the hand id. */
-function renderTable(h, upto, { pending = true, street = null, meta = null } = {}) {
-  const T = tableState(h, upto, { pending, street });
+function renderTable(h, upto, { pending = true, street = null, meta = null, toAct = h.hero } = {}) {
+  const T = tableState(h, upto, { pending, street, toAct });
   const n = T.n;
   const sd = new Map();
   if (T.reveal) {
@@ -1024,7 +1027,7 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
     let line;
     if (res) line = `<span class="net ${p.net > 0 ? 'win' : p.net < 0 ? 'lose' : ''}">${p.net ? signedBb(p.net) : '±0'}</span>`;
     else {
-      const tag = turn ? `<span class="ttag turn">${t('tagTurn')}</span>`
+      const tag = turn ? `<span class="ttag turn">${t(p.hero ? 'tagTurn' : 'tagActs')}</span>`
         : p.folded ? `<span class="ttag k-f">${t('tagF')}</span>`
           : p.last ? `<span class="ttag k-${p.last[2]}">${t(verb[p.last[2]])}</span>` : '';
       line = `<span class="stk">${p.allin ? t('tagAllin') : bb(p.stack)}</span>${tag}`;
@@ -1058,7 +1061,7 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
     sr.push(t('srSeat', { pos: p.pos, name: p.name, you: p.hero && p.name !== t('tYouName') ? t('srYou') : '', parts: bits.join(comma) }));
   });
   sr.push(t('srButton', { pos: T.seats[T.button].pos }));
-  if (T.toAct != null) sr.push(t('srTurn'));
+  if (T.toAct != null) sr.push(T.toAct === h.hero ? t('srTurn') : t('srTurnOf', { pos: T.seats[T.toAct].pos }));
   let board = '';
   for (let k = 0; k < 5; k++) board += T.board[k] ? pcHtml(T.board[k]) : '<span class="pc slot"></span>';
   const stack = new Set(h.s).size === 1 ? bb(h.s[0]) : '';
@@ -1077,7 +1080,7 @@ function renderTable(h, upto, { pending = true, street = null, meta = null } = {
    play); street: the street being played (when h.a ends there). Players go by position, as on the table;
    a hover shows the name. Other players folding one after another share a chip ("HJ CO 弃牌"); the bot's
    own actions always have a chip of their own. */
-function renderHand(h, upto, { pending = true, notes = {}, street = null } = {}) {
+function renderHand(h, upto, { pending = true, notes = {}, street = null, toAct = h.hero } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
@@ -1085,7 +1088,7 @@ function renderHand(h, upto, { pending = true, notes = {}, street = null } = {})
   const acts = reveal ? h.a : h.a.slice(0, upto);
   const last = streetAt(h, upto, pending, street);
   let html = `<h2 class="log-head">${t('logHead')}</h2>`;
-  let pot = h.bl.reduce((acc, b, s) => acc + Math.min(b, h.s[s]), 0);
+  let pot = h.bl.reduce((acc, b, s) => acc + Math.min(b, h.s[s]) + (h.dead ? h.dead[s] : 0), 0);
   const live = new Set(h.p.map((_, i) => i));
   const otherFold = (j, st) => j < acts.length && acts[j][1] === st && acts[j][2] === 'f' && acts[j][0] !== h.hero && !notes[j];
   let i = 0;
@@ -1110,7 +1113,7 @@ function renderHand(h, upto, { pending = true, notes = {}, street = null } = {})
       i++;
     }
     if (!reveal && pending && st === last) {
-      html += `<li class="hero you" title="${esc(h.p[h.hero])}"><span class="pos">${pos[h.hero]}</span><span class="act">?</span></li>`;
+      html += `<li class="${toAct === h.hero ? 'hero ' : ''}you" title="${esc(h.p[toAct])}"><span class="pos">${pos[toAct]}</span><span class="act">?</span></li>`;
     }
     html += '</ol></section>';
   }

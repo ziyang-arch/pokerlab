@@ -667,6 +667,11 @@ table.t-freq td { min-width: 96px; }
   .tbl { aspect-ratio: 1.18; --rx: 37%; --ry: 39%; --rail-w: 8px; --seat-w: 92px; margin: 0; }
   .tbl.n2 { aspect-ratio: 1.5; --ry: 36%; } /* heads-up: two seats, a lower table */
   .tb-seat.me { width: 116px; }
+  .tbl.n5 { --seat-w: 82px; }
+  /* 7 to 10 seats (your own hands): a taller table with narrower plates */
+  .tbl:is(.n7, .n8, .n9, .n10) { aspect-ratio: 1; --seat-w: 74px; --rx: 39%; --ry: 41%; }
+  .tbl:is(.n7, .n8, .n9) .tb-seat.me { width: 92px; }
+  .tbl.n10 .tb-seat.me { width: 76px; }
   .result .acts .cards { font-size: 12px; }
   .tb-rail { inset: 10% 15%; }
   .tb-felt { inset: calc(10% + var(--rail-w)) calc(15% + var(--rail-w)); }
@@ -678,8 +683,11 @@ table.t-freq td { min-width: 96px; }
   /* every seat's chips on the felt: the lower seats' by the top of their plate (clear of yours), the top seat's
      under its cards, yours over your cards; three chips at most, so they fit between the pot and your cards */
   .lo .pbet { top: -3px; }
-  .sc.up .pbet { left: 50%; top: calc(100% + 24px); transform: translateX(-50%); }
+  .up .pbet { left: 50%; right: auto; top: calc(100% + 24px); transform: translateX(-50%); }
   .sc.me .pbet { left: 50%; top: auto; bottom: calc(100% + 34px); transform: translateX(-50%); }
+  .tbl.n5 .lo:not(.sc) .pbet { top: 16px; } /* (level with the pot otherwise) */
+  .tbl:is(.n7, .n8, .n9, .n10) .sc.me .pbet { bottom: calc(100% + 54px); } /* above your neighbours' */
+  .tbl:is(.n4, .n5, .n7, .n8, .n9, .n10) .pbet .chips { display: none; } /* (no room for more than the amounts) */
   .pbet .chips i:nth-child(n+4) { display: none; }
   /* the dealer button on the plate's outer top corner, away from the chips */
   .pbtn { display: grid; top: -8px; left: -8px; width: 18px; height: 18px; font-size: 10px; z-index: 3; }
