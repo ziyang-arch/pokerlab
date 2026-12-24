@@ -38,6 +38,7 @@ from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
 
 OUT = ROOT / "web" / "data"
 OLD_MODELS = ROOT / "data"  # pros-model-v<n>.json: the pros model as each older version was published
+PREFLOP_EQUITY = ROOT / "data" / "guard-preflop.json"  # scripts/preflop_equity.js
 INDEX_HTML = ROOT / "index.html"
 ASSET_LINK = re.compile(r'"(web/[\w.-]+\.(?:js|css))(\?v=[0-9a-f]+)?"')  # every script and stylesheet index.html loads
 RANK_CHAR = {v: r for r, v in VALUE.items()}
@@ -178,6 +179,11 @@ def build_sim(bot, hands: list[phh.Hand], rest: list[dict]) -> dict:
             spots = st.get(k, {}).get("spots", {})
             ref[who] = {s: spots[s] for s in REF_SPOTS if s in spots}
     model = oppmodel.build(hands, bot.name)
+    # the guard's preflop equities, computed in advance by the page's own code (scripts/preflop_equity.js)
+    pre = json.loads(PREFLOP_EQUITY.read_text()) if PREFLOP_EQUITY.exists() else None
+    if pre is None or pre["samples"] != model["guard"]["samples"][0] or pre["classes"] != " ".join(gto.CLASSES):
+        raise SystemExit(f"{PREFLOP_EQUITY.relative_to(ROOT)} is missing or stale: run node scripts/preflop_equity.js")
+    model["guard"] = {**model["guard"], "pre": pre["eq"]}
     older = {}
     for v in range(1, model["v"]):
         path = OLD_MODELS / f"pros-model-v{v}.json"

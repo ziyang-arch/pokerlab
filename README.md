@@ -161,7 +161,10 @@ average, counted sevens on an ace-ace-ace flop as a full house, and had no equit
 players sometimes folded kings before the flop, folded full houses to a raise on the flop, and
 called shoves with hopeless hands. A saved hand keeps only its seed and
 your actions, so the page keeps every older model (`data/pros-model-v1.json`) and replays each hand
-with the one it was played against.
+with the one it was played against. The guard's preflop equities depend only on the hand class, so they are
+computed in advance by the page's own code (`node scripts/preflop_equity.js` writes
+`data/guard-preflop.json`, which `scripts/build_web.py` puts into the model); rerun it after changing
+the equity code.
 
 Board cards come from the record while it has them, then from the rest of the deck.
 
@@ -348,6 +351,7 @@ scripts/
   replay.py          print hands (by id, random, biggest pots, river overbets, turn donks); --bot deepstack
   quiz.py            interactive "what would the bot do?" trainer; --bot deepstack
   build_web.py       export quiz spots (and their GTO answers) to web/data/ for the web trainer
+  preflop_equity.js  the pros model's preflop equity table (data/guard-preflop.json), with the page's own code
   build_solver.sh    build the solver (Rust)
   gto_batch.py       pre-solve hands; --status shows progress
   gto_remote.py      pack jobs, run them on another machine, merge the results; gto_fetch.sh fetches them

@@ -24,6 +24,21 @@ if (eq('AsKs', [], 2, 6000) !== eq('AhKh', [], 2, 6000)) fail('preflop equity di
 if (eq('AhKh', ['Qh', 'Jh', 'Th', '2c', '3d'], 1) !== 1) fail('a royal flush on the river wins every time');
 if (eq('Ks9d', ['8c', '7h', '2s'], 2) !== eq('Ks9d', ['8c', '7h', '2s'], 2)) fail('equity is not deterministic');
 
+// 1b. the preflop table (model.guard.pre, scripts/preflop_equity.js) is equity() itself: the guard must decide as
+//     it would without it
+const pre = lib.model.guard.pre;
+if (!pre || pre.length !== 5 || pre.some((row) => row.length !== 169)) fail('model.guard.pre is not a 5 x 169 table');
+else {
+  let off = 0;
+  for (let k = 1; k <= 5; k++) {
+    E._.CLASSES.forEach((cls, i) => {
+      if (k > 2 && i % 7) return; // every class against one and two hands, a sample against more
+      if (pre[k - 1][i] !== eq(cls[0] + 's' + cls[1] + (cls[2] === 's' ? 's' : 'h'), [], k, lib.model.guard.samples[0])) off++;
+    });
+  }
+  if (off) fail(`${off} preflop table entries differ from equity(): rerun node scripts/preflop_equity.js, then build_web.py`);
+}
+
 // 2. the guard on its own
 const model = lib.model;
 const g = E._.guardMix;

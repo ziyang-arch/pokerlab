@@ -44,54 +44,62 @@
     if ((m & 15) === 15 && (m & 4096)) return 3; // the wheel, A-2-3-4-5
     return -1;
   }
-  function topBits(m, k, skip = -1) {
-    const out = [];
-    for (let r = 12; r >= 0 && out.length < k; r--) if ((m & (1 << r)) && r !== skip) out.push(r);
-    return out;
+  const POW16 = [1, 16, 256, 4096, 65536, 1048576];
+  // The k highest ranks set in m (skipping `skip`) as score digits, the first at digit d, the next one lower.
+  function topPacked(m, k, d, skip = -1) {
+    let v = 0;
+    for (let r = 12; r >= 0 && k > 0; r--) {
+      if ((m & (1 << r)) && r !== skip) { v += (r + 1) * POW16[d]; d--; k--; }
+    }
+    return v;
   }
-  const pack = (cat, ranks) => ranks.reduce((v, r, i) => v + (r + 1) * 16 ** (4 - i), cat * 16 ** 5);
 
   /* Best five of 5-7 cards (codes) as one number: higher is better. The category is
      Math.floor(score / 16**5): 0 high card, 1 pair, 2 two pair, 3 trips, 4 straight, 5 flush,
-     6 full house, 7 quads, 8 straight flush; then the ranks that decide ties, as in
-     pokerlab/evaluator.py. */
+     6 full house, 7 quads, 8 straight flush; then the ranks that decide ties (rank + 1, one hex digit
+     each, from 16**4 down), as in pokerlab/evaluator.py. It allocates nothing: the equity guard
+     calls it millions of times. */
+  const EV_CNT = new Uint8Array(13); // scratch: cards per rank, ranks per suit, cards per suit
+  const EV_SM = new Uint16Array(4);
+  const EV_SC = new Uint8Array(4);
   function evaluate(codes) {
-    const cnt = new Array(13).fill(0);
-    const sm = [0, 0, 0, 0];
-    const sc = [0, 0, 0, 0];
+    EV_CNT.fill(0);
+    EV_SM.fill(0);
+    EV_SC.fill(0);
     let all = 0;
-    for (const c of codes) {
-      const r = c >> 2;
-      const s = c & 3;
-      cnt[r]++; sm[s] |= 1 << r; sc[s]++; all |= 1 << r;
+    for (let i = 0; i < codes.length; i++) {
+      const r = codes[i] >> 2;
+      const s = codes[i] & 3;
+      EV_CNT[r]++; EV_SM[s] |= 1 << r; EV_SC[s]++; all |= 1 << r;
     }
+    const P5 = POW16[5];
+    const P4 = POW16[4];
+    const P3 = POW16[3];
     for (let s = 0; s < 4; s++) {
-      if (sc[s] >= 5) {
-        const h = straightHigh(sm[s]);
-        return h >= 0 ? pack(8, [h]) : pack(5, topBits(sm[s], 5));
+      if (EV_SC[s] >= 5) {
+        const h = straightHigh(EV_SM[s]);
+        return h >= 0 ? 8 * P5 + (h + 1) * P4 : 5 * P5 + topPacked(EV_SM[s], 5, 4);
       }
     }
-    const quads = [];
-    const trips = [];
-    const pairs = [];
+    let q = -1;
+    let t0 = -1;
+    let t1 = -1;
+    let p0 = -1;
+    let p1 = -1;
     for (let r = 12; r >= 0; r--) {
-      if (cnt[r] === 4) quads.push(r);
-      else if (cnt[r] === 3) trips.push(r);
-      else if (cnt[r] === 2) pairs.push(r);
+      const n = EV_CNT[r];
+      if (n === 4) { if (q < 0) q = r; } else if (n === 3) { if (t0 < 0) t0 = r; else if (t1 < 0) t1 = r; } else if (n === 2) {
+        if (p0 < 0) p0 = r; else if (p1 < 0) p1 = r;
+      }
     }
-    if (quads.length) return pack(7, [quads[0], topBits(all, 1, quads[0])[0]]);
-    if (trips.length && (trips.length > 1 || pairs.length)) {
-      return pack(6, [trips[0], Math.max(trips.length > 1 ? trips[1] : -1, pairs.length ? pairs[0] : -1)]);
-    }
+    if (q >= 0) return 7 * P5 + (q + 1) * P4 + topPacked(all, 1, 3, q);
+    if (t0 >= 0 && (t1 >= 0 || p0 >= 0)) return 6 * P5 + (t0 + 1) * P4 + (Math.max(t1, p0) + 1) * P3;
     const h = straightHigh(all);
-    if (h >= 0) return pack(4, [h]);
-    if (trips.length) return pack(3, [trips[0], ...topBits(all, 2, trips[0])]);
-    if (pairs.length >= 2) {
-      const [a, b] = pairs;
-      return pack(2, [a, b, topBits(all & ~(1 << a) & ~(1 << b), 1)[0]]);
-    }
-    if (pairs.length) return pack(1, [pairs[0], ...topBits(all, 3, pairs[0])]);
-    return pack(0, topBits(all, 5));
+    if (h >= 0) return 4 * P5 + (h + 1) * P4;
+    if (t0 >= 0) return 3 * P5 + (t0 + 1) * P4 + topPacked(all, 2, 3, t0);
+    if (p1 >= 0) return 2 * P5 + (p0 + 1) * P4 + (p1 + 1) * P3 + topPacked(all & ~(1 << p0) & ~(1 << p1), 1, 2);
+    if (p0 >= 0) return P5 + (p0 + 1) * P4 + topPacked(all, 3, 3, p0);
+    return topPacked(all, 5, 4);
   }
   const category = (score) => Math.floor(score / 16 ** 5);
   // The ranks after the category, as characters: "QJ" for two pair, queens and jacks.
@@ -524,13 +532,17 @@
     const deck = [];
     for (let c = 0; c < 52; c++) if (!used.has(c)) deck.push(c);
     let eq = 0;
+    const hand = new Array(7); // two hole cards, then the five board cards
+    for (let i = 0; i < bd.length; i++) hand[2 + i] = bd[i];
     if (bd.length === 5 && k === 1) {
-      const me = evaluate([...mine, ...bd]);
+      hand[0] = mine[0]; hand[1] = mine[1];
+      const me = evaluate(hand);
       let w = 0;
       let n = 0;
       for (let i = 0; i < deck.length; i++) {
         for (let j = i + 1; j < deck.length; j++) {
-          const o = evaluate([deck[i], deck[j], ...bd]);
+          hand[0] = deck[i]; hand[1] = deck[j];
+          const o = evaluate(hand);
           w += o < me ? 1 : o === me ? 0.5 : 0;
           n++;
         }
@@ -544,12 +556,14 @@
           const j = i + Math.floor(rng() * (deck.length - i));
           [deck[i], deck[j]] = [deck[j], deck[i]];
         }
-        const full = [...bd, ...deck.slice(2 * k, need)];
-        const me = evaluate([...mine, ...full]);
+        for (let i = 2 * k; i < need; i++) hand[2 + bd.length + i - 2 * k] = deck[i];
+        hand[0] = mine[0]; hand[1] = mine[1];
+        const me = evaluate(hand);
         let best = -1;
         let ties = 0;
         for (let o = 0; o < k; o++) {
-          const v = evaluate([deck[2 * o], deck[2 * o + 1], ...full]);
+          hand[0] = deck[2 * o]; hand[1] = deck[2 * o + 1];
+          const v = evaluate(hand);
           if (v > best) { best = v; ties = 1; } else if (v === best) ties++;
         }
         eq += me > best ? 1 : me === best ? 1 / (ties + 1) : 0;
@@ -566,13 +580,16 @@
      (the bettor's hands are rarely weaker than random), and a hand at least model.guard.fold[street] against
      random hands never folds (its fold goes to calling and raising in their own proportion). Against the hands
      the call plays (sn.matched, at least one). The pros themselves called below that price 0.1-1.4% of the time
-     and never folded above those equities on the flop and turn; version 1 has no guard. */
+     and never folded above those equities on the flop and turn; version 1 has no guard. Preflop equities come from
+     model.guard.pre (scripts/preflop_equity.js: the same numbers, from equity() itself). */
   function guardMix(model, sn, hole, mix) {
     const g = model.guard;
     if (!g || !(sn.toCall > 0) || !sn.stack) return mix;
     const call = Math.min(sn.toCall, sn.stack);
     const price = call / (sn.pot + call);
-    const eq = equity(hole, sn.board, Math.max(1, sn.matched || 0), g.samples[sn.street]);
+    const k = Math.max(1, sn.matched || 0);
+    const table = !sn.board.length && g.pre && g.pre[k - 1]; // preflop: equity() itself, computed in advance
+    const eq = table ? table[CLASS_INDEX.get(handClass(hole))] : equity(hole, sn.board, k, g.samples[sn.street]);
     let [f, c, r] = mix;
     if (eq < price) {
       f += c;
@@ -1325,7 +1342,7 @@
     prosPolicy: (model) => prosPolicy(model),
     // internals, for tests/engine_check.js and the report
     _: { Table, HandRun, evaluate, evalCards, category, topRanks, made, draws, modelGroup, handClass, prosMix,
-      freqMix, guardMix, equity, categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
+      freqMix, guardMix, equity, CLASSES, categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
       spotSnapshot },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
