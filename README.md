@@ -327,6 +327,26 @@ never uploaded. [web/handhistory.js](web/handhistory.js) reads the text and repl
   before the next one that matters; *Undo* goes back a step at a time; a hand half typed is kept for the next visit. Once
   you have folded, the rest is not asked for. Cards nobody showed can be left out: then you say who won. No straddles,
   the result leaves rake out, and there are no pot odds here: this is for hands that are over.
+- **A hand told in words:** *Let an AI write it* makes a prompt out of your description for any chatbot (ChatGPT, Claude,
+  DeepSeek, Kimi…), and you paste its answer back. The chatbot only sorts the story into a short form, which is easy to
+  write by hand too (`HandHistory.TEXT`); the page works out the folds nobody mentioned, what a call costs, the pot and
+  who won. Whatever it does not understand or cannot fit together (a word, a card twice, a call left out) it says, to send
+  back to the chatbot, rather than guess:
+
+  ```
+  pokerlab hand
+  players: 9
+  blinds: 1/3
+  ante: 0
+  hero: BB 9h9d
+  stacks: BB 450, others 300
+  preflop: UTG raise 15, CO call, BB call
+  flop 9c 4s 2d: BB check, UTG bet 30, CO fold, BB raise 90, UTG allin, BB call
+  turn Kd:
+  river 5h:
+  show: UTG AsAc
+  winner: BB
+  ```
 - **The report:** results in bb/100 for cash hands, all-in adjusted (a hand run out after an all-in counts the equity
   you had, as trackers do) with a 95% range; the running totals, split into showdown and non-showdown winnings;
   results, VPIP and PFR by position; 13 tracker stats (VPIP, PFR, open, limp, steal, 3-bet, fold to 3-bet, c-bet,

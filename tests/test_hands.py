@@ -1,7 +1,8 @@
-"""Checks on My hands' reader (web/handhistory.js), run under Node (tests/hands_check.js): every Pluribus hand,
+"""Checks on My hands (web/handhistory.js, web/formats.js), run under Node (tests/hands_check.js): every Pluribus hand,
 written out as PokerStars text, must read back as the same hand and replay with the same decisions, references
-and stats as the record; hands written by hand cover antes and side pots, a 9-handed table, heads-up, run it twice
-and the hands left out; and a file's records must pass the shape check only as read() writes them."""
+and stats as the record; so must it in the other formats read, typed in, told in the short form and sent as a link.
+Hands written by hand cover antes and side pots, a 9-handed table, heads-up, run it twice and the hands left out; and
+a file's records must pass the shape check only as read() writes them."""
 
 import shutil
 import subprocess

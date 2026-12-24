@@ -637,6 +637,83 @@ Seat 3: Hero did not show and won $0.84
   if (r.hands.length === 2) near(r.hands.map((x) => `${x.b}/${x.dead}/${x.rit}/${HH.replay(x).net}`).join(' '), '2h9sTc3cJh/0,0,500/true/250 /0,0,0/false/0', 'PokerNow: boards, dead blind, results');
   near(JSON.stringify(HH.read(log(hand2)).skipped), '{"noHero":1}', 'PokerNow: cards never shown, three players it could be');
 
+  // The short form: every recorded hand told in it, by a seat that stays to the end, with only what a story has (no folds
+  // before the last bet, no amounts for calls, no blinds posted), reads back as the same hand
+  let told = 0;
+  lib.hands.forEach((h, k) => {
+    const p = all.hands[k];
+    const pos = HH.seats(h.p.length).map(([nm]) => nm);
+    const hero = h.p.findIndex((_, s) => !h.a.some((x) => x[0] === s && x[2] === 'f'));
+    const lines = ['', '', '', ''];
+    h.a.forEach(([s, st, kind, , to]) => { if (kind !== 'f') lines[st] += `${lines[st] ? ', ' : ''}${pos[s]} ${{ x: 'check', c: 'call', b: `bet ${to}`, r: `raise ${to}` }[kind]}`; });
+    const tb = HH.where({ ...p, hero, h: h.h }).tb;
+    const text = ['pokerlab hand', `players: ${h.p.length}`, 'blinds: 0.5/1', `hero: ${pos[hero]} ${h.h[hero]}`, `stacks: ${h.s.map((x, s) => `${pos[s]} ${x}`).join(', ')}`, `preflop: ${lines[0]}`,
+      ...(h.b ? [`flop ${spaced(h.b.slice(0, 6))}: ${lines[1]}`] : []), ...(h.b.length > 6 ? [`turn ${h.b.slice(6, 8)}: ${lines[2]}`] : []), ...(h.b.length > 8 ? [`river ${h.b.slice(8)}: ${lines[3]}`] : []),
+      ...(tb.alive().length > 1 ? [`show: ${tb.alive().filter((s) => s !== hero).map((s) => `${pos[s]} ${h.h[s]}`).join(', ')}`] : [`winner: ${pos[hero]}`])].join('\n');
+    const r1 = HH.read(text);
+    const x = r1.hands[0];
+    if (!x) fail(`${h.id} told: ${JSON.stringify(r1.bad)}\n${text}`);
+    else if (!eq(x.a, p.a) || h.p.some((_, s) => Math.abs(HH.replay(x, { seat: s, ev: false }).net - toChips(h.net[s])) > 1)) fail(`${h.id} told: another hand`);
+    else told += 1;
+  });
+  console.log(`told in the short form: ${told} of ${lib.hands.length} hands read back the same`);
+  // The prompt's own example, between a chatbot's other words: a set holds up against aces, 616 - 300
+  g = one(`Here it is:\n\`\`\`\n${HH.TEXT}\n\`\`\`\nGood luck!`, 'the prompt\'s example');
+  if (g) near(`${HH.replay(g).pos}/${HH.replay(g).net}/${HH.replay(g).check.pot}/${g.a.length}/${g.dead[0]}/${HH.valid(g)}`, 'BB/31600/0/15/0/true', 'the prompt\'s example');
+  const tell = (...pairs) => { const q = HH.read(pairs.reduce((x, [a1, b1]) => x.replace(a1, b1), HH.TEXT)); return q.hands[0] ? `${HH.replay(q.hands[0]).net / 100}/${q.hands[0].a.length}` : JSON.stringify(q.bad); };
+  near(tell([', UTG allin, BB call', ''], ['turn Kd:\nriver 5h:\nshow: UTG AsAc\n', '']), '61/14', 'told: the last fold left out'); // the 46 before the flop less your own 15, and the 30
+  near(tell(['UTG raise 15', 'UTG raises $12 to $15'], ['BB raise 90', 'Hero raise to 90'], ['UTG allin', 'UTG raise 300 all-in']), '316/15', 'told: other ways to say it');
+  near(tell(['BB call\nflop 9c 4s 2d: BB check, UTG bet 30, CO fold, BB raise 90, UTG allin, BB call', 'BB fold\nflop 9c 4s 2d: UTG bet 30, CO call'], ['winner: BB', 'winner: UTG']), '-3/9', 'told: you fold before the flop, the rest is not needed');
+  near(tell(['CO call, BB call', 'CO call, SB fold, HJ fold, UTG+1 fold, BB call']), '316/15', 'told: folds out of order');
+  near(tell(['AsAc\nwinner: BB', 'not shown\nwinner: UTG']), '-300/15', 'told: cards not seen, the winner said');
+  const said = (...pairs) => { const { told: short, ...q } = JSON.parse(tell(...pairs)); if (!short) fail('told: not marked as the short form'); if (!q.what) delete q.what; return q; };
+  near(said(['\nwinner: BB', ''], ['show: UTG AsAc', '']).err, 'who', 'told: nobody says who won');
+  near(said(['river 5h:\n', '']).err, 'board', 'told: the river missing');
+  near(JSON.stringify(said(['Kd', '9c'])), '{"err":"twice","act":null,"what":"9c"}', 'told: a card twice');
+  const duel = (a1, b1) => HH.read(`Pokerlab Hand\nplayers: 2\nblinds: 0.5/1\nhero: ${a1} 7c6c\npreflop: ${a1} raise 2.5, ${b1} call\nflop 8d 5s Kc: ${b1} check, ${a1} bet 2, ${b1} raise 8, ${a1} call\nturn 4h: ${b1} bet 15, ${a1} allin, ${b1} fold`).hands[0];
+  for (const [a1, b1] of [['BTN', 'BB'], ['SB', 'BB'], ['BTN', 'SB']]) { const x = duel(a1, b1); near(x && `${x.hero}/${HH.replay(x).net}`, '0/2550', `told: heads-up, ${a1} and ${b1}`); }
+  near(said(['hero: BB 9h9d', 'hero: BB']).err, 'hero', 'told: no cards');
+  near(said(['BB 450', 'BB 2']).err, 'stack', 'told: a stack below the big blind');
+  // what is left out or does not fit is said, never made up: a call forgotten (the seat acts later, or wins), board cards
+  // missing or in the wrong place, more than the stack, two hands of yours, a check that cannot be
+  near(said([', BB call\nturn', '\nturn']).err, 'you', 'told: your last call left out');
+  near(said(['BB raise 90, UTG allin, BB call', 'BB raise 90'], ['winner: BB', 'winner: UTG']).err, 'gone', 'told: the call of one who shows left out');
+  near(said(['BB raise 90, UTG allin, BB call', 'BB raise 90'], ['show: UTG AsAc\n', '']).err, 'gone', 'told: a turn and a river after everybody folded');
+  near(JSON.stringify(said([', BB call\nflop', '\nflop'])), '{"err":"turn","act":{"st":1,"who":"BB","k":"x","x":0}}', 'told: your call before the flop left out');
+  near(JSON.stringify(said(['flop 9c 4s 2d', 'flop 942'])), '{"err":"words","act":null,"what":"942: BB check"}', 'told: a flop without suits');
+  for (const [x, y] of [['flop 9c 4s 2d', 'flop 9c 4s'], ['turn Kd:\n', ''], ['turn Kd', 'turn Kd 2h']]) near(said([x, y]).err, 'board', `told: ${y || 'no turn'}`);
+  near(JSON.stringify(said(['UTG raise 15', 'UTG raise 600'])), '{"err":"deep","act":{"st":0,"who":"UTG","k":"r","x":600}}', 'told: more than the stack');
+  near(said(['show: UTG AsAc', 'show: UTG AsAc, BB 7h8h']).err, 'hero', 'told: two hands of yours');
+  near(tell(['show: UTG AsAc', 'show: UTG AsAc, BB 9d9h']), '316/15', 'told: your cards again');
+  near(tell(['BB 450, others 300', '100bb'], ['UTG raise 15', 'UTG raise 5bb'], ['raise 90', 'raise 0.09k']), '316/15', 'told: 100bb, 5bb, 0.09k');
+  near(JSON.stringify(HH.read(HH.TEXT.replace('1/3', '1/3/6')).skipped), '{"straddle":1}', 'told: three blinds are a straddle');
+  const short = (preflop, more = '') => HH.read(`pokerlab hand\nblinds: 1/2\nhero: BB AhKd\npreflop: ${preflop}\n${more}`);
+  // amounts: spaces, commas and units; anything else on the line is not guessed at
+  const at = (preflop, stacks, blinds = '1/2') => { const x = HH.read(`pokerlab hand\nplayers: 2\nblinds: ${blinds}\nhero: BB AhAd\n${stacks ? `stacks: ${stacks}\n` : ''}preflop: ${preflop}\nwinner: BB`); return x.hands[0] ? `${x.hands[0].s.map((y) => y / 100)}|${x.hands[0].a.map((y) => y[2] + y[3] / 100)}` : x.bad ? `${x.bad.err}:${x.bad.what}` : Object.keys(x.skipped)[0]; };
+  near(at('BTN raise 6,BB raise 20,BTN fold', 'BTN 60,BB 50'), '60,50|r6,r20,f0', 'told: no space after the commas');
+  near(at('BTN raise 4 bb, BB raise 1,000, BTN fold', 'BTN 200 bb; BB 1,500'), '400,1500|r8,r1000,f0', 'told: spaces before bb, thousands');
+  near(at('BTN raise 5k, BB raise 0.015m', '', '1k/2k'), 'words:BB raise 0.015m', 'told: not a unit');
+  near(at('BTN raise 5k, BB raise 15k, BTN fold', '', '1k/2k'), '200000,200000|r5000,r15000,f0', 'told: blinds in thousands');
+  near([at('BTN raise 6', '', '1k/2k/4k'), at('BTN raise 6', '', '1,000/2,000/4,000')].join(), 'straddle,straddle', 'told: three blinds, however written');
+  for (const x of ['BB raise 2/3 pot', 'BB raise 50%', 'BB raise 3x', 'BB calls it off']) near(at(`BTN raise 6, ${x}`), `words:${x}`, `told: ${x}`);
+  near(at('BTN raise 6, BB raise'), 'size:', 'told: a raise without a size');
+  near([at('BTN allin 45, BB call'), at('BTN raise 6, BB raise 250')].join(), 'deep:,deep:', 'told: an all-in or a raise that does not fit the stack');
+  near(JSON.stringify(HH.read('pokerlab hand\nblinds: 1/3\nhero: BB 9h9d\npreflop: UTG raise 45, BB call\nflop 9c 4s 2d: BB check, UTG bet 60, BB call\nturn Kd: BB check, UTG bet 150, BB call\nriver 5h: BB check, UTG bet 200, BB call\nshow: UTG AsAc').bad.act),
+    '{"st":3,"who":"UTG","k":"b","x":200}', 'told: more than what is left of the stack nobody gave');
+  near(JSON.stringify(said(['players: 9', 'players: 6'], ['BB 450', 'MP 900'])), '{"err":"seat","act":{"st":0,"who":"MP","k":"","x":0}}', 'told: a stack for a seat that is not there');
+  near(said(['AsAc\nwinner: BB', 'AsAc\nwinner: UTG']).err, 'lost', 'told: the cards say somebody else won');
+  near(said(['AsAc', 'AA']).what, 'AA', 'told: shown without suits');
+  near(tell(['UTG bet 30, CO fold, BB raise 90', 'UTG bet 30, CO fold\nBB raise 90']), '316/15', 'told: a line that goes on with the street');
+  near(short('BB check', 'flop As 7d 2c: BB bet 4, BTN fold').bad.err, 'over', 'told: nobody came in, and the BB checks');
+  { // you fold and two go on, all in: their results are not known, and none is made up
+    const x = HH.read('pokerlab hand\nplayers: 3\nblinds: 1/2\nhero: BB AhKd\npreflop: BTN allin, SB call, BB fold').hands[0];
+    near(x && `${x.won}/${HH.toLibrary(x).net}`, '0,0,0/,-1,', 'told: you fold, the others are all in');
+  }
+  { const x = short('SB raise 6, BB fold').hands[0]; near(x && nets(x).join(), '200,-200,0,0,0,0', 'told: you fold and it is over'); }
+  near(JSON.stringify(HH.read(HH.TEXT.replace('1/3', '1/3 straddle 6')).skipped), '{"straddle":1}', 'told: a straddle');
+  near(JSON.stringify(said(['players: 9', 'players: 6'], ['CO call', 'MP call'])), '{"err":"seat","act":{"st":0,"who":"MP","k":"c","x":0}}', 'told: no MP at a table of six');
+  near(JSON.stringify(said(['BB raise 90', 'CO raise 90'])), '{"err":"turn","act":{"st":1,"who":"CO","k":"r","x":90}}', 'told: a folded player raises');
+  near(JSON.stringify(said(['BB raise 90', 'BB raise 40'])), '{"err":"illegal","act":{"st":1,"who":"BB","k":"r","x":40}}', 'told: a raise too small');
   near(JSON.stringify(HH.read(hu.replace('Hero: calls $4', 'Hero: calls $5')).bad), '{"err":"call","act":{"st":0,"who":"Hero","k":"c","x":5}}', 'where a broken PokerStars hand goes wrong');
 
   // The bet nobody called is worked out without the antes: a big blind ante of 1, the BTN wins 0.5 + 1 + 1 + 2.5 - 1 ...

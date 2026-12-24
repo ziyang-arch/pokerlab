@@ -49,9 +49,33 @@ Object.assign(T.zh, {
   mhOther: '这里面有暂时读不了的格式（{list}）',
   mhOtherGg: '这里面有 GGPoker 的手牌（{n} 手）：暂不支持。GG 的政策禁止用第三方工具导入或转换手牌历史',
   mhSites: { '888': '888poker', party: 'partypoker', wpnOld: 'ACR 2019 年以前的格式', ipoker: 'iPoker', bovada: 'Bovada / Ignition', coinpoker: 'CoinPoker' },
-  mhBad: '第一处对不上的地方：{where}{why}', mhBadAt: '{x}，',
-  mhBadWhy: { turn: '这时候没轮到这个人', street: '这个行动不在这条街（上一条街没写完，或者多写了）', call: '跟注的数目不对', illegal: '这时候不能这样打，或者尺度不合规则', over: '这时候牌局已经结束了', short: '牌局没有打完', sum: '赢走的钱和放进底池的对不上' },
+  mhBad: '第一处对不上的地方：{where}{why}', mhBadAt: '{x}，', mhBadFix: '把这句话发回给 AI，让它改好再粘贴',
+  mhBadWhy: { turn: '这时候没轮到这个人', street: '这个行动不在这条街（上一条街没写完，或者多写了）', call: '跟注的数目不对', illegal: '这时候不能这样打，或者尺度不合规则', over: '这时候牌局已经结束了', short: '牌局没有打完', blinds: '没写盲注，或者小盲比大盲大', stack: '有人的筹码还不到一个大盲加前注', deep: '和他的筹码对不上：在 stacks 里写上他的筹码（没写的按 100 个大盲算）', you: '没写你最后怎么打的', gone: '照这样写，赢了或者亮牌的人前面已经弃牌了，可能漏写了一个跟注', lost: '按亮出来的牌，写的赢家赢不了：检查一下花色和公共牌', sum: '赢走的钱和放进底池的对不上', hero: '没写你的位置和两张底牌', seat: '这个人数的桌子没有这个位置', twice: '{c} 出现了两次', words: '看不懂“{c}”：每个行动之间用逗号隔开，下注写成数目，不写底池的几分之几', size: '没写下注的数目', board: '公共牌没写全', who: '没写谁赢了，亮出来的牌也不够判断' },
   mhFileErr: '{f} 读不出来',
+  // a hand described in words, for any chatbot to write out
+  mhAiHead: '没有手牌历史？让 AI 帮你写', mhAiNote: '用自己的话把这手牌讲一遍，复制提示词，发给你常用的 AI（ChatGPT、Claude、DeepSeek、Kimi 都行），再把它写出来的内容粘贴到上面的框里。底池、跟注的数目和输赢由网页自己算；行动和下注的数目读入后核对一下。',
+  mhAiHint: '例：1/2 的 6 人桌，大家都是 200。我在 BTN 拿 AhKd，CO 加到 6，我 3-bet 到 20，他跟。翻牌 As7d2c，他过牌，我下 15，他跟……',
+  mhAiGo: '复制提示词', mhAiCopied: '提示词已复制，发给 AI 就行。', mhAiCopy: '复制下面这段提示词，发给 AI。', mhAiHere: '（在这里描述这手牌）',
+  mhAiPrompt: `把我描述的这手无限注德州扑克牌，整理成下面这种格式。只输出一个代码块，不要解释。
+
+格式（这个例子是另一手牌）：
+
+{example}
+
+规则：
+1. 第一行照抄。players 是人数，没说就写 6。blinds 是小盲/大盲；有人抓盲（straddle）就在这行后面加上 straddle。
+2. 人只用位置名，按人数用下面这些，不要用别的：
+{seats}
+3. hero 那行写我的位置和两张底牌。后面写我的行动时也用位置名。
+4. stacks 只写我说了筹码的人，others 是其他人。没说的人不要写，也不要自己换算：网页按 100 个大盲算。都没说就整行不写。
+5. 每条街一行：街名后面写新发的公共牌，冒号后面按顺序写行动。行动只有 fold、check、call、bet 数目、raise 数目、allin。raise 后面写加到多少（“加到 90”写 raise 90），不写加了多少。
+6. 没提到的人不用写，网页会当作弃牌。
+7. show 写亮出来的底牌；没看到的不要写，更不要编。winner 写我说的赢家的位置；我没说谁赢，就不写这一行，不要自己判断，网页会按牌面算。
+8. 花色：s 黑桃，h 红桃，d 方块，c 梅花；10 写成 T。没说花色的牌，补上还没用过的花色，和描述的同花、听花情况一致，而且不能和我的底牌重复（我拿 AhKh，翻牌 K72 有两张红桃，就写 Kd 7h 2h）。
+9. 直接写，不要反问，也不要确认。只有我的底牌、我的位置或者某个下注的数目没说，才先问我缺的那一样。
+
+这手牌是：
+{hand}`,
   mhJsonAdded: '从文件里读入了 {n} 手新的手牌',
   mhJsonBad: '这个 JSON 文件不是“我的手牌”导出的文件',
   // the report
@@ -159,9 +183,32 @@ Object.assign(T.en, {
   mhOther: 'This holds a format that is not read yet ({list})',
   mhOtherGg: 'This holds GGPoker hands ({n}): not supported. GG\'s policy forbids importing or converting hand histories with third-party tools',
   mhSites: { '888': '888poker', party: 'partypoker', wpnOld: 'ACR before 2019', ipoker: 'iPoker', bovada: 'Bovada / Ignition', coinpoker: 'CoinPoker' },
-  mhBad: 'The first thing that does not fit: {where}{why}', mhBadAt: '{x}, ',
-  mhBadWhy: { turn: 'it is not this player\'s turn', street: 'this is not the street it belongs to (the one before is unfinished, or has too much)', call: 'the amount called is wrong', illegal: 'this cannot be played here, or not at this size', over: 'the hand is over by then', short: 'the hand is not finished', sum: 'what was won does not match what was put into the pot' },
+  mhBad: 'The first thing that does not fit: {where}{why}', mhBadAt: '{x}, ', mhBadFix: 'send that back to the chatbot to put right, then paste again',
+  mhBadWhy: { turn: 'it is not this player\'s turn', street: 'this is not the street it belongs to (the one before is unfinished, or has too much)', call: 'the amount called is wrong', illegal: 'this cannot be played here, or not at this size', over: 'the hand is over by then', short: 'the hand is not finished', blinds: 'the blinds are missing, or the small one is bigger', stack: 'a stack is no more than a big blind and the ante', deep: 'it does not fit the stack: give the stack in the stacks line (100 big blinds where it is not)', you: 'your last action is missing', gone: 'told this way somebody who wins or shows has folded before: a call may have been left out', lost: 'by the cards shown the winner named cannot win: check the suits and the board', sum: 'what was won does not match what was put into the pot', hero: 'your position and two cards are missing', seat: 'a table of this size has no such position', twice: '{c} is there twice', words: '“{c}” is not understood: put a comma between actions, and write a bet as an amount, not as a part of the pot', size: 'the size of the bet is missing', board: 'the board is not complete', who: 'nobody says who won, and not enough cards were shown to tell' },
   mhFileErr: 'could not read {f}',
+  mhAiHead: 'No hand history? Let an AI write it', mhAiNote: 'Tell the hand in your own words, copy the prompt, give it to any chatbot (ChatGPT, Claude, DeepSeek, Kimi…), and paste what it writes into the box above. The page works out the pot, the calls and the result itself; check the actions and bet sizes once it is read.',
+  mhAiHint: 'E.g. $1/$2, six-handed, everyone has $200. I have AhKd on the button; the CO makes it 6, I 3-bet to 20, he calls. Flop As7d2c, he checks, I bet 15, he calls…',
+  mhAiGo: 'Copy the prompt', mhAiCopied: 'Prompt copied: give it to the chatbot.', mhAiCopy: 'Copy the prompt below and give it to the chatbot.', mhAiHere: '(describe the hand here)',
+  mhAiPrompt: `Put the no-limit hold'em hand I describe into the format below. Output only one code block, with no explanation.
+
+The format (the example is another hand):
+
+{example}
+
+Rules:
+1. Copy the first line. players is how many were dealt in; if I do not say, write 6. blinds is small/big; if there was a straddle, add the word straddle to that line.
+2. Name players by position only, with these names for that many players and no others:
+{seats}
+3. The hero line has my position and my two cards. My actions use my position too.
+4. stacks has only the players whose stack I give, others for everyone else. Leave out anyone I do not give one for, and work nothing out yourself: the page takes 100 big blinds. If I give none, leave the line out.
+5. One line a street: the new board cards after the street's name, then the actions in order after the colon. The actions are fold, check, call, bet AMOUNT, raise AMOUNT and allin. A raise says what it goes to ("makes it 90" is raise 90), not by how much.
+6. Leave out anyone I do not mention: the page takes it that they folded.
+7. show has the cards that were shown; leave out cards nobody saw, and never make any up. winner is the position of whoever I say won; if I do not say, leave the line out and do not judge it yourself: the page goes by the cards.
+8. Suits are s, h, d and c; a ten is T. For a card whose suit I do not give, choose one that is not used yet, my own cards included, and fits what I say about flushes and draws (I have AhKh and the flop is K72 with two hearts: Kd 7h 2h).
+9. Just write it: no questions, no confirming. Only if my cards, my position or the size of a bet is missing, ask me for that one thing.
+
+The hand:
+{hand}`,
   mhJsonAdded: '{n} new hands read from the file',
   mhJsonBad: 'This JSON file was not exported from My hands',
   mhEmpty: 'No hands yet. Import hand histories, or type a hand in, to see this report.',
@@ -330,7 +377,7 @@ async function mhAddText(texts) {
   if (tot.hands.length > n) parts.push(['mhDup', { n: prN(tot.hands.length - n) }]);
   const skips = Object.entries(tot.skipped).map(([k, v]) => [k, v]);
   if (skips.length) parts.push(['mhSkipped', { list: skips }]);
-  if (tot.bad) parts.push(['mhBad', tot.bad]);
+  if (tot.bad) parts.push(['mhBad', tot.bad], ...(tot.bad.told ? [['mhBadFix', {}]] : []));
   if (tot.other.gg) parts.push(['mhOtherGg', { n: prN(tot.other.gg) }]);
   const others = Object.keys(tot.other).filter((k) => k !== 'gg');
   if (others.length) parts.push(['mhOther', { list: others }]);
@@ -339,10 +386,10 @@ async function mhAddText(texts) {
 function mhMsgText(m) {
   const s = m.parts.map(([k, v, c]) => {
     if (k === 'mhSkipped') return t('mhSkipped', { list: v.list.map(([why, x]) => t('mhSkip')[why].replace('{n}', prN(x))).join(lang === 'zh' ? '，' : ', ') });
-    if (k === 'mhBad') { // (what to look at)
+    if (k === 'mhBad') { // (what to look at, or to tell the chatbot that wrote it)
       const x = v.act && r2(v.act.x);
       const did = v.act && { f: t('aF'), x: t('aX'), c: `${t('aC')}${x ? ` ${x}` : ''}`, b: t('aB', { x }), r: x ? t('aR', { x }) : t('mhAllin') }[v.act.k];
-      return t('mhBad', { why: t('mhBadWhy')[v.err], where: v.act ? t('mhBadAt', { x: [t(`street${v.act.st}`), v.act.who, did].filter(Boolean).join(' ') }) : '' });
+      return t('mhBad', { why: t('mhBadWhy')[v.err].replace('{c}', () => (v.err === 'twice' ? cardText(v.what) : v.what)), where: v.act ? t('mhBadAt', { x: [t(`street${v.act.st}`), v.act.who, did].filter(Boolean).join(' ') }) : '' });
     }
     if (k === 'mhOther') return t('mhOther', { list: v.list.map((x) => t('mhSites')[x] || x).join(', ') });
     if (k === 'mhFileErr') return t('mhFileErr', v);
@@ -570,9 +617,9 @@ function mhRender() {
     else box.innerHTML = `<section class="card-box"><p class="muted mh-status" role="status">${esc(text)}</p></section>`;
     return;
   }
-  const keep = $('mh-paste') ? $('mh-paste').value : '';
+  const keep = ['mh-paste', 'mh-ai'].map((id) => [id, $(id) ? $(id).value : '']); // (what was typed stays)
   box.innerHTML = mhHtml();
-  if (keep && $('mh-paste')) $('mh-paste').value = keep;
+  for (const [id, v] of keep) if (v && $(id)) $(id).value = v;
 }
 
 function mhTools(cls) {
@@ -587,7 +634,10 @@ function mhImportHtml(open) {
     + '<input type="file" id="mh-file" multiple hidden></div>' // (no accept: phones would grey out .ohh, a type they do not know)
     + `<label class="mh-paste-l" for="mh-paste">${t('mhPasteLabel')}</label>`
     + '<textarea id="mh-paste" class="mh-paste" rows="5" spellcheck="false" autocomplete="off" placeholder="PokerStars Hand #…"></textarea>'
-    + `<div class="followup"><button class="btn" type="button" data-hact="paste">${t('mhPasteGo')}</button></div></details>`;
+    + `<div class="followup"><button class="btn" type="button" data-hact="paste">${t('mhPasteGo')}</button></div>`
+    + `<details class="mh-aibox"><summary>${t('mhAiHead')}</summary><p class="note">${t('mhAiNote')}</p>`
+    + `<textarea id="mh-ai" class="mh-paste" rows="4" aria-label="${esc(t('mhAiHead'))}" placeholder="${esc(t('mhAiHint'))}"></textarea>`
+    + `<div class="followup"><button class="btn" type="button" data-hact="prompt">${t('mhAiGo')}</button></div><div id="mh-ai-out"></div></details></details>`;
 }
 
 function mhHtml() {
@@ -848,6 +898,13 @@ function mhPicture(id) {
   MH.share = { id, pic: handImage(r), what: `${mhPosName(r.a.as)} ${split(r.rec.h[r.rec.hero]).map(cardText).join(' ')} ${mhBb(r.net)}` };
   mhRedrawList(`[data-hact="pic"][data-id="${CSS.escape(id)}"]`);
 }
+// The prompt that has a chatbot put a hand told in words into the short form read() reads (HandHistory.TEXT)
+async function mhPrompt() {
+  const seats = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `- ${t('mhSeats', { n })}: ${n === 2 ? 'BTN BB' : HandHistory.seats(n).map(([nm]) => nm).join(' ')}`).join('\n');
+  const text = t('mhAiPrompt', { example: HandHistory.TEXT, seats, hand: $('mh-ai').value.trim() || t('mhAiHere') });
+  const ok = await mhCopy(text);
+  $('mh-ai-out').innerHTML = `<p class="flash" role="status">${t(ok ? 'mhAiCopied' : 'mhAiCopy')}</p>${ok ? '' : `<textarea class="mh-paste" rows="10" readonly>${esc(text)}</textarea>`}`;
+}
 async function mhDelete(id) {
   if (MH.del !== id) { MH.del = id; mhRedrawList(`[data-hact="delete"][data-id="${CSS.escape(id)}"]`); return; }
   MH.del = null;
@@ -920,6 +977,7 @@ function mhClick(e) {
   else if (a === 'practise') tourneyPractise(el.dataset.cat);
   else if (a === 'share') mhShare(el.dataset.id);
   else if (a === 'pic') mhPicture(el.dataset.id);
+  else if (a === 'prompt') mhPrompt();
   else if (a === 'delete') mhDelete(el.dataset.id);
   else if (a === 'mine') setView('hands');
   else if (a === 'list') { MH.list = el.dataset.list; MH.page = MH_PAGE; mhRedrawList('[data-hact="list"][aria-pressed="true"]'); } else if (a === 'more') {

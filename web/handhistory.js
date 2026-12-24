@@ -16,8 +16,9 @@
       (prosMix) and, preflop, Pluribus's chart for the hand (gridMix).
    3. A hand typed in (web/entry.js) grows as the same record: blank() starts it, where() says what it needs next (cards,
       an action, the end) and settle() works the result out.
-   4. toLink(rec) and fromLink(text): a hand as text short enough for a URL, for sharing it without a server.
-   5. toLibrary(rec): the hand as the trainer's own record, which app.js's renderTable and renderHand draw.
+   4. fromText(lines) reads the short form a chatbot turns a told hand into.
+   5. toLink(rec) and fromLink(text): a hand as text short enough for a URL, for sharing it without a server.
+   6. toLibrary(rec): the hand as the trainer's own record, which app.js's renderTable and renderHand draw.
 
    The references come from 6-max games at 100bb without antes. Seats are named for the table's size, and each seat
    is read as the 6-max seat it plays like: the last four before the blinds as UTG, HJ, CO and BTN, earlier ones
@@ -27,8 +28,8 @@
 
    A record (one hand, seats in the engine's order: small blind first, the button last; heads-up the button, who
    posts the small blind, then the big blind):
-     v version; site 'ps', the other formats' 'wx', 'wp', 'oh' and 'pn' (web/formats.js), or 'me' for a hand typed in; id
-     'ps:<hand number>' and so on, 'me:<when, ms>'; hid the number in it; t time (ms, the history's clock read as
+     v version; site 'ps', the other formats' 'wx', 'wp', 'oh' and 'pn' (web/formats.js), or 'me' for a hand typed
+     in or told in the short form (fromText); id 'ps:<hand number>' and so on, 'me:<when, ms>' or 'me:<hash of the text>'; hid the number in it; t time (ms, the history's clock read as
      UTC); date 'YYYY-MM-DD HH:MM:SS'; fmt 'cash' | 'mtt'; tid tournament number or null; cur '$', '€', '£' or '';
      play true for play money; sb, bb the stakes; max the table's seats; seatNo the seat numbers; p names; s
      stacks at the start; bl live blinds; dead antes and dead blinds; h hole cards where known ('' otherwise);
@@ -66,9 +67,7 @@
   ];
 
   /* Every hand in a text. Returns { hands: records, skipped: { reason: count }, other: { site: count }, heroes:
-     { name: hands }, bad: where the first broken hand goes wrong, { err: replay()'s, or 'sum' (what was won does not
-     match the pot), act: { st, who, k, x } | null } }. Reasons: 'game' not no-limit hold'em (Omaha, limit, short deck,
-     capped, split pots…);
+     { name: hands }, bad: where the first broken hand goes wrong, { err: replay()'s or fromText()'s, act: { st, who, k, x } | null, what (the words or the card), told (in the short form) } }. Reasons: 'game' not no-limit hold'em (Omaha, limit, short deck, capped, split pots…);
      'straddle'; 'blinds' no small blind, the big blind not next to it (after a player left), or all in for less
      than the stake; 'noHero' no hole
      cards of yours (a hand you watched); 'broken' a hand the table cannot replay (an action out of turn or not
@@ -86,9 +85,11 @@
     };
     let block = null; // { site, L }
     const flush = () => {
-      if (block) take(block.site, block.site === 'ps' ? block.L : F.rewrite[block.site](block.L));
+      if (block && block.site === 'me') told.push(fromText(block.L));
+      else if (block) take(block.site, block.site === 'ps' ? block.L : F.rewrite[block.site](block.L));
       block = null;
     };
+    const told = []; // hands in the short form
     const whole = F.whole(String(text)); // Open Hand History, PokerNow
     for (const h of whole || []) {
       if (h.other) other(h.other); else if (h.skip) skip(h.skip); else take(h.site, h.L);
@@ -97,13 +98,17 @@
       let line = raw.trim();
       const cut = line.search(MID_HEAD); // a hand cut short, the next one joined to its last line
       if (cut > 0) { if (block) block.L.push(line.slice(0, cut)); line = line.slice(cut); }
-      const near = HEAD.test(line) ? 'ps' : F.near(line);
+      const near = HEAD.test(line) ? 'ps' : /^\W*pokerlab hand\b/i.test(line) ? 'me' : F.near(line);
       if (near) { flush(); block = { site: near, L: [line] }; continue; }
       const site = OTHER.find(([re]) => re.test(line));
       if (site) { flush(); other(site[1]); continue; }
       if (block) block.L.push(line);
     }
     flush();
+    for (const r of told) {
+      if (r.skip) skip(r.skip);
+      else if (r.bad) { skip('broken'); out.bad = out.bad || r.bad; } else out.hands.push(r.rec);
+    }
     // Your seat: the one dealt cards you could see. A converter that writes every player's cards leaves several;
     // then it is the name dealt cards in the most hands where only one was.
     const votes = Object.create(null);
@@ -597,6 +602,164 @@
     return rec;
   }
 
+  /* ---------- a hand in the short form ---------- */
+  /* Close to how a hand is told, so that a chatbot gets it right (the prompt: web/hands.js mhPrompt) and a person can write
+     it too. Seats go by position; a bet or raise says what it goes to on the street. Only the blinds and the hero line
+     must be there. What is left out is worked out on the table: a seat passed over folds, or checks where it can;
+     stacks are 100bb; what a call costs; an all-in; and who won, by the cards when all were shown, else the winner line. */
+  const TEXT = `pokerlab hand
+players: 9
+blinds: 1/3
+ante: 0
+hero: BB 9h9d
+stacks: BB 450, others 300
+preflop: UTG raise 15, CO call, BB call
+flop 9c 4s 2d: BB check, UTG bet 30, CO fold, BB raise 90, UTG allin, BB call
+turn Kd:
+river 5h:
+show: UTG AsAc
+winner: BB`;
+  /* Its lines -> { rec }, { skip: 'straddle' } or { bad: { err, act, what } }. Everything on a line of actions or stacks
+     must be understood, and must fit what comes after: what a chatbot got wrong or left out is said, never made up. err is
+     replay()'s, or: 'words' (what: the words), 'blinds', 'stack' (less than a big blind and the ante), 'size' (a bet without
+     one), 'deep' (it does not fit the stack), 'hero', 'seat' (no such position with that many players), 'twice' (what: the
+     card), 'board', 'you' (your last action is missing), 'gone' (somebody who shows or wins had folded, or cards come after
+     everybody had), 'who' (nobody says who won), 'lost' (the cards say somebody else won). */
+  function fromText(L) {
+    const POS = 'UTG\\+[12]|UTG|MP|LJ|HJ|CO|BTN|SB|BB|hero';
+    const NUM = '[$€£]?(\\d+(?:\\.\\d+)?)\\s*(bb|k)?'; // (100bb and 1.5k as they are often told)
+    const all = (re, x) => [...x.matchAll(new RegExp(re, 'gi'))];
+    const f = {}; // each line by its first word (the first of its kind)
+    let last = ''; // the street a line of nothing but actions goes on with
+    for (const raw of L) {
+      const line = raw.replace(/\s+/g, ' ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+      const m = line.match(/^\W*(players|blinds|ante|hero|stacks|preflop|flop|turn|river|show|winner)\b\s*[:：]?(.*)$/i);
+      const key = m && m[1].toLowerCase();
+      if (m && !(key in f)) { f[key] = m[2]; last = /flop|turn|river/.test(key) ? key : ''; } else if (!m && last && new RegExp(`^\\W*(?:${POS})\\b`, 'i').test(line)) f[last] += `, ${line}`;
+    }
+    const get = (key) => f[key] || '';
+    const bad = (err, act = null, what = '') => ({ bad: { err, act, what, told: true } });
+    const parts = (x) => x.split(/[,，;；、]/).map((y) => y.replace(/^[\s:：]+|[\s.。]+$/g, '')).filter(Boolean);
+    let bb = UNIT;
+    const val = (x, unit) => Math.round(parseFloat(x) * (!unit ? UNIT : /k/i.test(unit) ? 1000 * UNIT : bb));
+
+    const stakes = get('blinds').match(new RegExp(`^\\W*${NUM}\\s*/\\s*${NUM}(\\s*/)?`, 'i'));
+    if (L.some((x) => /straddle/i.test(x)) || (stakes && stakes[5])) return { skip: 'straddle' }; // (1/3/6)
+    if (!stakes) return bad('blinds');
+    const sb = val(stakes[1], stakes[2]);
+    bb = val(stakes[3], stakes[4]);
+    if (!(sb > 0 && sb <= bb)) return bad('blinds');
+    const n = parseInt((get('players').match(/\d+/) || ['6'])[0], 10);
+    if (!SEAT_NAMES[n]) return bad('seat');
+    const names = seats(n).map(([nm]) => nm);
+    let hero = -1;
+    // (heads-up the button posts the small blind, and is called either; next to a BTN, SB can only be the other player)
+    const duel = n === 2 && L.some((x) => /\bBTN\b/i.test(x));
+    const seat = (x) => {
+      const nm = x.toUpperCase();
+      return nm === 'HERO' ? hero : !duel ? names.indexOf(nm) : nm === 'BTN' ? 0 : nm === 'SB' || nm === 'BB' ? 1 : -1;
+    };
+    const mine = get('hero').match(new RegExp(`\\b(${POS})(?![\\w+])`, 'i'));
+    const hole = mine ? cards(get('hero').slice(mine.index + mine[0].length)) : [];
+    if (hole.length !== 2) return bad('hero');
+    hero = seat(mine[1]);
+    if (hero < 0) return bad('seat', { st: 0, who: mine[1], k: '', x: 0 });
+
+    const stack = {};
+    for (const y of parts(get('stacks'))) {
+      const m = y.match(new RegExp(`^(?:(${POS}|others|all|everyone)\\s*[:：=]?\\s*)?${NUM}$`, 'i'));
+      if (!m) return bad('words', null, y);
+      const who = !m[1] || /others|all|every/i.test(m[1]) ? 'others' : seat(m[1]); // (a number alone: everybody's)
+      if (who === -1) return bad('seat', { st: 0, who: m[1], k: '', x: 0 });
+      stack[who] = val(m[2], m[3]);
+    }
+    const ante = get('ante').match(new RegExp(NUM, 'i'));
+    const rec = blank({ hero, sb, bb, ante: ante ? val(ante[1], ante[2]) : 0, s: names.map((_, i) => stack[i] || stack.others || 100 * bb) });
+
+    const MOVE = new RegExp(`^(${POS})\\s*[:：]?\\s*(fold|check|call|limp|bet|[345]-?bet|raise|all[ -]?in)(?:s|es)?(?:\\s+${NUM}(?=\\s+to\\b))?(?:\\s+to)?(?:\\s*${NUM})?(\\s*\\(?all[ -]?in\\)?)?$`, 'i');
+    const said = []; // [seat, street, kind (f x c b r, a all in), what it goes to (0: not said), the position as written]
+    for (const [st, street] of ['preflop', 'flop', 'turn', 'river'].entries()) {
+      const [, board, moves] = get(street).match(/^[\s:：([]*((?:(?:10|[2-9TJQKA])[shdc][\s,)\]]*)*)(.*)$/i);
+      const cs = st ? cards(board) : [];
+      const acts = parts(st ? moves : get(street));
+      if (st && (cs.length || acts.length) && (cs.length !== (st === 1 ? 3 : 1) || rec.b.length !== [0, 0, 6, 8][st])) {
+        return cs.length ? bad('board') : bad('words', null, acts[0]);
+      }
+      rec.b += cs.join('');
+      for (const y of acts) {
+        const m = y.match(MOVE);
+        if (!m) return bad('words', null, y);
+        const k = m[7] || /^all/i.test(m[2]) ? 'a' : /^ch/i.test(m[2]) ? 'x' : /^[cl]/i.test(m[2]) ? 'c' : /^f/i.test(m[2]) ? 'f' : /^b/i.test(m[2]) ? 'b' : 'r';
+        said.push([seat(m[1]), st, k, m[5] ? val(m[5], m[6]) : 0, m[1]]);
+      }
+    }
+    rec.h[hero] = hole.join('');
+    const SHOWN = `(${POS})\\s*[:：]?\\s*((?:(?:10|[2-9TJQKA])[shdc][\\s,]*){2})`;
+    for (const [, who, cs] of all(SHOWN, get('show'))) {
+      const s = seat(who);
+      if (s < 0) return bad('seat', { st: 3, who, k: '', x: 0 });
+      if (s === hero && cards(cs).sort().join() !== hole.slice().sort().join()) return bad('hero'); // (two different hands of yours)
+      if (s !== hero) rec.h[s] = cards(cs).join('');
+    }
+    const rest = get('show').replace(new RegExp(SHOWN, 'gi'), ' ').match(/\b(?:10|[2-9TJQKA]){2}[so]?\b/i); // (AA, KQs: no suits)
+    if (rest) return bad('words', null, rest[0]);
+    const out = split(rec.h.join('') + rec.b);
+    const twice = out.find((c, i) => out.indexOf(c) !== i);
+    if (twice) return bad('twice', null, twice);
+
+    const tb = tableOf(rec);
+    if (rec.s.some((x) => x < bb + rec.dead[0]) || tb.toAct == null) return bad('stack');
+    const passed = new Set(); // seats folded here because the story leaves them out
+    const go = (k, x = 0) => { rec.a.push([tb.toAct, tb.street, k, x]); tb.act(tb.toAct, k === 'b' ? 'r' : k, x); };
+    const pass = () => { if (tb.legal(tb.toAct).canCheck) go('x'); else { passed.add(tb.toAct); go('f'); } };
+    for (const [s, st, k, x, who] of said) {
+      const act = { st, who, k: k === 'a' ? 'r' : k, x: x / UNIT };
+      if (s < 0) return bad('seat', act);
+      if (tb.folded[s]) { // a fold told late (passed over, it has folded already), or something it did before was left out
+        if (k === 'f') continue;
+        return bad('turn', act);
+      }
+      if (tb.folded[hero]) continue; // (the rest is not needed)
+      while (!tb.over && tb.street < st) pass();
+      if (tb.over) return bad('over', act);
+      if (tb.street > st) return bad('street', act);
+      if (!tb.needs.has(s)) return bad('turn', act);
+      while (!tb.over && tb.toAct !== s) pass();
+      if (tb.over) return bad('over', act);
+      const M = tb.legal(s);
+      if (k === 'f' || (k === 'x' && M.canCheck)) go(k);
+      else if (k === 'x' || (k === 'c' && M.canCheck)) return bad('illegal', act);
+      else if (k === 'c') go('c', M.call);
+      else if (!x && k !== 'a') return bad('size', act);
+      // (an all-in may be told as what it goes to, what is left, or the whole stack)
+      else if (k === 'a' ? x && ![M.maxTo, M.stack, rec.s[s]].includes(x) : x > M.maxTo) return bad('deep', act);
+      else if (k === 'a' && (M.stack <= M.toCall || (M.toCall && tb.alive().every((o) => o === s || !tb.stack[o])))) go('c', M.call);
+      else if (!M.canRaise || (k !== 'a' && x < M.minTo && x !== M.maxTo)) return bad('illegal', act);
+      else go(tb.level ? 'r' : 'b', k === 'a' ? M.maxTo : x);
+    }
+    while (!tb.over && !tb.folded[hero] && tb.board.length >= [0, 3, 4, 5][tb.street]) pass(); // (whoever is left to act when the story ends)
+    const won = all(`\\b(${POS})(?![\\w+])`, get('winner')).map((m) => seat(m[1]));
+    if (passed.has(hero)) return bad('you');
+    if (won.some((s) => tb.folded[s]) || rec.h.some((c, s) => c && passed.has(s))) return bad('gone');
+    if (!tb.folded[hero]) {
+      if (!tb.over) return bad('short');
+      const alive = tb.alive();
+      if (alive.length === 1 && rec.b.length / 2 > tb.board.length) return bad('gone');
+      if (alive.length > 1 && rec.b.length < 10) return bad('board');
+      if (alive.length > 1 && !won.length && alive.some((s) => !rec.h[s])) return bad('who');
+    }
+    settle(rec, won);
+    if (!tb.folded[hero] && won.length && !won.some((s) => rec.won[s] > 0)) return bad('lost');
+    const d = new Date();
+    const p2 = (x) => String(x).padStart(2, '0');
+    const key = JSON.stringify([rec.s, rec.bl, rec.dead, rec.h, rec.hero, rec.b, rec.a, rec.won]);
+    rec.hid = `${hash('a', key)}${hash('b', key)}`; // (the same hand read again is the same hand)
+    rec.id = `me:${rec.hid}`;
+    rec.t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds());
+    rec.date = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+    return valid(rec) ? { rec } : bad('illegal');
+  }
+
   /* ---------- a hand as a link ---------- */
   /* toLink: the hand as text for a URL (the page's address, then #hand= and this). Only what the replay needs: no
      names, no hand or tournament number, no table and no date, so a link says nothing about who played or where, and only
@@ -654,7 +817,7 @@
     return valid(rec) ? rec : null;
   }
 
-  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, toLibrary, blank, where, settle, toLink, fromLink, cards };
+  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, toLibrary, blank, where, settle, toLink, fromLink, cards, TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HandHistory = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));
