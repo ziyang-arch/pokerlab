@@ -16,7 +16,8 @@
       (prosMix) and, preflop, Pluribus's chart for the hand (gridMix).
    3. A hand typed in (web/entry.js) grows as the same record: blank() starts it, where() says what it needs next (cards,
       an action, the end) and settle() works the result out.
-   4. toLibrary(rec): the hand as the trainer's own record, which app.js's renderTable and renderHand draw.
+   4. toLink(rec) and fromLink(text): a hand as text short enough for a URL, for sharing it without a server.
+   5. toLibrary(rec): the hand as the trainer's own record, which app.js's renderTable and renderHand draw.
 
    The references come from 6-max games at 100bb without antes. Seats are named for the table's size, and each seat
    is read as the 6-max seat it plays like: the last four before the blinds as UTG, HJ, CO and BTN, earlier ones
@@ -349,6 +350,10 @@
     return tb;
   }
 
+  // The hole cards a link has: yours, and at a showdown those of whoever was still in. (Some converted histories know more:
+  // hands that folded, or that won without being shown.)
+  const seen = (rec, tb) => rec.h.map((c, s) => (s === rec.hero || (tb.alive().length > 1 && !tb.folded[s]) ? c : ''));
+
   // The bet nobody called: [who made it, how much of it goes back]. Antes and dead blinds are nobody's bet.
   function uncalled(rec, tb) {
     const live = tb.total.map((x, i) => x - Math.min(rec.dead[i], rec.s[i]));
@@ -429,8 +434,9 @@
     let adj = net;
     let allin = false;
     if (opts.ev !== false && tb.runoutFrom != null && !rec.rit && !rec.cash && alive.every((i) => rec.h[i].length === 4)) {
+      tb.holes = seen(rec, tb); // (as in a link, so that both ends of it show the same number)
       const actual = tb.payouts()[s0];
-      const ev = tb.payoutsEV(rngFrom(hash('hands', rec.id)))[s0];
+      const ev = tb.payoutsEV(rngFrom(hash('hands', tb.holes.join('-'), rec.b)))[s0];
       const kept = tb.pot > 0 && rec.rake > 0 ? 1 - rec.rake / tb.pot : 1; // what the winner keeps after the rake
       adj = net - (actual - ev) * kept;
       allin = true;
@@ -516,7 +522,10 @@
     if (!Array.isArray(r.a) || !r.a.every((x) => Array.isArray(x) && x.length === 4 && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < n
       && [0, 1, 2, 3].includes(x[1]) && 'fxcbr'.includes(x[2]) && x[2].length === 1 && INT(x[3]))) return false;
     if (typeof r.play !== 'boolean' || typeof r.rit !== 'boolean' || typeof r.cash !== 'boolean' || 'net' in r) return false;
-    return replay(r).ok;
+    const out = split(r.h.join('') + r.b);
+    if (new Set(out).size < out.length || !replay(r, { ev: false }).ok) return false;
+    const tb = tableAt(r);
+    return [r.won, r.ret].every((xs) => xs.every((x, i) => !x || !tb.folded[i]));
   }
 
   /* ---------- the trainer's own record ---------- */
@@ -588,7 +597,64 @@
     return rec;
   }
 
-  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, toLibrary, blank, where, settle, cards };
+  /* ---------- a hand as a link ---------- */
+  /* toLink: the hand as text for a URL (the page's address, then #hand= and this). Only what the replay needs: no
+     names, no hand or tournament number, no table and no date, so a link says nothing about who played or where, and only
+     the hole cards of seen().
+     Fields joined by '.', numbers in base 36, lists by seat joined by '-' (nothing for 0, no zeros at the end):
+       1 (the version) . c cash or m tournament, the currency (0 none, 1 $, 2 €, 3 £), then p play money, t run twice,
+       o a seat cashed out . sb . bb . hero . stacks . live blinds . dead antes and blinds . hole cards . board . actions
+       . won . returned . rake . a checksum of all that (chat apps cut links short)
+     An action is F fold, X check, C call, B bet or R raise (then what it bets, or raises to): whose turn it is, on which
+     street, and what a call costs, the table knows. (F with a seat: a player all in for the ante who folded unasked.)
+     A 6-max hand takes about 130 characters. Links are kept in chats: a change of format needs a new version number,
+     and version 1 must go on being read. */
+  const LINK = '1';
+  const CUR = ['', '$', '€', '£'];
+  const LINK_MAX = 2000;
+  const linkSum = (body) => (hash(body) % 36 ** 4).toString(36);
+  function toLink(rec) {
+    const n36 = (x) => x.toString(36);
+    const list = (xs, f = n36) => xs.map((x) => (x ? f(x) : '')).join('-').replace(/-+$/, '');
+    const tb = tableOf(rec);
+    const acts = rec.a.map(([s, , k, x]) => {
+      if (k === 'f' && s !== tb.toAct) { tb.folded[s] = true; return `F${n36(s)}`; }
+      tb.act(s, k === 'b' ? 'r' : k, k === 'b' ? tb.commit[s] + x : x);
+      return k.toUpperCase() + (k === 'b' || k === 'r' ? n36(x) : '');
+    }).join('');
+    const body = [LINK, `${rec.fmt === 'mtt' ? 'm' : 'c'}${CUR.indexOf(rec.cur)}${rec.play ? 'p' : ''}${rec.rit ? 't' : ''}${rec.cash ? 'o' : ''}`,
+      n36(rec.sb), n36(rec.bb), n36(rec.hero), list(rec.s), list(rec.bl), list(rec.dead), list(seen(rec, tb), String), rec.b, acts,
+      list(rec.won), list(rec.ret), n36(rec.rake)].join('.');
+    return `${body}.${linkSum(body)}`;
+  }
+  // The record of a link's text (id 'me:0', seats named by position), or null when it is not one, or not whole.
+  function fromLink(text) {
+    const m = String(text).slice(0, LINK_MAX + 1).match(/^(1\.([cm])([0-3])(p?)(t?)(o?)\.([\w.-]*))\.([0-9a-z]+)$/);
+    if (!m || text.length > LINK_MAX || linkSum(m[1]) !== m[8]) return null;
+    const f = m[7].split('.');
+    if (f.length !== 12) return null;
+    const n36 = (x) => (x ? parseInt(x, 36) : 0);
+    const s = f[3].split('-').map(n36);
+    const list = (x, g = n36) => { const xs = x.split('-'); return s.map((_, i) => g(xs[i] || '')); };
+    if (s.length < 2 || s.length > 10 || n36(f[2]) >= s.length) return null;
+    const rec = { ...blank({ hero: n36(f[2]), sb: n36(f[0]), bb: n36(f[1]), s }), fmt: m[2] === 'm' ? 'mtt' : 'cash', cur: CUR[m[3]],
+      play: !!m[4], rit: !!m[5], cash: !!m[6], bl: list(f[4]), dead: list(f[5]), h: list(f[6], String), b: f[7],
+      won: list(f[9]), ret: list(f[10]), rake: n36(f[11]) };
+    try {
+      const tb = tableOf(rec);
+      for (const [, K, x] of f[8].matchAll(/([FXCBR])([0-9a-z]*)/g)) {
+        const k = K.toLowerCase();
+        const seat = k === 'f' && x ? n36(x) : tb.toAct;
+        const v = k === 'c' ? tb.legal(seat).call : k === 'b' || k === 'r' ? n36(x) : 0;
+        rec.a.push([seat, tb.street, k, v]);
+        if (seat !== tb.toAct) tb.folded[seat] = true;
+        else tb.act(seat, k === 'b' ? 'r' : k, k === 'b' ? tb.commit[seat] + v : v);
+      }
+    } catch (e) { return null; }
+    return valid(rec) ? rec : null;
+  }
+
+  const api = { VERSION, UNIT, read, replay, valid, seats, scopeOf, statsOf, fromLibrary, toLibrary, blank, where, settle, toLink, fromLink, cards };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HandHistory = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

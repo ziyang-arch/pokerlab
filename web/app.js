@@ -1057,8 +1057,8 @@ function renderTable(h, upto, { pending = true, street = null, meta = null, toAc
       else if (p.bet > 0) bits.push(t('srBet', { x: bb(p.bet) }));
     }
     if (show) bits.push(show.desc + (show.won ? ` ${t('wins')}` : ''));
-    // (the challenge already names your seat "you")
-    sr.push(t('srSeat', { pos: p.pos, name: p.name, you: p.hero && p.name !== t('tYouName') ? t('srYou') : '', parts: bits.join(comma) }));
+    // (the challenge already names your seat "you"; in a hand somebody shared, web/hands.js, the seat is not yours)
+    sr.push(t('srSeat', { pos: p.pos, name: p.name, you: p.hero && ![t('tYouName'), t('mhHero')].includes(p.name) ? t('srYou') : '', parts: bits.join(comma) }));
   });
   sr.push(t('srButton', { pos: T.seats[T.button].pos }));
   if (T.toAct != null) sr.push(T.toAct === h.hero ? t('srTurn') : t('srTurnOf', { pos: T.seats[T.toAct].pos }));
@@ -1117,7 +1117,7 @@ function renderHand(h, upto, { pending = true, notes = {}, street = null, toAct 
     }
     html += '</ol></section>';
   }
-  if (reveal) { // how it ended: one chip per player with a result, the hands shown down first (names on hover, as above)
+  if (reveal && (h.sd.length || h.net.some(Boolean))) { // how it ended: one chip per player with a result, the hands shown down first (names on hover, as above)
     const sd = new Map(h.sd.map(([s, cat, top]) => [s, hcText(cat, top)]));
     const seats = h.p.map((_, s) => s).filter((s) => sd.has(s) || h.net[s])
       .sort((x, y) => (sd.has(y) - sd.has(x)) || (h.net[y] - h.net[x]));

@@ -1084,6 +1084,9 @@ table.stats.mh-table, table.stats.mh-st { max-width: 720px; }
 .mh-streets li, .mh-moves li { margin: 3px 0; }
 .mh-me { font-weight: 700; }
 .tl-g.g-na { color: var(--muted); }
+/* one hand's link, to copy by hand */
+.mh-link { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+
 /* a hand typed in (web/entry.js): the table's form, a row of choices, and 52 cards to tap */
 .en-fields { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 6px 0; }
 .en-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }

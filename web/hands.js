@@ -3,7 +3,8 @@
 
    web/handhistory.js reads the text and replays each hand on the engine's table; this file keeps the hands, works the
    report out and draws it. Everything stays in this browser: the hands are kept in IndexedDB (database
-   "pokerlab-hands"), never sent anywhere, and go to and from JSON files ("pokerlab-hands" v1, below).
+   "pokerlab-hands"), never sent anywhere, and go to and from JSON files ("pokerlab-hands" v1, below). One hand can be
+   shared as a link with the whole hand in it (#hand=…, HandHistory.toLink), which this view opens (mhSharedHtml).
 
    Each of your decisions is graded by web/tourney.js's gradeDecision on frequency: preflop by Pluribus's chart for
    the hand (where it saw the hand at least 5 times), else by how often the pros (the challenge's pros model) chose
@@ -116,9 +117,17 @@ Object.assign(T.zh, {
   mhExport: '导出 (.json)', mhImportJson: '导入 (.json)', mhClear: '清空我的手牌', mhClearAsk: '确定清空？再点一次',
   mhClearWarn: '会删掉这个浏览器里的 {n} 手牌，不能恢复。先导出可以留一份。',
   mhCleared: '已经清空了。',
-  // one hand: typed in, deleted
+  // one hand: shared, deleted; and a hand somebody shared
   mhTyped: '手动录入',
+  mhShare: '分享链接', mhShareAria: '这手牌的链接',
+  mhShareCopied: '链接已复制，发给朋友就能打开这手牌。', mhShareCopy: '复制下面的链接，发给朋友就能打开这手牌。',
+  mhShareNote: '整手牌就在链接里，不经过服务器：位置、盲注、筹码、行动、公共牌、你的底牌和摊牌时看得到的牌。没有任何人的名字，也没有手牌编号和时间。',
   mhDelete: '删除这手', mhDeleteAsk: '确定删除？再点一次', mhDeleteErr: '浏览器没能删除这手牌，它还在。再试一次',
+  mhRit: '发了两次牌：这里只有第一次的公共牌，结果是两次合起来的。', mhRitTag: '（发了两次）',
+  mhSharedBar: '别人分享的一手牌 · {stakes} · {n} 人桌', mhSharedMine: '去我的手牌',
+  mhSharedNote: 'Hero 是分享这手牌的人。每个决定按练习和挑战赛同样的规则评价。',
+  mhSharedBad: '这个链接不完整或者坏了，打不开里面的手牌。请对方重新发一次。',
+  mhHero: 'Hero', mhHeroMoves: 'Hero 的决定',
 });
 Object.assign(T.en, {
   tabHands: 'My hands',
@@ -216,7 +225,15 @@ Object.assign(T.en, {
   mhClearWarn: 'This deletes the {n} hands in this browser for good. Export first to keep a copy.',
   mhCleared: 'Cleared.',
   mhTyped: 'typed in',
+  mhShare: 'Share as a link', mhShareAria: 'the link to this hand',
+  mhShareCopied: 'Link copied: whoever opens it sees this hand.', mhShareCopy: 'Copy the link below: whoever opens it sees this hand.',
+  mhShareNote: 'The whole hand is in the link and goes through no server: positions, blinds, stacks, the action, the board, your cards and those seen at the showdown. Nobody\'s name is in it, nor the hand\'s number or time.',
   mhDelete: 'Delete this hand', mhDeleteAsk: 'Sure? Click again to delete', mhDeleteErr: 'The browser could not delete the hand: it is still there. Try again',
+  mhRit: 'Run twice: only the first board is here, and the result is both together.', mhRitTag: '(run twice)',
+  mhSharedBar: 'A hand somebody shared · {stakes} · {n}-handed', mhSharedMine: 'To my hands',
+  mhSharedNote: 'Hero is whoever shared the hand. Each decision is graded by the rules practice and the challenge use.',
+  mhSharedBad: 'This link is cut short or damaged, and its hand cannot be opened. Ask for it to be sent again.',
+  mhHero: 'Hero', mhHeroMoves: 'Hero\'s decisions',
 });
 
 const MH_SLICE = 40; // ms of work at a time, between which the page responds
@@ -231,7 +248,9 @@ const MH = {
   base: null, // Pluribus's and the pros' stats and sizes (mhBaseline)
   busy: null, err: '', msg: null, armed: false, job: 0,
   list: 'recent', page: MH_PAGE, open: new Set(),
+  share: null, // the hand whose link is on show: { id, url, copied }
   del: null, // the hand whose 删除 waits for its second click, by id
+  shared: null, // a hand somebody shared, opened from its link in place of the report
 };
 
 /* ---------- keeping the hands (IndexedDB) ---------- */
@@ -540,6 +559,7 @@ function mhRender() {
       + `<p><button class="btn" type="button" data-hact="retry">${t('mhRetry')}</button></p></section>`;
     return;
   }
+  if (MH.shared && TOUR.lib) { box.innerHTML = mhSharedHtml(); return; }
   if (!MH.loaded || !TOUR.lib || MH.busy || (MH.recs.length && !MH.data)) {
     const b = MH.busy;
     const text = b ? t('mhComputing', { n: prN(b.total), p: pct(b.done / b.total) }) : t('mhLoading');
@@ -740,7 +760,7 @@ function mhHandHtml(r) {
   const badge = r.worst ? gradeBadge(r.worst, 'freq') : `<span class="tl-g g-na">${esc(t('mhNotGraded'))}</span>`;
   let html = `<li class="pr-ans mh-hand"><div class="pr-ans-main"><div class="pr-a1">${badge}<span class="pr-when">${esc(rec.date)} · ${esc(mhStakes(rec))}`
     + ` · ${esc(t('mhSeats', { n: rec.p.length }))}</span></div>`
-    + `<div class="pr-a2">${esc(a.pos)} ${cardsHtml(rec.h[rec.hero])}${rec.b ? ` · ${cardsHtml(rec.b)}` : ''}`
+    + `<div class="pr-a2">${esc(a.pos)} ${cardsHtml(rec.h[rec.hero])}${rec.b ? ` · ${cardsHtml(rec.b)}` : ''}${rec.rit ? ` <span class="muted small">${esc(t('mhRitTag'))}</span>` : ''}`
     + ` · <b class="${mhTone(r.net)}">${mhBb(r.net)}</b>${r.adj !== r.net ? ` <span class="muted">${esc(t('mhResAdj', { x: mhBb(r.adj) }))}</span>` : ''}</div>`;
   if (open) html += mhDetailHtml(r);
   html += `</div><button class="ghost pr-redo" type="button" data-hact="open" data-id="${esc(rec.id)}" aria-expanded="${open}"`
@@ -771,9 +791,15 @@ function mhDetailHtml(r) {
     html += `<li><b>${t(`street${st}`)}</b>${cards ? ` ${cardsHtml(cards)}` : ` <span class="muted small">${sbBlind}</span>`}: `
       + `${streets[st].length ? streets[st].join(lang === 'zh' ? '，' : ', ') : `<span class="muted">${t('mhStreetNone')}</span>`}</li>`;
   }
-  html += `</ol><p class="small">${esc(t('mhRes', { x: mhBb(r.net) }))}${r.adj !== r.net ? esc(t('mhResAdj', { x: mhBb(r.adj) })) : ''}</p>`;
+  html += `</ol><p class="small">${mhResText(r)}</p>`;
+  return `${html}<h4>${t('mhYourMoves')}</h4>${mhMovesHtml(r)}${mhToolsHtml(rec.id)}</div>`;
+}
+const mhResText = (r) => (r.rec.rit ? `${esc(t('mhRit'))} ` : '') + esc(t('mhRes', { x: mhBb(r.net) }) + (r.adj !== r.net ? t('mhResAdj', { x: mhBb(r.adj) }) : ''));
+// The decisions of a hand (yours, or in a shared one Hero's), each with its grade and what the references do there
+function mhMovesHtml(r) {
+  const { a } = r;
   const why = a.why.map((w) => (w === 'depth' ? t('mhWhy').depth.replace('{eff}', prN(Math.round(a.eff))) : t('mhWhy')[w])).join(' · ');
-  html += `<h4>${t('mhYourMoves')}</h4><ul class="mh-moves">`;
+  let html = '<ul class="mh-moves">';
   for (const x of r.ds) {
     const { d, dd, g } = x;
     const mix = (m) => t('mhMix', { r: pct(m.r), c: pct(m.c), f: pct(m.f) });
@@ -789,14 +815,28 @@ function mhDetailHtml(r) {
   }
   html += '</ul>';
   if (a.scope === 'approx' && why) html += `<p class="note">${t('mhApprox')}: ${esc(why)}</p>`;
-  return `${html}${mhToolsHtml(rec.id)}</div>`;
+  return html;
 }
-// Under an open hand: deleting it
+// Under an open hand: its link, and deleting it
 function mhToolsHtml(id) {
-  return `<div class="followup"><button class="btn" type="button" data-hact="delete" data-id="${esc(id)}">${t(MH.del === id ? 'mhDeleteAsk' : 'mhDelete')}</button></div>`;
+  const S = MH.share && MH.share.id === id ? MH.share : null;
+  return `<div class="followup"><button class="btn" type="button" data-hact="share" data-id="${esc(id)}">${t('mhShare')}</button>`
+    + `<button class="btn" type="button" data-hact="delete" data-id="${esc(id)}">${t(MH.del === id ? 'mhDeleteAsk' : 'mhDelete')}</button></div>`
+    + (S && S.url ? `<p class="flash" role="status">${t(S.copied ? 'mhShareCopied' : 'mhShareCopy')}</p>`
+      + `<input class="mh-link" readonly value="${esc(S.url)}" aria-label="${esc(t('mhShareAria'))}"><p class="note">${t('mhShareNote')}</p>` : '');
 }
 
-/* ---------- one hand: deleted ---------- */
+/* ---------- one hand: shared, deleted ---------- */
+// The hand as a link to this page, copied where the browser allows it; it stays on the page to copy by hand
+async function mhShare(id) {
+  const url = `${location.href.split(/[?#]/)[0]}#hand=${HandHistory.toLink(MH.recs.find((r) => r.id === id))}`;
+  MH.share = { id, url, copied: await mhCopy(url) };
+  mhRedrawList(`[data-hact="share"][data-id="${CSS.escape(id)}"]`);
+}
+// True once the text is on the clipboard; false where the browser does not allow it (then it is on the page to copy)
+async function mhCopy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+}
 async function mhDelete(id) {
   if (MH.del !== id) { MH.del = id; mhRedrawList(`[data-hact="delete"][data-id="${CSS.escape(id)}"]`); return; }
   MH.del = null;
@@ -810,6 +850,17 @@ async function mhDelete(id) {
   const rows = MH.data.rows.filter((r) => r.rec.id !== id);
   MH.data = { rows, A: mhAggregate(rows) };
   mhRender();
+}
+// A hand somebody shared: the table at its end, their decisions graded, and the action line
+function mhSharedHtml() {
+  const r = mhRow(MH.shared, TOUR.lib);
+  const { rec } = r;
+  const h = { ...HandHistory.toLibrary(rec), p: rec.p.map((_, s) => (s === rec.hero ? t('mhHero') : '')) };
+  const bar = t('mhSharedBar', { stakes: esc(mhStakes(rec)), n: rec.p.length });
+  return `<section class="card-box t-bar"><span>${bar}</span><button class="ghost" type="button" data-hact="mine">${t('mhSharedMine')}</button></section>`
+    + `<div class="play"><section class="card-box table-box">${renderTable(h, null, { meta: '' })}</section><div class="side">`
+    + `<section class="card-box panel"><h2 tabindex="-1">${t('mhHeroMoves')} ${cardsHtml(rec.h[rec.hero])}</h2><p class="cmp">${mhResText(r)}</p>`
+    + `${mhMovesHtml(r)}<p class="note">${t('mhSharedNote')}</p></section><section class="card-box log">${renderHand(h, null)}</section></div></div>`;
 }
 
 /* ---------- entering, events ---------- */
@@ -828,9 +879,16 @@ async function mhRefresh() {
     mhRender();
   }
 }
-// Opening the view (tourney.js setView)
-async function handsEnter() {
-  MH.msg = null; MH.armed = false; MH.del = null; EN.on = false;
+// Opening the view (tourney.js setView); shared: with the hand of a link (handsInit)
+async function handsEnter(shared = false) {
+  if (!shared) { MH.msg = null; MH.shared = null; }
+  MH.armed = false; MH.del = null; MH.share = null; EN.on = false;
+  if (MH.shared) { // (only the references: your own hands are not needed for it)
+    mhRender();
+    if (!(await prLib())) MH.err = 'mhLoadError';
+    mhRender();
+    return;
+  }
   await mhRefresh();
   if (TOUR.view !== 'hands' || !MH.loaded || MH.err) return;
   const A = MH.data && MH.data.A;
@@ -849,7 +907,9 @@ function mhClick(e) {
   else if (a === 'clear') mhClear();
   else if (a === 'retry') mhRefresh();
   else if (a === 'practise') tourneyPractise(el.dataset.cat);
+  else if (a === 'share') mhShare(el.dataset.id);
   else if (a === 'delete') mhDelete(el.dataset.id);
+  else if (a === 'mine') setView('hands');
   else if (a === 'list') { MH.list = el.dataset.list; MH.page = MH_PAGE; mhRedrawList('[data-hact="list"][aria-pressed="true"]'); } else if (a === 'more') {
     const before = MH.page;
     MH.page += MH_PAGE;
@@ -872,15 +932,23 @@ function mhRedrawList(focusSel, before = null) {
 function handsInit() {
   document.addEventListener('click', mhClick);
   document.addEventListener('change', (e) => { if (e.target.id === 'mh-file') mhImportFiles(e.target); });
+  document.addEventListener('focusin', (e) => { if (e.target.matches('.mh-link')) e.target.select(); });
   $('lang').addEventListener('click', () => { if (TOUR.view === 'hands') mhRender(); }); // app.js switches the language first
-  if (location.hash === '#hands') TOUR.view = 'hands';
+  // a hand's link opens here; one pasted into a page already open only changes its #, so the page starts again with it
+  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#hand=')) location.reload(); });
+  const link = location.hash.startsWith('#hand=');
+  if (link) {
+    MH.shared = HandHistory.fromLink(location.hash.slice(6));
+    if (!MH.shared) MH.msg = { parts: [['mhSharedBad', {}]], err: true };
+  }
+  if (link || location.hash === '#hands') TOUR.view = 'hands';
   tourneyTabs(); // (its name is defined here, after tourney.js drew the tabs)
   tourneyBody();
   mhBody();
   $('myhands').hidden = TOUR.view !== 'hands';
   if (TOUR.view === 'hands') {
     $('tourney').hidden = true; $('preport').hidden = true;
-    handsEnter();
+    handsEnter(link);
   }
 }
 handsInit();

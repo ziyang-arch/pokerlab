@@ -10,9 +10,9 @@
       sitting out and a returning player's dead blind, heads-up, run it twice, chat lines, names with spaces, and the
       hands that are left out (Omaha, a straddle, a hand you only watched, another site's format), each with the
       numbers worked out by hand.
-   3. The same 10,000 hands typed in (web/entry.js's way: blank, where, settle) and as the trainer's own record again
-      (toLibrary): the same hand and the same result for every seat each time. Showdowns with cards nobody saw, worked
-      out by hand.
+   3. The same 10,000 hands typed in (web/entry.js's way: blank, where, settle), as the trainer's own record again
+      (toLibrary) and as links (toLink, fromLink): the same hand and the same result for every seat each time. Showdowns
+      with cards nobody saw, worked out by hand; links cut short or changed are refused.
    4. The same 10,000 hands written as Winamax, ACR (WPN), Open Hand History and PokerNow write them, each read back as
       the same hand; and what those formats have besides: seats not dealt in, a raise into an all-in, dead blinds, a pot
       nobody contested, run it twice, PokerNow's unnamed "you", GGPoker's hands refused in any of them.
@@ -331,7 +331,7 @@ near(JSON.stringify(r.heroes), JSON.stringify({ 'Big Fish 77': 1 }), 'heroes');
   tamper.forEach((f, k) => { const x = JSON.parse(JSON.stringify(recs[0])); f(x); if (HH.valid(x)) fail(`valid: tampered record ${k} passed`); });
 }
 
-/* ---------- 3. typed in, and drawn as the trainer's own record ---------- */
+/* ---------- 3. typed in, drawn, and shared as a link ---------- */
 const nets = (rec) => rec.p.map((_, seat) => HH.replay(rec, { seat, ev: false }).net);
 // Hand h (its record rec) typed in by seat `hero` as web/entry.js does it: your cards, then an action or the street's
 // cards, whichever where() asks for, until it says the hand is over or you have folded; then the cards shown down
@@ -355,6 +355,21 @@ function typeIn(rec, h, hero) {
 }
 {
   const t1 = Date.now();
+  // what a link keeps of a record: everything the replay reads, in the record's own terms
+  const kept = (x) => ['s', 'bl', 'dead', 'h', 'hero', 'b', 'a', 'won', 'ret', 'rake', 'sb', 'bb', 'fmt', 'cur', 'play', 'rit', 'cash'].map((k) => x[k]);
+  let longest = 0;
+  let total = 0;
+  const link = (rec, what) => {
+    const text = HH.toLink(rec);
+    longest = Math.max(longest, text.length); total += text.length;
+    const back = HH.fromLink(text);
+    if (!/^[\w.-]+$/.test(text)) fail(`${what}: a link with characters a URL would escape: ${text}`);
+    if (!back || !eq(kept(back), kept(rec))) { fail(`${what}: link ${text} reads back as ${JSON.stringify(back)}`); return null; }
+    const a = HH.replay(rec, { lib });
+    const c = HH.replay(back, { lib });
+    if (!eq([a.net, a.adj, a.sd, a.scope, a.stats, a.decisions], [c.net, c.adj, c.sd, c.scope, c.stats, c.decisions])) fail(`${what}: the link's hand replays differently`);
+    return text;
+  };
   all.hands.forEach((rec, k) => {
     const h = lib.hands[k];
     // typed in by Pluribus, who often folds before the end: the same decisions and the same result; and by a seat that
@@ -378,8 +393,23 @@ function typeIn(rec, h, hero) {
       || d.a.some((x, i) => Math.abs(x[5] - h.a[i][5]) > 0.011) || d.net.some((x, s) => Math.abs(x - h.net[s]) > 0.011)) {
       fail(`${h.id}: toLibrary gives another hand`);
     }
+    link(rec, h.id);
   });
-  console.log(`typed in and drawn: ${all.hands.length} hands (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+  console.log(`typed in, drawn and linked: ${all.hands.length} hands; a link has ${Math.round(total / all.hands.length)} characters on average, ${longest} at most (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+
+  // antes and a tournament, cents, a dead blind, run twice, heads-up: links too, and no name or number in them
+  for (const [text, what] of [[nineMax, 'nine-max'], [antes, 'antes'], [hu, 'heads-up'], [twice, 'run twice']]) {
+    const rec = one(text, what);
+    const l = link(rec, what);
+    if (l && rec.p.concat(rec.hid, rec.date.slice(0, 10), rec.tid || []).some((x) => l.includes(x))) fail(`${what}: the link ${l} names somebody`);
+  }
+  // cut anywhere or with any one character changed, a link is refused, or (one time in 1.7 million) another whole hand
+  const l = HH.toLink(one(antes, 'antes'));
+  for (let i = 0; i < l.length; i++) {
+    if (HH.fromLink(l.slice(0, i))) fail(`a link cut at ${i} reads`);
+    if (HH.fromLink(`${l.slice(0, i)}${l[i] === 'z' ? 'y' : 'z'}${l.slice(i + 1)}`)) fail(`a link changed at ${i} reads`);
+  }
+  for (const x of ['', '1', '2' + l.slice(1), `${l}.`, 'x'.repeat(5000), null, undefined]) if (HH.fromLink(x)) fail(`not a link, but reads: ${x}`);
 
   // Cards nobody saw. Blinds 1/2: you (UTG, 200) go all in, the BTN (40) and the BB (100) call all in: a main pot of 121
   // (3 x 40 and the SB's 1), a side pot of 120 (you and the BB) and 100 of yours back.
@@ -399,6 +429,11 @@ function typeIn(rec, h, hero) {
   const both = three(); both.h[1] = 'KhQd'; both.h[3] = '3c3d';
   near(res(both, [3]), '-1,141,-100,-40 true', 'every hand seen: the cards decide, whoever was said to win before');
   near(HH.where(three()).need, 'end', 'three all in, the whole board: over');
+  // a file's or a link's record: no card twice, nothing won by a hand that folded; a link leaves folded hands out
+  const odd = (f) => { const x = JSON.parse(JSON.stringify(HH.settle(both, []))); f(x); return HH.valid(x); };
+  near([odd(() => 0), odd((x) => { x.h[1] = 'AhQd'; }), odd((x) => { x.won[0] = 5; })].join(), 'true,false,false', 'valid: a card twice, a folded winner');
+  const known = three(); known.h[0] = '7c7s';
+  near(HH.fromLink(HH.toLink(HH.settle(known))).h.join(), ',,AhAd,', 'a link: not the cards of a folded hand');
   const short = three(); short.b = '2c7d9h';
   near(`${HH.where(short).need} ${HH.where(short).k}`, 'board 2', 'three all in: the turn and the river still to come');
 }
@@ -627,6 +662,10 @@ Seat 3: Hero did not show and won $0.84
   // Eleven at the table is more than the seats have names for: that hand is left out, the next one read
   const eleven = hu.replace('Seat 1: Hero', `${Array.from({ length: 9 }, (_, i) => `Seat ${i + 3}: x${i} ($100 in chips)`).join('\n')}\nSeat 1: Hero`);
   near(HH.read(`${eleven}\n\n${twice}`).hands.length, 1, 'eleven seats do not stop the rest');
+  // All in on the turn with a folded hand known: the same all-in adjusted result here and behind the link, without it
+  const dead = one(hu.replace("2-max Seat #2", "3-max Seat #3").replace('Seat 2: villain ($350.40 in chips)', 'Seat 2: villain ($200 in chips)\nSeat 3: third ($200 in chips)').replace('villain: posts small blind $1\nHero: posts big blind $2', 'Hero: posts small blind $1\nvillain: posts big blind $2')
+    .replace(/Dealt to Hero \[7c 7d\][^]*/, 'Dealt to Hero [Ah Ad]\nDealt to third [Kd Ks]\nDealt to villain [Kh Kc]\nthird: folds\nHero: raises $198 to $200 and is all-in\nvillain: calls $198 and is all-in\n*** FLOP *** [2c 7d 9h]\n*** TURN *** [2c 7d 9h] [3s]\n*** RIVER *** [2c 7d 9h 3s] [4s]\n*** SHOW DOWN ***\nHero collected $400 from pot\n*** SUMMARY ***\nTotal pot $400 | Rake $0\n'), 'a folded hand known');
+  if (dead) { const x = HH.fromLink(HH.toLink({ ...dead, hero: 0 })); near(`${x.h}/${HH.replay(x).adj === HH.replay({ ...dead, hero: 0 }).adj}`, 'AhAd,KhKc,/true', 'a link: the same adjusted result'); }
   // Names that are words of the language, and a player who changes his name in PokerNow
   g = one(hu.replace(/villain/g, '__proto__'), 'a player called __proto__');
   if (g) near(`${g.p}/${HH.replay(g).net}/${HH.valid(JSON.parse(JSON.stringify(g)))}`, '__proto__,Hero/1900/true', 'a player called __proto__');
