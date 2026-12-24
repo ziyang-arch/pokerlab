@@ -68,6 +68,8 @@ const T = {
     emptyMistakes: '错题本里还没有符合当前筛选的题。和 AI 不同、并且不在它混合策略里的题会自动加进来。',
     emptyPool: '这个筛选条件下没有题。',
     statsHead: '我的成绩（{bot}，保存在这个浏览器里）', colStreet: '街', colPlayed: '做题', colMatched: '一致', total: '合计',
+    statsLog: '练习报告里有 {n} 个逐题记录的回答（{date}起）；更早的练习只有上面的总数。',
+    statsLogNone: '从现在起每个回答都会逐题记进练习报告；更早的练习只有上面的总数。', statsReport: '查看练习报告 →',
     reset: '清空成绩', resetConfirm: '再点一次确认清空',
     howHead: '怎么算“对”？',
     how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。翻后两人底池如果已经算好 GTO 解，会显示求解器对你这手牌的频率和每个动作的 EV：在 GTO 策略里、或者只亏底池 2% 以内的选择都不算错。',
@@ -225,6 +227,10 @@ const T = {
     emptyMistakes: 'No saved mistakes match this filter yet. Spots where you differ from the AI, outside its mix, are added automatically.',
     emptyPool: 'No spots match this filter.',
     statsHead: 'My results ({bot}, saved in this browser)', colStreet: 'Street', colPlayed: 'Played', colMatched: 'Matched', total: 'Total',
+    statsLog: 'The practice report has {n} answers logged one by one (since {date}); earlier practice has only the totals above.',
+    statsLog_1: 'The practice report has 1 answer logged one by one (since {date}); earlier practice has only the totals above.',
+    statsLogNone: 'From now on every answer is logged for the practice report; earlier practice has only the totals above.',
+    statsReport: 'Open the practice report →',
     reset: 'Reset results', resetConfirm: 'Click again to reset',
     howHead: 'How is a match scored?',
     how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand. Solved heads-up postflop spots also show the solver\'s frequencies for your hand and the EV of each action: a choice that is part of the GTO strategy, or costs under 2% of the pot, is not counted as a mistake.',
@@ -357,6 +363,7 @@ const $ = (id) => document.getElementById(id);
 const S = {
   index: [],
   data: {},
+  loading: {}, // loads in flight, by name ('index', or a bot's key): see loadOnce
   bot: load('bot', 'pluribus'),
   street: load('street', 'all'),
   handStreet: load('handStreet', 'flop'),
@@ -615,16 +622,35 @@ async function fetchJson(url, opts) {
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return r.json();
 }
+/* A load shared while it is in flight (S.loading[name]): a second caller gets the same promise rather than fetch and
+   parse the file again. The page can open straight into the challenge or the practice report while init is still
+   loading the index and the hands: web/tourney.js tourneyLib waits for S.loading.index and S.loading.pluribus (both
+   files used to be downloaded and kept twice). A failed load is forgotten, so that the next caller tries again. */
+function loadOnce(name, f) {
+  if (!S.loading[name]) S.loading[name] = f().finally(() => { delete S.loading[name]; });
+  return S.loading[name];
+}
+const loadIndex = () => loadOnce('index', () => fetchJson('web/data/index.json', { cache: 'no-cache' })); // always revalidate: it versions the data
+// A bot's hands (entry: its line in index.json), loaded once (S.loading[key] meanwhile) into S.data[key], with byId and gtoCount
+function botData(entry) {
+  const key = entry.key;
+  if (S.data[key]) return Promise.resolve(S.data[key]);
+  return loadOnce(key, async () => {
+    const d = await fetchJson(`web/${entry.file}${entry.v ? `?v=${entry.v}` : ''}`); // v: content hash
+    d.byId = new Map(d.hands.map((h, i) => [h.id, i]));
+    d.gtoCount = d.hands.reduce((n, h) => n + h.q.filter((q) => h.g && h.g[q[0]]).length, 0);
+    S.data[key] = d;
+    return d;
+  });
+}
 async function loadBot() {
   if (!S.data[S.bot]) {
     setHtml($('hand'), `<p class="muted">${t('loading')}</p>`);
     $('panel').innerHTML = ''; setHtml($('log'), ''); $('more').innerHTML = '';
     const entry = S.index.find((e) => e.key === S.bot) || S.index[0];
     S.bot = entry.key;
-    const d = await fetchJson(`web/${entry.file}${entry.v ? `?v=${entry.v}` : ''}`); // v: content hash
-    d.byId = new Map(d.hands.map((h, i) => [h.id, i]));
-    d.gtoCount = d.hands.reduce((n, h) => n + h.q.filter((q) => h.g && h.g[q[0]]).length, 0);
-    S.data[S.bot] = d;
+    await botData(entry);
+    if (S.bot !== entry.key) return; // another bot was chosen meanwhile: its own load draws it
   }
   buildPool();
   next();
@@ -1424,6 +1450,20 @@ function renderSummary(d, h) {
   return html;
 }
 
+/* The practice log's size and first time, for the line under My results. Read again only when the stored text
+   changes (render() draws My results after every answer, and the log can be about 1 MB). */
+const LOG_INFO = { key: '', n: 0, first: null };
+function logInfo() {
+  let raw = null;
+  try { raw = localStorage.getItem(`${STORE}practiceLog`); } catch { raw = null; }
+  const key = `${S.bot}|${raw ? raw.length : 0}`;
+  if (key !== LOG_INFO.key) {
+    let list = [];
+    try { const all = raw ? JSON.parse(raw) : null; if (all && Array.isArray(all[S.bot])) list = all[S.bot]; } catch { list = []; }
+    Object.assign(LOG_INFO, { key, n: list.length, first: Array.isArray(list[0]) && Number.isFinite(list[0][0]) ? list[0][0] : null });
+  }
+  return LOG_INFO;
+}
 function renderStats() {
   const d = S.data[S.bot];
   const mine = stats()[S.bot] || {};
@@ -1438,7 +1478,19 @@ function renderStats() {
   rows += `<tr><td><b>${t('total')}</b></td><td><b>${tn}</b></td><td><b>${tn ? `${tm} (${Math.round((100 * tm) / tn)}%)` : '–'}</b></td></tr>`;
   $('stats').innerHTML = `<h2>${t('statsHead', { bot: d ? d.bot : '' })}</h2>`
     + `<table class="stats"><thead><tr><th>${t('colStreet')}</th><th>${t('colPlayed')}</th><th>${t('colMatched')}</th></tr></thead><tbody>${rows}</tbody></table>`
+    + statsReportLine()
     + `<p><button class="ghost" id="reset" type="button">${t(S.resetArmed ? 'resetConfirm' : 'reset')}</button></p>`;
+}
+
+// Under My results: how much of it the practice report has answer by answer, and the way there (the report is
+// Pluribus's: web/practice.js PR.bot)
+function statsReportLine() {
+  if (S.bot !== 'pluribus') return '';
+  const L = logInfo();
+  const loc = lang === 'zh' ? 'zh-CN' : 'en';
+  const date = L.first ? new Date(L.first).toLocaleDateString(loc, { month: 'short', day: 'numeric' }) : '';
+  const text = L.n ? t(L.n === 1 && T[lang].statsLog_1 ? 'statsLog_1' : 'statsLog', { n: L.n.toLocaleString(loc), date }) : t('statsLogNone');
+  return `<p class="note">${esc(text)} <button class="ghost" type="button" data-view="report">${t('statsReport')}</button></p>`;
 }
 
 function renderSync() {
@@ -1719,7 +1771,7 @@ async function init() {
     S.resetArmed = false; S.session = { n: 0, m: 0 }; render();
   });
   try {
-    S.index = await fetchJson('web/data/index.json', { cache: 'no-cache' }); // always revalidate: it versions the data
+    S.index = await loadIndex();
     if (!S.index.some((e) => e.key === S.bot)) S.bot = S.index[0].key;
     await loadBot();
   } catch (err) { fail(err); }

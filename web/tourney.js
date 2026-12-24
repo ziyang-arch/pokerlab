@@ -81,7 +81,7 @@ Object.assign(T.zh, {
     wtsd: '看到摊牌 WTSD', wsd: '摊牌赢的比例 W$SD', af: '翻后激进比例 AFq' },
   rFreq: '同类场景的频率对比', rFreqCols: ['场景', '你', 'Pluribus', 'GTO', '职业玩家'],
   rFreqNote: '每格是加注 / 跟注或过牌 / 弃牌的比例，括号里是能比较的决定数。翻前的 Pluribus 是它对你这手牌的频率；翻后是它在牌谱里那一次的动作。'
-    + '标红的格子和你差得最明显（|z| ≥ 2）。',
+    + '标红、前面带“!”的格子和你差得最明显（|z| ≥ 2）。', farSr: '差得多：',
   rLeaks: '漏洞', rPractise: '练这类题', rLeaksNone: '没有找到明显的漏洞。',
   rLeakEv: '按 GTO 少赢 {x}，比 Pluribus 在同样的决定上多少赢 {e}（{n} 个有 GTO 解的决定）',
   rLeakFreq: '你 {act} {a} / {ref} {b}（z = {z}）',
@@ -240,7 +240,7 @@ Object.assign(T.en, {
     foldRiver: 'Fold to a river bet', xr: 'Flop check-raise', wtsd: 'Went to showdown', wsd: 'Won at showdown', af: 'Postflop aggression (AFq)' },
   rFreq: 'Frequencies by kind of spot', rFreqCols: ['Spot', 'You', 'Pluribus', 'GTO', 'Pros'],
   rFreqNote: 'Each cell is raise / call or check / fold, with the number of comparable decisions in brackets. Preflop, Pluribus means its frequency for your hand; '
-    + 'postflop, its one recorded action. Red cells differ from yours the most (|z| ≥ 2).',
+    + 'postflop, its one recorded action. Red cells marked "!" differ from yours the most (|z| ≥ 2).', farSr: 'far off: ',
   rLeaks: 'Leaks', rPractise: 'Practise these', rLeaksNone: 'No clear leaks found.',
   rLeakEv: '{x} given up by GTO, {e} more than Pluribus on the same decisions ({n} solved decisions)',
   rLeakFreq: 'you {act} {a} / {ref} {b} (z = {z})',
@@ -355,11 +355,14 @@ async function tourneyLib() {
   if (TOUR.loading) return false;
   TOUR.loading = true; TOUR.err = ''; tourneyRender();
   try {
-    const index = S.index.length ? S.index : await fetchJson('web/data/index.json', { cache: 'no-cache' });
+    // the practice page's index and Pluribus's hands, waited for while the page is still loading them (app.js
+    // loadOnce), so that the challenge's library holds the same hands as practice: one download, one copy. Only
+    // when practice has not loaded them and is not loading them (another bot, or its load failed) a copy of its own.
+    const index = S.index.length ? S.index : await loadIndex();
     const e = index.find((x) => x.key === 'pluribus');
     if (!e || !e.sim) { TOUR.err = 'tNoEngine'; return false; }
-    const main = S.data.pluribus || await fetchJson(`web/${e.file}${e.v ? `?v=${e.v}` : ''}`);
-    const sim = await fetchJson(`web/${e.sim}${e.simv ? `?v=${e.simv}` : ''}`);
+    const [main, sim] = await Promise.all([S.data.pluribus || S.loading.pluribus || fetchJson(`web/${e.file}${e.v ? `?v=${e.v}` : ''}`),
+      fetchJson(`web/${e.sim}${e.simv ? `?v=${e.simv}` : ''}`)]);
     TOUR.lib = PokerEngine.library(main, sim);
     return true;
   } catch (err) {
@@ -495,7 +498,17 @@ function tourneyPractise(cat) {
   if (S.bot !== 'pluribus') { S.bot = 'pluribus'; }
   setView('train');
   window.scrollTo(0, 0); // from the bottom of the report to the top, where the 只练 chip says what is practised
-  loadBot().catch(fail);
+  loadBot().then(() => trainFocus()).catch(fail);
+}
+/* After a button that leaves a report for practice (练这类题, a report's 去练习): the button is gone, so the keyboard
+   goes to the practice panel's heading once the spot is drawn (as the practice report's 再练这题 does), unless it has
+   been put somewhere else meanwhile */
+function trainFocus(tries = 50) {
+  const a = document.activeElement; // (the button, hidden with its page, may keep the focus until the next frame)
+  if (TOUR.view !== 'train' || (a && a !== document.body && a.isConnected && a.getClientRects().length)) return;
+  const h2 = $('panel').querySelector('h2');
+  if (h2) h2.focus({ preventScroll: true });
+  else if (tries > 0) setTimeout(() => trainFocus(tries - 1), 100); // (the hands are still loading)
 }
 
 /* ---------- drawing ---------- */
@@ -516,6 +529,7 @@ function tourneyTabs() {
   for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney'], ['report', 'tab-report', 'tabReport']]) {
     $(id).textContent = t(key);
     $(id).classList.toggle('on', TOUR.view === v);
+    if (TOUR.view === v) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
 }
 async function tourneyEnter() {
@@ -724,7 +738,8 @@ function pluActName(x) {
 }
 const fmtZ = (z) => (z == null ? '–' : (Math.round(10 * z) / 10).toFixed(1).replace('-', '−'));
 const signedPct = (x) => (x == null ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.round(100 * Math.abs(x))}%`);
-// one cell of raise / call / fold: a small bar and the three numbers, red when |z| >= 2 on some action
+/* one cell of raise / call / fold: a small bar and the three numbers; when |z| >= 2 on some action, red, bold and
+   marked "!" (the mark and the weight for colour-blind readers and grey paper; screen readers hear 差得多) */
 function mixCell(m, n, z) {
   if (!m) return '–';
   const tot = (m.r || 0) + (m.c || 0) + (m.f || 0) || 1;
@@ -732,7 +747,8 @@ function mixCell(m, n, z) {
   const far = z && Math.max(Math.abs(z.r || 0), Math.abs(z.c || 0), Math.abs(z.f || 0)) >= 2;
   return `<div class="mixbar sm">${m.r ? `<span class="bg-raise" style="width:${w(m.r)}%"></span>` : ''}`
     + `${m.c ? `<span class="bg-call" style="width:${w(m.c)}%"></span>` : ''}${m.f ? `<span class="bg-fold" style="width:${w(m.f)}%"></span>` : ''}</div>`
-    + `<span class="small${far ? ' lose' : ''}">${Math.round(w(m.r))} / ${Math.round(w(m.c))} / ${Math.round(w(m.f))}${n != null ? ` (${n})` : ''}</span>`;
+    + `<span class="small${far ? ' lose far' : ''}">${far ? `<b class="far-mark" aria-hidden="true">!</b><span class="sr-only">${esc(t('farSr'))}</span>` : ''}`
+    + `${Math.round(w(m.r))} / ${Math.round(w(m.c))} / ${Math.round(w(m.f))}${n != null ? ` (${n})` : ''}</span>`;
 }
 function scoreTile(head, big, sub, se, cls) {
   const tone = cls || (big >= 0 ? 'win' : 'lose');
@@ -1807,7 +1823,15 @@ function tourneyClick(e) {
   // while its file picker is open (the file chosen would then go nowhere)
   if (e.target.id === 't-import-file') return;
   const tab = e.target.closest('[data-view]');
-  if (tab) { setView(tab.dataset.view); return; }
+  if (tab) { // (a view's button in a page, such as an empty report's 去练习, is gone after it: see trainFocus)
+    setView(tab.dataset.view);
+    if (!tab.closest('.tabs')) { // a button in a page (an empty report's 去练习, My results' 查看练习报告): to the top
+      window.scrollTo(0, 0);
+      if (tab.dataset.view === 'train') trainFocus();
+      else { const b = $(`tab-${tab.dataset.view}`); if (b) b.focus({ preventScroll: true }); }
+    }
+    return;
+  }
   const el = e.target.closest('[data-tact]');
   if (!el) { if (TOUR.armed) { TOUR.armed = ''; tourneyRender(); } return; }
   const a = el.dataset.tact;

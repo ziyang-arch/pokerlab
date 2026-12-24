@@ -26,6 +26,7 @@ Object.assign(T.zh, {
   prHead: '练习报告',
   prLoading: '正在载入题库和职业玩家模型…',
   prLoadError: '载入数据失败了，刷新页面再试一次。',
+  prComputeError: '计算这份报告时出错了。再试一次；还是不行的话，请点页面最下面的“反馈问题”告诉我们。',
   prRetry: '再试一次',
   prComputing: '正在计算 {n} 个回答…（{p}）',
   prPrintHead: '练习报告 · {n} 个回答',
@@ -38,7 +39,8 @@ Object.assign(T.zh, {
   prEarlier: '不在逐题记录里的练习（开始记录之前的，或者已经清空、超出上限的）只存了每条街的总数，没法逐题评，所以不在这份报告里：{list}。',
   prEarlierSt: '{street} {n} 题（和 Pluribus 同类 {p}）',
   prOther: '{bot} 的 {n} 个练习记录不在这份报告里：报告只和 Pluribus 比。',
-  prUnknown: '{n} 个回答的题在现在的题库里找不到了（题库更新过），没有算进来。',
+  prUnknown: '{n} 个回答的题在现在的题库里找不到了或者变了（题库更新过），没有算进来。',
+  prUnreadable: '记录里有 {n} 条读不出来（格式不对），没有算进来。',
   // the tiles
   prTAcc: '评为最佳或合理', prTAccEv: '按 GTO 评的 {a}（{n} 个）', prTAccFreq: '按频率评的 {a}（{n} 个）',
   prTSame: '和 Pluribus 同类动作', prTSamePre: '翻前 {a}', prTSamePost: '翻后 {a}',
@@ -46,12 +48,13 @@ Object.assign(T.zh, {
   prTGtoNone: '还没有按 GTO 评的回答',
   // progress by day
   prDaysHead: '每天的进步',
-  prDaysCap: '横轴是练习的日子（没练的日子不占位置），纵轴是当天回答里的比例；下面的色条是当天回答的评价分布。只算每道题第一次的回答：重做以前答过的题不算在线和色条里（个数在提示和下面的表里），只重做的日子不在图上。线连到不到 {low} 个回答的日子时画成虚线：那几天只能看个大概。',
+  prDaysCap: '横轴是练习的日子（没练的日子不占位置），纵轴是当天回答里的比例；下面的色条是当天回答的评价分布。只算每道题第一次的回答：重做以前答过的题不算在线和色条里（个数在提示和下面的表里），只重做的日子不在图上。不到 {low} 个回答的日子只能看个大概：线画成点线，圆点是空心的，色条窄一半。',
   prLnGood: '评为最佳或合理', prLnSame: '和 Pluribus 同类动作', prEndGood: '最佳/合理', prEndSame: '同 Pluribus',
+  prLowKey: '不到 {low} 个回答的日子', prEndLow: '{name} {v}（这天 {n} 个回答）',
   prDaysAria: '每天的进步图。左右方向键逐天查看。',
   prTipN: '{n} 个回答', prTipLow: '不到 {low} 个回答：只能看个大概', prTipRep: '另有 {r} 个重做以前答过的题，不算在内',
   prTipEv: '按 GTO 评的 {n} 个，平均少赢底池的 {x}', prTipNoEv: '这天没有按 GTO 评的回答',
-  prDaysTable: '按天的数字', prDaysCols: ['日期', '回答（第一次）', '重做', '最佳或合理', '同 Pluribus', 'GTO 平均少赢'],
+  prDaysTable: '按天的数字', prDaysCols: ['日期', '回答（第一次）', '最佳或合理', '同 Pluribus', 'GTO 平均少赢', '重做'],
   // the GTO spots
   prGtoHead: '有 GTO 解的题：你和 Pluribus 各少赢多少',
   prGtoCap: '只算按 GTO 评的回答，每道题第一次的，按回答的先后排；纵轴是累计少赢的 EV（bb）。Pluribus 的线是它当年在同样这些题上的选择，按同样的解算。',
@@ -62,6 +65,10 @@ Object.assign(T.zh, {
   prGtoSkip: '另有 {n} 个回答在有 GTO 解的题上，但你的下注尺度和 GTO 算过的差得太多（超过 35%），按频率评，没算在这里。',
   prGtoRep: '另有 {n} 个按 GTO 评的回答是重做以前答过的题，没算在这里。',
   prGtoNone: '还没有按 GTO 评的回答。只有单挑翻后的题有 GTO 解：练习里选“有 GTO 解的题”模式，可以专门练这些。',
+  prGtoTable: '按题的数字：少赢最多的 {k} 题', prGtoTableAll: '按题的数字',
+  prGtoCols: ['题', '你这题少赢', 'Pluribus 这题', '你累计', 'Pluribus 累计', '日期', '手牌和类别'],
+  prGtoTableNote: '少赢最多的几题就是图里你那条线跳得最高的地方。“题”是它在横轴上的位置。每一题的数字也在下面“最近的回答”里。',
+  prGtoTableNoteAll: '“题”是它在横轴上的位置。',
   // grades
   prGradesHead: '评价', prCounts: '全部 {n} 个回答：',
   prGradesCols: ['街', '依据', '回答', '准确率'], prBasis: { ev: '按 GTO', freq: '按频率' }, prAll: '全部',
@@ -71,7 +78,7 @@ Object.assign(T.zh, {
   prStyleHead: '风格：每类题和 Pluribus 比',
   prStyleCols: ['题的类别', '你', 'Pluribus（同样的题）', 'GTO（有解的题）'],
   prStyleNote: '每格是下注加注 / 跟注或过牌 / 弃牌的比例，括号里是回答数。Pluribus 一列是它当年在同样这些题上的实际动作（每题一次）；GTO 一列是求解器拿你这手牌的频率，只算有解的题，下面一行小字是你在这些有解的题上的比例。'
-    + '标红的格子和你差得又多（至少 10 个百分点）又有把握（|z| ≥ 2）；GTO 一列是和你在有解的题上的比例比。',
+    + '标红、前面带“!”的格子和你差得又多（至少 10 个百分点）又有把握（|z| ≥ 2）；GTO 一列是和你在有解的题上的比例比。',
   prStyleGtoYou: '你：{mix}',
   prLoose: '松紧：在能弃牌的 {n} 道翻前题里，你入池 {a}，Pluribus {b}（z = {z}）',
   prAgg: '激进：在你和 Pluribus 都没弃牌的 {n} 题里，你下注或加注 {a}，Pluribus {b}（z = {z}）',
@@ -81,8 +88,8 @@ Object.assign(T.zh, {
   prStyleZ: 'z 表示有多确定：按每题的方差算（翻前用 Pluribus 的频率表，翻后至少按 10% / 90% 的混合算），绝对值到 2 才算有把握。一道题答了几次，Pluribus 在那里还是只有一次动作，所以这几次一起算（答 k 次，方差算 k + k² 份），重做不会让差别显得更有把握。上面的结论要差得够多（松紧 4 个百分点，激进 5 个），又有把握；“看不出明显差别”可能是证据还不够，也可能本来就差不多。',
   // bet sizes
   prSizeHead: '下注尺度',
-  prSizeCap: '同样是你回答过的题：你下注或加注时的尺度，和 Pluribus 在这些题上下注或加注时的尺度。下注按占底池的比例算；加注按“加注幅度 ÷ 跟注后的底池”算（和练习里一样）。',
-  prSizeCols: ['街', '', '中位数', '中间一半', '次数', '分布（0–200%）'],
+  prSizeCap: '同样是你回答过的题：你下注或加注时的尺度，和 Pluribus 在这些题上下注或加注时的尺度。下注按占底池的比例算；加注按“加注幅度 ÷ 跟注后的底池”算（和练习里一样）。分布一栏里，条是中间一半的尺度，点是中位数。',
+  prSizeCols: ['街', '谁', '中位数', '中间一半', '次数', '分布（0–200%）'],
   prSizeNone: '还没有下注或加注的回答。', prYou: '你',
   // leaks
   prLeaksHead: '漏洞',
@@ -93,6 +100,7 @@ Object.assign(T.zh, {
   prLeaksNote: '带 EV 的几条按 GTO 比 Pluribus 多少赢的排（同样的题，只算按 GTO 评的回答，平均每题至少多 1% 底池）；其余几条是频率上的差别（至少差 10 个百分点，|z| ≥ 2），z 越大越确定：翻后的类别有至少 8 题有解时和 GTO 的频率比，否则和 Pluribus 的实际动作比。按 GTO 算代价不大的差别（每题比 Pluribus 多少赢不到 1% 底池）排在最后，并注明。“练这类题”会让练习只出这一类题。',
   // recent answers
   prRecentHead: '最近的回答', prShown: '最近 {k} 个，共 {n} 个', prMore: '再显示 {k} 个', prRedo: '再练这题',
+  prRedoAria: '再练这题：{spot}', prPractiseAria: '练这类题：{cat}',
   prMode: { h: '整手', s: '单题' }, prRepTag: '重做',
   prRowHand: '第 {id} 手 · {pos}',
   prRowGto: 'GTO：{mix}', prRowPlu: 'Pluribus 少赢 {b}（{g}）', prRowOff: '这个点偏离 GTO 的均衡路径，它的结论没那么可靠',
@@ -120,39 +128,55 @@ Object.assign(T.en, {
   prHead: 'Practice report',
   prLoading: 'Loading the hands and the pros model…',
   prLoadError: 'Could not load the data. Reload the page and try again.',
+  prComputeError: 'Something went wrong while working out this report. Try again; if it still fails, please tell us with "Report a problem" at the foot of the page.',
   prRetry: 'Try again',
   prComputing: 'Working through {n} answers… ({p})',
-  prPrintHead: 'Practice report · {n} answers',
+  prPrintHead: 'Practice report · {n} answers', prPrintHead_1: 'Practice report · 1 answer',
   prLead: '{n} answers from {from} to {to}, on {d} days; {g} at spots with a GTO answer ({e} of them graded by GTO).',
   prLead1: '{n} answers, all on {from}; {g} at spots with a GTO answer ({e} of them graded by GTO).',
+  prLead1_1: '1 answer, on {from}; {g} at spots with a GTO answer ({e} of them graded by GTO).',
   prLeadRep: '{r} of them repeat spots you had answered before (the mistakes book, Practise again, or dealt again): the shares below, progress by day and the GTO comparison count only your first answer at each spot.',
+  prLeadRep_1: '1 of them repeats a spot you had answered before (the mistakes book, Practise again, or dealt again): the shares below, progress by day and the GTO comparison count only your first answer at each spot.',
   prExact: 'This report is more exact than a challenge report: every practice spot is a decision Pluribus really faced, so what it did there is on record, and most heads-up postflop spots have a GTO answer that says what your choice gives up. Grades follow the challenge\'s rules.',
   prLimits: 'It has limits: Pluribus\'s action at a spot is one sample of a mixed strategy (preflop its chart gives the frequencies; postflop there is only that one action); GTO covers heads-up postflop spots only; and the solves have their own error, about {acc} of the pot on these spots.',
   prLimits0: 'It has limits: Pluribus\'s action at a spot is one sample of a mixed strategy (preflop its chart gives the frequencies; postflop there is only that one action); GTO covers heads-up postflop spots only; and the solves have their own error.',
   prEarlier: 'Practice not in the answer log (from before it began, or cleared, or beyond its limit) kept only totals per street, which cannot be graded answer by answer, so it is not in this report: {list}.',
   prEarlierSt: '{street} {n} ({p} like Pluribus)',
   prOther: 'The {n} answers on {bot} are not in this report, which compares with Pluribus only.',
-  prUnknown: '{n} answers are at spots the current data no longer has (it was rebuilt), so they are left out.',
+  prOther_1: 'The 1 answer on {bot} is not in this report, which compares with Pluribus only.',
+  prUnknown: '{n} answers are at spots the current data no longer has, or has changed (it was rebuilt), so they are left out.',
+  prUnknown_1: '1 answer is at a spot the current data no longer has, or has changed (it was rebuilt), so it is left out.',
+  prUnreadable: '{n} entries in the log cannot be read, so they are left out.',
+  prUnreadable_1: '1 entry in the log cannot be read, so it is left out.',
   prTAcc: 'Graded best or good', prTAccEv: 'by GTO {a} ({n})', prTAccFreq: 'by frequency {a} ({n})',
   prTSame: 'Same kind of action as Pluribus', prTSamePre: 'preflop {a}', prTSamePost: 'postflop {a}',
   prTGto: 'GTO spots: EV given up per answer', prTGtoBig: '{x} of the pot', prTGtoSub: 'Pluribus on the same {n}: {y} of the pot',
   prTGtoNone: 'No answers graded by GTO yet',
   prDaysHead: 'Progress by day',
-  prDaysCap: 'Across: the days you practised (days without practice take no room). Up and down: shares of that day\'s answers. The bars below split each day\'s answers by grade. Only your first answer at each spot counts: repeats of spots answered before are left out of the lines and bars (how many is in the tooltip and the table below), and a day of repeats only is not drawn. Lines into days with fewer than {low} answers are dashed: read those days roughly.',
+  prDaysCap: 'Across: the days you practised (days without practice take no room). Up and down: shares of that day\'s answers. The bars below split each day\'s answers by grade. Only your first answer at each spot counts: repeats of spots answered before are left out of the lines and bars (how many is in the tooltip and the table below), and a day of repeats only is not drawn. Read days with fewer than {low} answers roughly: their lines are dotted, their dots hollow and their bars half as wide.',
   prLnGood: 'graded best or good', prLnSame: 'same kind of action as Pluribus', prEndGood: 'best/good', prEndSame: 'like Pluribus',
+  prLowKey: 'days with fewer than {low} answers', prEndLow: '{name} {v} ({n} answers that day)', prEndLow_1: '{name} {v} (1 answer that day)',
   prDaysAria: 'Progress chart. Left and right arrow keys step through the days.',
-  prTipN: '{n} answers', prTipLow: 'fewer than {low} answers: read it roughly', prTipRep: '{r} more repeated spots answered before, left out',
+  prTipN: '{n} answers', prTipN_1: '1 answer', prTipLow: 'fewer than {low} answers: read it roughly',
+  prTipRep: '{r} more repeated spots answered before, left out', prTipRep_1: '1 more repeated spot answered before, left out',
   prTipEv: '{n} graded by GTO: {x} of the pot given up on average', prTipNoEv: 'none graded by GTO this day',
-  prDaysTable: 'The numbers by day', prDaysCols: ['Day', 'First answers', 'Repeats', 'Best or good', 'Like Pluribus', 'GTO loss (avg)'],
+  prDaysTable: 'The numbers by day', prDaysCols: ['Day', 'First answers', 'Best or good', 'Like Pluribus', 'GTO loss (avg)', 'Repeats'],
   prGtoHead: 'GTO spots: what you and Pluribus gave up',
   prGtoCap: 'Only the answers graded by GTO, your first at each spot, in the order you gave them. Up and down: the EV given up so far (bb). Pluribus\'s line is its own choice at the same spots, by the same solves.',
   prGtoYou: 'you', prGtoPlu: 'Pluribus, same spots', prGtoAxis: 'answer',
   prGtoAria: 'Chart of the EV given up. Left and right arrow keys step through the answers.',
   prGtoTipHead: 'Answer {k} · {date}', prGtoTipCum: 'so far', prGtoTipThis: 'this one: you gave up {a}, Pluribus {b}',
   prGtoLine: 'On the same {n} answers you gave up {a} in all ({p} of the pot per answer), Pluribus {b} ({q}).',
+  prGtoLine_1: 'On that one answer you gave up {a} ({p} of the pot), Pluribus {b} ({q}).',
   prGtoSkip: '{n} more answers at solved spots used a bet size over 35% away from any size GTO tried; they are graded by frequency and left out here.',
+  prGtoSkip_1: '1 more answer at a solved spot used a bet size over 35% away from any size GTO tried; it is graded by frequency and left out here.',
   prGtoRep: '{n} more answers graded by GTO repeated spots answered before and are left out here.',
+  prGtoRep_1: '1 more answer graded by GTO repeated a spot answered before and is left out here.',
   prGtoNone: 'No answers graded by GTO yet. Only heads-up postflop spots are solved: the mode "Spots with a GTO answer" practises just those.',
+  prGtoTable: 'The numbers by answer: the {k} that gave up the most', prGtoTableAll: 'The numbers by answer',
+  prGtoCols: ['Answer', 'You gave up', 'Pluribus', 'You so far', 'Pluribus so far', 'Day', 'Hand and kind of spot'],
+  prGtoTableNote: 'The answers that gave up the most are where your line in the chart jumps highest. "Answer" is its place along the chart. Every answer\'s numbers are also in "Recent answers" below.',
+  prGtoTableNoteAll: '"Answer" is its place along the chart.',
   prGradesHead: 'Grades', prCounts: 'All {n} answers:',
   prGradesCols: ['Street', 'Basis', 'Answers', 'Accuracy'], prBasis: { ev: 'by GTO', freq: 'by frequency' }, prAll: 'All',
   prGradesNote: 'Each answer is graded by the EV it gives up by GTO, as a share of the pot then: under 0.5% is best; under 2%, or a play GTO itself makes at least 10% of the time, is good; under 8% an inaccuracy, under 25% a mistake, more a blunder. '
@@ -160,17 +184,19 @@ Object.assign(T.en, {
   prStyleHead: 'Style: each kind of spot against Pluribus',
   prStyleCols: ['Kind of spot', 'You', 'Pluribus (same spots)', 'GTO (solved spots)'],
   prStyleNote: 'Each cell is bet or raise / call or check / fold, with the number of answers in brackets. The Pluribus column is what it actually did at these same spots (one action each); the GTO column is the solver\'s frequency with your hand, on solved spots only, with your own mix on those spots under it. '
-    + 'Red cells differ from yours both by a lot (10 points or more) and surely (|z| ≥ 2); in the GTO column, from yours on the solved spots.',
+    + 'Red cells marked "!" differ from yours both by a lot (10 points or more) and surely (|z| ≥ 2); in the GTO column, from yours on the solved spots.',
   prStyleGtoYou: 'you: {mix}',
   prLoose: 'Looseness: at {n} preflop spots where you could fold, you put money in {a} of the time, Pluribus {b} (z = {z})',
+  prLoose_1: 'Looseness: at 1 preflop spot where you could fold, you put money in {a} of the time, Pluribus {b} (z = {z})',
   prAgg: 'Aggression: at {n} spots where neither you nor Pluribus folded, you bet or raised {a} of the time, Pluribus {b} (z = {z})',
+  prAgg_1: 'Aggression: at 1 spot where neither you nor Pluribus folded, you bet or raised {a} of the time, Pluribus {b} (z = {z})',
   prStyleVerdict: 'Against Pluribus, you play {x}.', prAnd: ' and ',
   prLooser: 'looser', prTighter: 'tighter', prMoreAgg: 'more aggressively', prLessAgg: 'more passively',
   prStyleSame: 'Against Pluribus: no clear difference in looseness or aggression yet.',
   prStyleZ: 'z says how sure a gap is, from each spot\'s variance (preflop from Pluribus\'s chart, postflop at least that of a 10% / 90% mix); from 2 up it is fairly sure. A spot you answered several times still has one action of Pluribus\'s, so those answers count together (k answers: k + k² times one answer\'s variance), and repeats do not make a gap look surer. A verdict above needs a gap that is both large enough (4 points for looseness, 5 for aggression) and sure; "no clear difference" can mean too little evidence as well as none.',
   prSizeHead: 'Bet sizes',
-  prSizeCap: 'At the spots you answered: your sizes when you bet or raised, and Pluribus\'s when it did. A bet is a share of the pot; a raise is the raise increment ÷ the pot after calling (as in practice).',
-  prSizeCols: ['Street', '', 'Median', 'Middle half', 'Count', 'Spread (0–200%)'],
+  prSizeCap: 'At the spots you answered: your sizes when you bet or raised, and Pluribus\'s when it did. A bet is a share of the pot; a raise is the raise increment ÷ the pot after calling (as in practice). In the spread, the bar is the middle half of the sizes and the dot the median.',
+  prSizeCols: ['Street', 'Who', 'Median', 'Middle half', 'Count', 'Spread (0–200%)'],
   prSizeNone: 'No answers with a bet or raise yet.', prYou: 'You',
   prLeaksHead: 'Leaks',
   prLeakEv: '{p} of the pot given up per answer by GTO, Pluribus {q} at the same spots ({n} answers; {x} more than Pluribus in all)',
@@ -179,15 +205,19 @@ Object.assign(T.en, {
   prLeakCheap: 'by GTO it costs little: {p} of the pot per answer beyond Pluribus ({n} answers)',
   prLeaksNote: 'Leaks with an EV are ranked by what GTO says you gave up beyond Pluribus at the same spots (answers graded by GTO, at least 1% of the pot more per answer). The rest are frequency gaps (10 points or more, |z| ≥ 2; a bigger z is surer): postflop against GTO\'s mix where at least 8 answers of the kind are solved, otherwise against what Pluribus did. Gaps that GTO says cost little (under 1% of the pot per answer beyond Pluribus) come last, marked. "Practise these" makes practice deal only that kind of spot.',
   prRecentHead: 'Recent answers', prShown: 'The latest {k} of {n}', prMore: 'Show {k} more', prRedo: 'Practise again',
+  prRedoAria: 'Practise again: {spot}', prPractiseAria: 'Practise these: {cat}',
   prMode: { h: 'whole hand', s: 'single spot' }, prRepTag: 'repeat',
   prRowHand: 'Hand {id} · {pos}',
   prRowGto: 'GTO: {mix}', prRowPlu: 'Pluribus gave up {b} ({g})', prRowOff: 'off GTO\'s equilibrium path, so its answer is less reliable here',
   prExport: 'Export (.json)', prImport: 'Import (.json)', prClear: 'Clear the log', prClearAsk: 'Click again to clear',
   prClearWarn: 'This deletes the {n} answers logged in this browser (the totals per street and your mistakes stay), for good. To keep them, export first.',
+  prClearWarn_1: 'This deletes the 1 answer logged in this browser (the totals per street and your mistakes stay), for good. To keep it, export first.',
   prCleared: 'Cleared {n} logged answers', prExported: 'Exported {n} answers: {name}',
-  prImported: 'Imported {k} answers from {name}', prImpNone: 'Nothing new imported', prImpSkipped: 'skipped {j} already here',
+  prCleared_1: 'Cleared 1 logged answer', prExported_1: 'Exported 1 answer: {name}',
+  prImported: 'Imported {k} answers from {name}', prImported_1: 'Imported 1 answer from {name}', prImpNone: 'Nothing new imported', prImpSkipped: 'skipped {j} already here',
   prImpRejected: '{m} could not be imported ({why})', prImpCapNew: '{d} from the file are older than your latest {cap} and were left out (the log keeps the latest {cap})',
-  prImpCapOld: 'the oldest {d} here were dropped (the log keeps the latest {cap})',
+  prImpCapNew_1: '1 from the file is older than your latest {cap} and was left out (the log keeps the latest {cap})',
+  prImpCapOld: 'the oldest {d} here were dropped (the log keeps the latest {cap})', prImpCapOld_1: 'the oldest one here was dropped (the log keeps the latest {cap})',
   prImpFailed: 'Import failed: {why}. Your log is unchanged',
   prWhy: { shape: 'malformed', unknown: 'not a spot in the data', illegal: 'not a possible action there' }, prWhySep: ', ',
   prWhyBadJson: 'not a valid JSON file', prWhyNotOurs: 'not a PokerLab practice file',
@@ -203,10 +233,12 @@ Object.assign(T.en, {
 
 const PR_FORMAT = 'pokerlab-practice';
 const PR_VERSION = 1;
-const PR_LOW = 10; // the line steps into a day with fewer answers are dashed
+const PR_LOW = 10; // a day with fewer answers is marked as rough (dotted steps, hollow dots, a column half as wide)
 const PR_PAGE = 50; // recent answers shown at a time
 const PR_KIND = { f: 'fold', x: 'check', c: 'call', b: 'bet', r: 'raise' };
 const PR_LETTER = { fold: 'f', check: 'x', call: 'c', bet: 'b', raise: 'r' };
+const PR_KINDS = new Set(Object.keys(PR_LETTER)); // a log entry's kinds (a Set, so that 'toString' and the like are not one)
+const PR_SLICE = 40; // ms of work at a time while working through a long log, between which the page responds
 const PR_GROUP = { f: 'f', x: 'c', c: 'c', b: 'r', r: 'r', A: 'r' }; // a solver option's group
 const PR_BOTS = { pluribus: 'Pluribus', deepstack: 'DeepStack' }; // (a bot whose data the page has not loaded)
 const PR_DIR = { f: ['fold-too-much', 'fold-too-little'], c: ['call-too-much', 'call-too-little'], r: ['too-aggressive', 'too-passive'] };
@@ -224,6 +256,9 @@ const PR = {
   timing: null, // ms of main-thread work, for checking the tab opens quickly: { log, rows, agg, html, charts, total }
 };
 const prN = (x) => Number(x).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en');
+// t() with English singulars: a key's form `${key}_1` (T.en only) when its count is 1 ("1 answer", not "1 answers")
+const prOne = (key, count) => (Number(count) === 1 && T[lang][`${key}_1`] != null ? `${key}_1` : key);
+const tn = (key, count, vars) => t(prOne(key, count), vars);
 const prZero = () => Object.fromEntries(GRADES.map((g) => [g, 0]));
 const prSum = (c) => GRADES.reduce((n, g) => n + c[g], 0);
 const prPvar = (p) => Math.max(p * (1 - p), 0.09); // the challenge's floor (engine.js pvar): at least a 10% / 90% mix
@@ -312,49 +347,63 @@ function prAnswer(s, kind, to) {
   return x;
 }
 const prLogKey = (log) => { const [a, z] = [log[0], log[log.length - 1]]; return JSON.stringify([log.length, a && a[0], z && z[0], z && z[1], z && z[2]]); };
-
-// The log, graded and added up. A long log is worked through in slices, so the page keeps responding (计算中…).
-async function prCompute() {
-  const job = ++PR.job;
+// The log as stored: this bot's entries, the other bots' counts ([bot, entries]), and its key (prLogKey)
+function prReadLog() {
   const t0 = performance.now();
   const all = practiceLog();
   const log = Array.isArray(all[PR.bot]) ? all[PR.bot] : [];
   const others = Object.entries(all).filter(([b, l]) => b !== PR.bot && Array.isArray(l) && l.length).map(([b, l]) => [b, l.length]);
-  const key = prLogKey(log);
-  if (PR.data && PR.data.key === key) { PR.data.others = others; PR.timing = { log: performance.now() - t0, rows: 0, agg: 0 }; return PR.data; }
-  const t1 = performance.now();
+  return { log, others, key: prLogKey(log), ms: performance.now() - t0 };
+}
+const prYield = () => new Promise((res) => setTimeout(res, 0)); // a new task: the page can respond and draw meanwhile
+
+/* The log, graded and added up. A long log is worked through in slices of PR_SLICE ms (a spot new to the page can take
+   a few ms: the pros model's equity check), so the page keeps responding; between them it shows 正在计算 … (x%).
+   The adding up is a task of its own, and so is the drawing (practiceEnter). */
+async function prCompute(read = null) {
+  const job = ++PR.job;
+  const { log, others, key, ms } = read || prReadLog();
+  if (PR.data && PR.data.key === key) { PR.data.others = others; PR.timing = { log: ms, rows: 0, agg: 0 }; return PR.data; }
   const lib = TOUR.lib;
   const rows = [];
   let unknown = 0;
+  let unreadable = 0;
   const seen = new Set(); // spots answered so far: an answer at one of them is a repeat
   const own = [0, 1, 2, 3].map(() => ({ n: 0, same: 0 })); // answers this browser logged itself, by street (prOwn)
   let mark = performance.now();
   let work = 0;
   for (let i = 0; i < log.length; i++) {
     const e = log[i];
-    const s = Array.isArray(e) ? prSpot(lib, e[1], e[2]) : null;
-    if (s && PR_LETTER[e[3]]) {
+    // only an entry as app.js logs it and an import lets in: anything else in storage (an edit by hand, a bug) is
+    // counted and left out, so that it never reaches the page as a date, a size or a kind of action
+    const bad = prCheckEntry(e);
+    const s = bad ? null : prSpot(lib, e[1], e[2]);
+    if (s) {
       const [kind, to] = prKind(s.q, e[3], e[4]);
       rows.push({ i, e, s, kind, to, rep: seen.has(s.key), x: prAnswer(s, kind, to) });
       seen.add(s.key);
-    } else unknown += 1;
+    } else if (bad === 'shape') unreadable += 1;
+    else unknown += 1; // a spot the data no longer has, or an action it no longer offers there (the data was rebuilt)
     if (Array.isArray(e) && e[6] !== 'i') prOwn(own, lib, e);
-    if ((i & 255) === 255 && performance.now() - mark > 40) { // past 40ms of work: draw how far it is, let the page breathe
+    if (performance.now() - mark > PR_SLICE) { // a slice done: draw how far it is, let the page breathe
       work += performance.now() - mark;
       PR.busy = { done: i + 1, total: log.length };
       prRender();
-      await new Promise((res) => setTimeout(res, 0));
+      await prYield();
       if (job !== PR.job) return null;
       mark = performance.now();
     }
   }
   work += performance.now() - mark;
+  await prYield();
+  if (job !== PR.job) return null;
   const t2 = performance.now();
   const A = prAggregate(rows);
   A.unknown = unknown;
+  A.unreadable = unreadable;
   PR.busy = null;
   PR.data = { key, log, rows, A, others, own };
-  PR.timing = { log: t1 - t0, rows: work, agg: performance.now() - t2 };
+  PR.timing = { log: ms, rows: work, agg: performance.now() - t2 };
   return PR.data;
 }
 /* An answer this browser logged itself (not imported from a file), counted by street as app.js bumpStats counted it
@@ -363,7 +412,7 @@ async function prCompute() {
 function prOwn(own, lib, e) {
   const h = typeof e[1] === 'string' ? lib.byId.get(e[1]) : null;
   const a = h && Number.isInteger(e[2]) ? h.a[e[2]] : null;
-  if (!a || !own[a[1]] || !PR_LETTER[e[3]]) return;
+  if (!a || !own[a[1]] || !PR_KINDS.has(e[3])) return;
   own[a[1]].n += 1;
   own[a[1]].same += actGroup(e[3]) === actGroup(PR_KIND[a[2]]);
 }
@@ -547,8 +596,12 @@ function prRender() {
     box.innerHTML = `<section class="card-box"><p class="empty-state">${t(PR.err)}</p>`
       + `<p><button class="btn" type="button" data-pact="retry">${t('prRetry')}</button></p></section>`;
   } else if (!TOUR.lib || !PR.data || PR.busy) {
+    // loading, or working through a long log: a status line, its text changed in place as it counts (so it is heard)
     const b = PR.busy;
-    box.innerHTML = `<section class="card-box"><p class="muted">${b ? t('prComputing', { n: prN(b.total), p: pct(b.done / b.total) }) : t('prLoading')}</p></section>`;
+    const text = b ? t('prComputing', { n: prN(b.total), p: pct(b.done / b.total) }) : t('prLoading');
+    const line = box.querySelector('p.pr-status');
+    if (line) line.textContent = text;
+    else box.innerHTML = `<section class="card-box"><p class="muted pr-status" role="status">${esc(text)}</p></section>`;
   } else if (!PR.data.rows.length) {
     box.innerHTML = prEmptyHtml();
   } else {
@@ -570,12 +623,13 @@ function prTools(cls, end) {
     + (end ? `<button class="${cls} pr-clear" type="button" data-pact="clear">${t(PR.armed ? 'prClearAsk' : 'prClear')}</button>` : '');
 }
 const prImportInput = () => '<input type="file" id="pr-import-file" accept=".json,application/json" hidden>';
+// A message: its parts [key, values, count], each in the language on show (the singular form for a count of 1)
 function prMsgText(m) {
-  const s = m.parts.map(tKey).join(lang === 'zh' ? '；' : '; ');
+  const s = m.parts.map(([k, v, c]) => tKey([c == null ? k : prOne(k, c), v])).join(lang === 'zh' ? '；' : '; ');
   return `${s}${lang === 'zh' ? '。' : '.'}`;
 }
 const prMsgHtml = () => `<p class="${PR.msg && PR.msg.err ? 'err' : 'flash'} t-msg"${PR.msg ? '' : ' hidden'}>${PR.msg ? esc(prMsgText(PR.msg)) : ''}</p>`;
-const prWarnText = () => t('prClearWarn', { n: prN(PR.data ? PR.data.log.length : 0) });
+const prWarnText = () => { const n = PR.data ? PR.data.log.length : 0; return tn('prClearWarn', n, { n: prN(n) }); };
 const prWarnHtml = () => `<p class="err pr-warn"${PR.armed ? '' : ' hidden'}>${PR.armed ? esc(prWarnText()) : ''}</p>`;
 
 /* Practice that is not in the log, by street: [{ street, answers, same }]. The per-street totals (app.js stats) count
@@ -596,10 +650,15 @@ function prEarlierHtml() {
     .map((x) => t('prEarlierSt', { street: t(`street${x.street}`), n: prN(x.answers), p: pct(x.same / x.answers) }));
   return parts.length ? `<p class="note">${t('prEarlier', { list: parts.join(lang === 'zh' ? '，' : ', ') })}</p>` : '';
 }
+// Log entries the report leaves out: at spots the data no longer has (or no longer as they were), or not readable
+function prLeftOutHtml(A) {
+  return (A.unknown ? `<p class="note">${tn('prUnknown', A.unknown, { n: prN(A.unknown) })}</p>` : '')
+    + (A.unreadable ? `<p class="note">${tn('prUnreadable', A.unreadable, { n: prN(A.unreadable) })}</p>` : '');
+}
 function prOthersHtml() {
   return (PR.data ? PR.data.others : []).map(([b, n]) => {
     const e = S.index.find((x) => x.key === b);
-    return `<p class="note">${t('prOther', { bot: esc(e ? e.bot : PR_BOTS[b] || b), n: prN(n) })}</p>`;
+    return `<p class="note">${tn('prOther', n, { bot: esc(e ? e.bot : PR_BOTS[b] || b), n: prN(n) })}</p>`;
   }).join('');
 }
 
@@ -607,7 +666,7 @@ function prEmptyHtml() {
   return '<section class="card-box t-report p-report pr-empty">'
     + `<div class="t-rhead"><h2>${t('prHead')}</h2><div class="t-tools"><button class="ghost" type="button" data-pact="import">${t('prImport')}</button>${prImportInput()}</div></div>`
     + `${prMsgHtml()}<p><b>${t('prEmpty')}</b></p><p class="note">${t('prEmptyNote')}</p>${prEarlierHtml()}${prOthersHtml()}`
-    + `${PR.data && PR.data.A.unknown ? `<p class="note">${t('prUnknown', { n: prN(PR.data.A.unknown) })}</p>` : ''}`
+    + `${PR.data ? prLeftOutHtml(PR.data.A) : ''}`
     + `<div class="followup"><button class="btn primary" type="button" data-view="train">${t('prGoPractise')}</button></div>`
     + `<p class="note">${t('prEmptyImport')}</p></section>`;
 }
@@ -615,19 +674,22 @@ function prEmptyHtml() {
 function prTile(head, big, sub) {
   return `<div class="tile"><div class="tile-head">${head}</div><div class="big">${big}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div>`;
 }
+// The head: how many answers, over which days, how many solved, how many repeats (also said when the report is drawn)
+function prLeadText(A) {
+  const days = A.days;
+  const lead = { n: prN(A.n), from: prDateText(days[0].key), to: prDateText(days[days.length - 1].key), d: days.length,
+    g: prN(A.gtoSpots), e: prN(prSum(A.grades.ev)) };
+  return `${days.length === 1 ? tn('prLead1', A.n, lead) : t('prLead', lead)}`
+    + `${A.repeats ? `${lang === 'zh' ? '' : ' '}${tn('prLeadRep', A.repeats, { r: prN(A.repeats) })}` : ''}`;
+}
 function prReportHtml() {
   const { A } = PR.data;
   const sep = lang === 'zh' ? '' : ' ';
   let html = '<section class="card-box t-report p-report">'
-    + `<p class="t-print-head">${esc(t('title'))} · ${t('prPrintHead', { n: prN(A.n) })} · ${ymd(new Date())}`
+    + `<p class="t-print-head">${esc(t('title'))} · ${tn('prPrintHead', A.n, { n: prN(A.n) })} · ${ymd(new Date())}`
     + ` · <a href="${SITE_URL}">${SITE_URL}</a></p>`
     + `<div class="t-rhead"><h2>${t('prHead')}</h2><div class="t-tools">${prTools('ghost', false)}${prImportInput()}</div></div>${prMsgHtml()}`;
-  // the head: how many, over which days, how many solved, how many repeats
-  const days = A.days;
-  const lead = { n: prN(A.n), from: prDateText(days[0].key), to: prDateText(days[days.length - 1].key), d: days.length,
-    g: prN(A.gtoSpots), e: prN(prSum(A.grades.ev)) };
-  html += `<p class="pr-lead">${t(days.length === 1 ? 'prLead1' : 'prLead', lead)}`
-    + `${A.repeats ? `${sep}${t('prLeadRep', { r: prN(A.repeats) })}` : ''}</p>`;
+  html += `<p class="pr-lead">${esc(prLeadText(A))}</p>`;
   // tiles, on first answers: accuracy, like Pluribus, EV given up on the GTO spots
   const F = A.fresh;
   const evN = prSum(F.grades.ev);
@@ -646,7 +708,7 @@ function prReportHtml() {
   // the solves' error: the mean over the solved spots answered (none answered: no number)
   const lim = A.solver.n ? t('prLimits', { acc: `${prR1(A.solver.x / A.solver.n)}%` }) : t('prLimits0');
   html += `<p class="note">${t('prExact')}${sep}${lim}</p>`;
-  html += prEarlierHtml() + prOthersHtml() + (A.unknown ? `<p class="note">${t('prUnknown', { n: prN(A.unknown) })}</p>` : '');
+  html += prEarlierHtml() + prOthersHtml() + prLeftOutHtml(A);
   html += prDaysHtml(A) + prGtoHtml(A) + prGradesHtml(A) + prStyleHtml(A) + prSizesHtml(A) + prLeaksHtml(A) + prRecentHtml();
   html += `<div class="followup">${prTools('btn', true)}</div>${prWarnHtml()}${prMsgHtml()}</section>`;
   return html;
@@ -654,20 +716,26 @@ function prReportHtml() {
 
 const prKey = (cls, label) => `<span class="tl-key"><i class="tl-lk ${cls}"></i>${esc(label)}</span>`;
 const prSw = (g) => `<i class="tl-sw pr-sw g-${g}"></i>`;
+/* The key to a day with few answers: its marks as the chart draws them, in the muted ink as they stand for every
+   series and grade: a dotted line, a hollow dot, a column half as wide */
+const prLowKey = () => '<span class="tl-key"><svg class="pr-lowkey" width="34" height="12" viewBox="0 0 34 12" aria-hidden="true" focusable="false">'
+  + `<path d="M2,6H20"/><circle cx="11" cy="6" r="3"/><rect x="28" y="0.5" width="4" height="11" rx="1"/></svg>${esc(t('prLowKey', { low: PR_LOW }))}</span>`;
 // The table has every day; the chart, the days with a first answer (a day of repeats only has no shares to draw)
 function prDaysHtml(A) {
   const D = A.chartDays;
   const c = t('prDaysCols');
   const share = (x, k) => (x.n ? pct(x[k] / x.n) : '–');
   const rows = [...A.days].reverse().map((x) => `<tr${x.n < PR_LOW ? ' class="pr-lowrow"' : ''}><td>${esc(prDateText(x.key))}</td>`
-    + `<td class="num">${x.n}</td><td class="num">${x.rep}</td><td class="num">${share(x, 'good')}</td><td class="num">${share(x, 'same')}</td>`
-    + `<td class="num">${x.ev ? potShare(x.evX / x.ev) : '–'}</td>${GRADES.map((g) => `<td class="num">${x.counts[g]}</td>`).join('')}</tr>`).join('');
-  return '<section class="pr-sec" aria-labelledby="pr-days-h">'
+    + `<td class="num">${x.n}</td><td class="num">${share(x, 'good')}</td><td class="num">${share(x, 'same')}</td>`
+    + `<td class="num">${x.ev ? potShare(x.evX / x.ev) : '–'}</td><td class="num">${x.rep}</td>${GRADES.map((g) => `<td class="num">${x.counts[g]}</td>`).join('')}</tr>`).join('');
+  // (the heading, caption, legend and chart are one figure, kept together on paper)
+  return '<section class="pr-sec" aria-labelledby="pr-days-h"><div class="pr-fig">'
     + `<h3 id="pr-days-h">${t('prDaysHead')}</h3><p class="note tl-cap">${t('prDaysCap', { low: PR_LOW })}</p>`
     + `<div class="tl-legend">${prKey('tl-you', t('prLnGood'))}${prKey('tl-plu', t('prLnSame'))}`
-    + `<span class="tl-key pr-gkeys">${GRADES.map((g) => `<span>${prSw(g)}${esc(t('gNames')[g])}</span>`).join('')}</span></div>`
+    + `<span class="tl-key pr-gkeys">${GRADES.map((g) => `<span>${prSw(g)}${esc(t('gNames')[g])}</span>`).join('')}</span>`
+    + `${D.some((x) => x.n < PR_LOW) ? prLowKey() : ''}</div>`
     + `<div class="pr-chart" id="pr-days" tabindex="0" role="slider" aria-label="${esc(t('prDaysAria'))}" aria-valuemin="1"`
-    + ` aria-valuemax="${D.length}" aria-valuenow="${D.length}"></div>`
+    + ` aria-valuemax="${D.length}" aria-valuenow="${D.length}"></div></div>`
     + `<details class="tl-more pr-table"><summary>${t('prDaysTable')}</summary><div class="t-scroll"><table class="stats pr-dt"><thead><tr>`
     + `${c.map((x) => `<th>${x}</th>`).join('')}${GRADES.map((g) => `<th>${esc(t('gNames')[g])}</th>`).join('')}</tr></thead>`
     + `<tbody>${rows}</tbody></table></div></details></section>`;
@@ -676,30 +744,54 @@ function prDaysHtml(A) {
 function prGtoHtml(A) {
   const V = A.vs;
   const n = V.pts.length;
-  const skip = (V.skipped ? `<p class="note">${t('prGtoSkip', { n: prN(V.skipped) })}</p>` : '')
-    + (V.repeats ? `<p class="note">${t('prGtoRep', { n: prN(V.repeats) })}</p>` : '');
-  let html = `<section class="pr-sec" aria-labelledby="pr-gto-h"><h3 id="pr-gto-h">${t('prGtoHead')}</h3>`;
-  if (!n) return `${html}<p class="note">${t('prGtoNone')}</p>${skip}</section>`;
-  html += `<p class="note tl-cap">${t('prGtoCap')}</p><div class="tl-legend">${prKey('tl-you', t('prGtoYou'))}${prKey('tl-plu', t('prGtoPlu'))}</div>`
+  const skip = (V.skipped ? `<p class="note">${tn('prGtoSkip', V.skipped, { n: prN(V.skipped) })}</p>` : '')
+    + (V.repeats ? `<p class="note">${tn('prGtoRep', V.repeats, { n: prN(V.repeats) })}</p>` : '');
+  const head = `<h3 id="pr-gto-h">${t('prGtoHead')}</h3>`;
+  if (!n) return `<section class="pr-sec" aria-labelledby="pr-gto-h">${head}<p class="note">${t('prGtoNone')}</p>${skip}</section>`;
+  // (the heading, caption, legend, chart and the line of totals are one figure, kept together on paper)
+  const html = `<section class="pr-sec" aria-labelledby="pr-gto-h"><div class="pr-fig">${head}<p class="note tl-cap">${t('prGtoCap')}</p>`
+    + `<div class="tl-legend">${prKey('tl-you', t('prGtoYou'))}${prKey('tl-plu', t('prGtoPlu'))}</div>`
     + `<div class="pr-chart" id="pr-gto" tabindex="0" role="slider" aria-label="${esc(t('prGtoAria'))}" aria-valuemin="1"`
     + ` aria-valuemax="${n}" aria-valuenow="${n}"></div>`
-    + `<p class="cmp">${t('prGtoLine', { n: prN(n), a: bb(r2(V.lossYou)), p: potShare(V.xYou / n), b: bb(r2(V.lossPlu)), q: potShare(V.xPlu / n) })}</p>`;
+    + `<p class="cmp">${tn('prGtoLine', n, { n: prN(n), a: bb(r2(V.lossYou)), p: potShare(V.xYou / n), b: bb(r2(V.lossPlu)), q: potShare(V.xPlu / n) })}</p></div>`;
   const acc = (c) => (c.best + c.good) / n;
-  return `${html}<div class="pr-vs">${tlVsHtml({ n, skipped: 0, you: V.you, plu: V.plu, accYou: acc(V.you), accPlu: acc(V.plu) })}</div>${skip}</section>`;
+  return `${html}<div class="pr-vs">${tlVsHtml({ n, skipped: 0, you: V.you, plu: V.plu, accYou: acc(V.you), accPlu: acc(V.plu) })}</div>`
+    + `${prGtoTableHtml(A)}${skip}</section>`;
+}
+/* The GTO chart's numbers (its table, for reading without the tooltip, and on paper): the answers that gave up the
+   most, which are the chart's biggest steps, in the chart's order with the running totals there; all of them when
+   there are no more than PR_TOP. Every answer's own numbers are also in the recent answers. */
+const PR_TOP = 20;
+function prGtoTableHtml(A) {
+  const P = A.vs.pts;
+  const all = P.length <= PR_TOP;
+  if (!A.vsTop) { // (worked out once for the log)
+    const ks = P.map((_, k) => k);
+    A.vsTop = all ? ks : ks.sort((a, b) => P[b].r.x.d.evLoss - P[a].r.x.d.evLoss || a - b).slice(0, PR_TOP).sort((a, b) => a - b);
+  }
+  const c = t('prGtoCols');
+  const rows = A.vsTop.map((k) => {
+    const { r } = P[k];
+    return `<tr><td class="num">${prN(k + 1)}</td><td class="num"><b>${bb(r.x.d.evLoss)}</b></td><td class="num">${bb(r.x.botLoss)}</td>`
+      + `<td class="num">${bb(r2(P[k].you))}</td><td class="num">${bb(r2(P[k].plu))}</td><td>${esc(prDateText(prDayKey(r.e[0])))}</td>`
+      + `<td class="pr-lt-spot">${t('prRowHand', { id: esc(r.s.h.id), pos: r.s.pos })} · ${esc(catLabel(r.x.d.category))}</td></tr>`;
+  }).join('');
+  return `<details class="tl-more pr-table"><summary>${all ? t('prGtoTableAll') : t('prGtoTable', { k: PR_TOP })}</summary>`
+    + `<div class="t-scroll"><table class="stats pr-lt"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead>`
+    + `<tbody>${rows}</tbody></table></div><p class="note">${t(all ? 'prGtoTableNoteAll' : 'prGtoTableNote')}</p></details>`;
 }
 
 function prGradesHtml(A) {
   const tot = (g) => A.grades.ev[g] + A.grades.freq[g];
   const count = (g) => `<span>${prSw(g)}${esc(t('gNames')[g])} <b>${prN(tot(g))}</b>`
     + `${A.grades.freq[g] ? `<span class="tl-cf">${t('tlCountF', { sw: `<i class="tl-sw g-${g} f"></i>`, n: prN(A.grades.freq[g]) })}</span>` : ''}</span>`;
-  let html = `<section class="pr-sec"><h3>${t('prGradesHead')}</h3>`
-    + `<div class="tl-counts"><span>${t('prCounts', { n: prN(A.n) })}</span>${GRADES.map(count).join('')}</div>`;
+  // the answers and the accuracy first, then the count of each grade (on a phone they stay in view, the counts scroll)
   const rows = [];
   const row = (label, basis, c, cls = '') => {
     const n = prSum(c);
     if (!n) return;
-    rows.push(`<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td>${basis}</td>${GRADES.map((g) => `<td class="num">${prN(c[g])}</td>`).join('')}`
-      + `<td class="num">${prN(n)}</td><td class="num"><b>${pct((c.best + c.good) / n)}</b></td></tr>`);
+    rows.push(`<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td>${basis}</td><td class="num">${prN(n)}</td>`
+      + `<td class="num"><b>${pct((c.best + c.good) / n)}</b></td>${GRADES.map((g) => `<td class="num">${prN(c[g])}</td>`).join('')}</tr>`);
   };
   const b = t('prBasis');
   for (let st = 0; st < 4; st++) {
@@ -711,10 +803,12 @@ function prGradesHtml(A) {
   row(t('prAll'), b.freq, A.grades.freq, 'pr-total');
   row(t('prAll'), '', both, 'pr-total pr-all');
   const c = t('prGradesCols');
-  html += `<div class="t-scroll"><table class="stats pr-gt"><thead><tr><th>${c[0]}</th><th>${c[1]}</th>`
-    + `${GRADES.map((g) => `<th><span class="pr-th">${prSw(g)}${esc(t('gNames')[g])}</span></th>`).join('')}<th>${c[2]}</th><th>${c[3]}</th></tr></thead>`
-    + `<tbody>${rows.join('')}</tbody></table></div><p class="note">${t('prGradesNote')}</p></section>`;
-  return html;
+  // (the heading, the counts and the table, short, are kept together on paper)
+  return `<section class="pr-sec"><div class="pr-fig"><h3>${t('prGradesHead')}</h3>`
+    + `<div class="tl-counts"><span>${t('prCounts', { n: prN(A.n) })}</span>${GRADES.map(count).join('')}</div>`
+    + `<div class="t-scroll"><table class="stats pr-gt"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}`
+    + `${GRADES.map((g) => `<th><span class="pr-th">${prSw(g)}${esc(t('gNames')[g])}</span></th>`).join('')}</tr></thead>`
+    + `<tbody>${rows.join('')}</tbody></table></div></div><p class="note">${t('prGradesNote')}</p></section>`;
 }
 
 function prStyleHtml(A) {
@@ -722,48 +816,57 @@ function prStyleHtml(A) {
   const parts = [];
   if (st.looseness) parts.push(t(st.looseness === 'loose' ? 'prLooser' : 'prTighter'));
   if (st.aggression) parts.push(t(st.aggression === 'aggressive' ? 'prMoreAgg' : 'prLessAgg'));
-  let html = `<section class="pr-sec"><h3>${t('prStyleHead')}</h3>`
+  // (the heading, the verdict and its numbers are kept together on paper)
+  let html = `<section class="pr-sec"><div class="pr-fig"><h3>${t('prStyleHead')}</h3>`
     + `<p class="t-style"><b>${parts.length ? t('prStyleVerdict', { x: parts.join(t('prAnd')) }) : t('prStyleSame')}</b></p>`;
-  if (st.loose) html += `<p class="cmp">${t('prLoose', { n: prN(st.loose.n), a: pct(st.loose.you), b: pct(st.loose.plu), z: fmtZ(st.loose.z) })}</p>`;
-  if (st.agg) html += `<p class="cmp">${t('prAgg', { n: prN(st.agg.n), a: pct(st.agg.you), b: pct(st.agg.plu), z: fmtZ(st.agg.z) })}</p>`;
-  html += `<p class="note">${t('prStyleZ')}</p>`;
-  // a cell is red only where the gap is both large and sure
+  if (st.loose) html += `<p class="cmp">${tn('prLoose', st.loose.n, { n: prN(st.loose.n), a: pct(st.loose.you), b: pct(st.loose.plu), z: fmtZ(st.loose.z) })}</p>`;
+  if (st.agg) html += `<p class="cmp">${tn('prAgg', st.agg.n, { n: prN(st.agg.n), a: pct(st.agg.you), b: pct(st.agg.plu), z: fmtZ(st.agg.z) })}</p>`;
+  html += `<p class="note">${t('prStyleZ')}</p></div>`;
+  // a cell is red (and marked) only where the gap is both large and sure
   const flag = (you, ref, z) => Object.fromEntries([...'rcf'].map((k) => [k, prFar(you, ref, z, k) ? z[k] : 0]));
   const names = t('actNames');
   const counts = (m, n) => esc(['r', 'c', 'f'].map((k) => `${names[k]} ${Math.round(m[k] * n)}`).join(' · '));
   const pcts = (m) => ['r', 'c', 'f'].map((k) => Math.round(100 * m[k])).join(' / ');
   // the GTO cell: GTO's mix, and under it yours on the same solved spots, which its flag compares with
   const gtoCell = (g) => `${mixCell(g.mix, g.n, flag(g.you, g.mix, g.z))}<div class="small muted">${esc(t('prStyleGtoYou', { mix: pcts(g.you) }))}</div>`;
-  const rows = A.cats.map((c) => `<tr><td>${esc(catLabel(c.category))}</td><td title="${counts(c.you, c.n)}">${mixCell(c.you, c.n)}</td>`
-    + `<td title="${counts(c.plu, c.n)}">${mixCell(c.plu, c.n, flag(c.you, c.plu, c.z))}</td>`
-    + `<td${c.gto ? ` title="${counts(c.gto.you, c.gto.n)}"` : ''}>${c.gto ? gtoCell(c.gto) : '–'}</td></tr>`).join('');
+  /* On a phone the table is a block for each kind of spot (style.css): its name on a line, then you, Pluribus and GTO
+     side by side, each cell named by its data-label; the roles keep it a table for screen readers */
   const cols = t('prStyleCols');
-  return `${html}<div class="t-scroll"><table class="stats t-freq pr-st"><thead><tr>${cols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>`
-    + `<tbody>${rows}</tbody></table></div><p class="note">${t('prStyleNote')}</p></section>`;
+  const cell = (j, title) => `<td role="cell" data-label="${esc(cols[j])}"${title ? ` title="${title}"` : ''}>`;
+  const rows = A.cats.map((c) => `<tr role="row"><td role="cell">${esc(catLabel(c.category))}</td>${cell(1, counts(c.you, c.n))}${mixCell(c.you, c.n)}</td>`
+    + `${cell(2, counts(c.plu, c.n))}${mixCell(c.plu, c.n, flag(c.you, c.plu, c.z))}</td>`
+    + `${cell(3, c.gto ? counts(c.gto.you, c.gto.n) : '')}${c.gto ? gtoCell(c.gto) : '–'}</td></tr>`).join('');
+  return `${html}<div class="t-scroll"><table class="stats t-freq pr-st" role="table"><thead role="rowgroup"><tr role="row">`
+    + `${cols.map((x) => `<th role="columnheader">${x}</th>`).join('')}</tr></thead>`
+    + `<tbody role="rowgroup">${rows}</tbody></table></div><p class="note">${t('prStyleNote')}</p></section>`;
 }
 
 function prSizesHtml(A) {
-  let html = `<section class="pr-sec"><h3>${t('prSizeHead')}</h3>`;
-  if (!A.sizes.some((x) => x.you || x.plu)) return `${html}<p class="note">${t('prSizeNone')}</p></section>`;
+  const head = `<h3>${t('prSizeHead')}</h3>`;
+  if (!A.sizes.some((x) => x.you || x.plu)) return `<section class="pr-sec">${head}<p class="note">${t('prSizeNone')}</p></section>`;
   const MAX = 200; // the spread's scale: 0-200% of the pot, a bigger size at its end
   const at = (v) => (100 * Math.max(0, Math.min(v, MAX))) / MAX;
   const p = (v) => `${Math.round(v)}%`;
   const rows = [];
+  // each street: your row and Pluribus's; the key beside a name is the spread's marks, a bar (the middle half) and a
+  // dot (the median). On a phone (style.css) the street is a line of its own and each spread a line under its numbers.
   A.sizes.forEach((x, st) => {
     if (!x.you && !x.plu) return;
-    [['you', x.you, 'tl-you', t('prYou')], ['plu', x.plu, 'tl-plu', 'Pluribus']].forEach(([, m, cls, who], j) => {
-      const name = j ? '' : t(`street${st}`);
-      if (!m) { rows.push(`<tr><td>${name}</td><td><span class="pr-who"><i class="tl-lk ${cls}"></i>${esc(who)}</span></td><td class="num">–</td><td class="num">–</td><td class="num">0</td><td></td></tr>`); return; }
+    [[x.you, 'tl-you', t('prYou')], [x.plu, 'tl-plu', 'Pluribus']].forEach(([m, cls, who], j) => {
+      const tr = `<tr${j ? '' : ' class="pr-st0"'}><td>${j ? '' : t(`street${st}`)}</td><td><span class="pr-who"><i class="pr-bd ${cls}"></i>${esc(who)}</span></td>`;
+      if (!m) { rows.push(`${tr}<td class="num">–</td><td class="num">–</td><td class="num">0</td><td class="pr-tcell"></td></tr>`); return; }
       const track = `<span class="pr-track" aria-hidden="true"><i class="pr-iqr ${cls}" style="left:${prR1(at(m.p25))}%;width:${prR1(Math.max(at(m.p75) - at(m.p25), 0))}%"></i>`
         + `<b class="pr-med ${cls}" style="left:${prR1(at(m.median))}%"></b></span>`;
-      rows.push(`<tr${j ? '' : ' class="pr-st0"'}><td>${name}</td><td><span class="pr-who"><i class="tl-lk ${cls}"></i>${esc(who)}</span></td>`
-        + `<td class="num"><b>${p(m.median)}</b></td><td class="num">${m.n > 1 ? `${p(m.p25)}–${p(m.p75)}` : '–'}</td><td class="num">${prN(m.n)}</td><td class="pr-tcell">${track}</td></tr>`);
+      rows.push(`${tr}<td class="num"><b>${p(m.median)}</b></td><td class="num">${m.n > 1 ? `${p(m.p25)}–${p(m.p75)}` : '–'}</td>`
+        + `<td class="num">${prN(m.n)}</td><td class="pr-tcell">${track}</td></tr>`);
     });
   });
   const c = t('prSizeCols');
   const ticks = [0, 50, 100, 150, 200].map((v) => `<i style="left:${v / 2}%">${v}%${v === MAX ? '+' : ''}</i>`).join('');
-  return `${html}<p class="note">${t('prSizeCap')}</p><div class="t-scroll"><table class="stats pr-sz"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead>`
-    + `<tbody>${rows.join('')}</tbody><tfoot><tr><td colspan="5"></td><td class="pr-tcell"><span class="pr-ticks" aria-hidden="true">${ticks}</span></td></tr></tfoot></table></div></section>`;
+  // (the second column's heading is for screen readers: the names say who; the table, short, stays whole on paper)
+  return `<section class="pr-sec"><div class="pr-fig">${head}<p class="note">${t('prSizeCap')}</p><div class="t-scroll"><table class="stats pr-sz"><thead><tr>`
+    + `${c.map((x, j) => `<th>${j === 1 ? `<span class="sr-only">${x}</span>` : x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`
+    + `<tfoot><tr><td colspan="5"></td><td class="pr-tcell"><span class="pr-ticks" aria-hidden="true">${ticks}</span></td></tr></tfoot></table></div></div></section>`;
 }
 
 function prLeaksHtml(A) {
@@ -775,7 +878,9 @@ function prLeaksHtml(A) {
       s += esc(t(l.ref === 'gto' ? 'prLeakGto' : 'prLeakFreq', { act: t('actNames')[l.action], a: pct(l.you[l.action]), b: pct(l.them[l.action]), n: prN(l.n), z: fmtZ(l.z) }));
       if (l.cheap) s += esc(`${lang === 'zh' ? '；' : '; '}${t('prLeakCheap', { p: potShare(Math.max(0, l.cheap.xExcess)), n: prN(l.cheap.n) })}`);
     }
-    return `<li>${s}</span> <button class="ghost" type="button" data-pact="practise" data-cat="${esc(l.category)}">${t('rPractise')}</button></li>`;
+    // (the button's name says which kind of spot: a list of them reads as more than "练这类题" again and again)
+    return `<li>${s}</span> <button class="ghost" type="button" data-pact="practise" data-cat="${esc(l.category)}"`
+      + ` aria-label="${esc(t('prPractiseAria', { cat: catLabel(l.category) }))}">${t('rPractise')}</button></li>`;
   };
   return `<section class="pr-sec"><h3>${t('prLeaksHead')}</h3>`
     + (A.leaks.length ? `<ol class="t-leaks">${A.leaks.map(line).join('')}</ol>` : `<p class="muted">${t('rLeaksNone')}</p>`)
@@ -796,8 +901,11 @@ function prAnswerHtml(r) {
   if (d.gto) why.push(t('prRowGto', { mix: d.gto.a.map((o, k) => `${gtoShort(o)} ${pc(d.gto.f[k])}%`).join(lang === 'zh' ? '，' : ', ') }));
   if (d.gto && x.pg) why.push(t('prRowPlu', { b: bb(x.botLoss), g: t('gNames')[x.pg] }));
   if (d.gto && s.node.o) why.push(t('prRowOff')); // (as the practice view says under GTO's answer)
+  // (the button's name says which spot: the list has one on every answer)
+  const spot = `${t('prRowHand', { id: s.h.id, pos: s.pos })} · ${t(`street${s.street}`)}`;
   html += `<div class="pr-a4 tl-why">${esc(why.join(' · '))}</div></div>`
-    + `<button class="ghost pr-redo" type="button" data-pact="redo" data-id="${esc(s.h.id)}" data-idx="${s.q[0]}">${t('prRedo')}</button></li>`;
+    + `<button class="ghost pr-redo" type="button" data-pact="redo" data-id="${esc(s.h.id)}" data-idx="${s.q[0]}"`
+    + ` aria-label="${esc(t('prRedoAria', { spot }))}">${t('prRedo')}</button></li>`;
   return html;
 }
 function prRecentHtml() {
@@ -821,13 +929,16 @@ function prMore() {
   const first = $('pr-recent').querySelectorAll('.pr-ans')[before];
   const btn = first && first.querySelector('[data-pact="redo"]');
   if (btn) btn.focus({ preventScroll: true });
+  const n = PR.data.rows.length;
+  txSay(t('prShown', { k: prN(Math.min(PR.page, n)), n: prN(n) })); // (said: the keyboard is now on the first new answer)
 }
 
 /* ---------- the charts ---------- */
 /* Inline SVG at the box's own width (drawn again when it changes), with the challenge timeline's marks and classes
    (style.css .tl-*): one y axis each, a crosshair that snaps to the nearest day or answer on hover, touch and the
    arrow keys, and a tooltip with every number there. Each chart's numbers are also in the page: the days in a table
-   under the chart, the GTO spots in the grade table beside it. */
+   under the chart; the GTO spots in a table of the answers that gave up the most (the chart's biggest steps) with the
+   running totals there, the totals under the chart, and every answer's own numbers in the recent answers. */
 const PR_CHARTS = [];
 let prDocBound = false;
 function prChartsOff() {
@@ -965,7 +1076,7 @@ function prEnds(ends, ex, y, top, bottom, f1) {
   for (const e of lab) {
     e.y = Math.max(e.y, top);
     if (Math.abs(e.y - e.y0) > 1) s += `<line class="tl-lead" x1="${ex + 2}" y1="${f1(e.y0)}" x2="${ex + 8}" y2="${f1(e.y)}"/>`;
-    s += `<text class="tl-end" x="${ex + 10}" y="${f1(e.y + 4)}">${esc(e.s)}</text>`;
+    s += `<text class="tl-end${e.cls ? ` ${e.cls}` : ''}" x="${ex + 10}" y="${f1(e.y + 4)}">${esc(e.s)}</text>`;
   }
   return s;
 }
@@ -1005,18 +1116,18 @@ function prDaysSpec(days) {
     tip(k) {
       const D = days[k];
       const row = (cls, v, label) => `<div class="tl-tip-r"><i class="tl-lk ${cls}"></i><b>${v}</b> <span>${esc(label)}</span></div>`;
-      let html = `<div class="tl-tip-h"><b>${esc(prDateText(D.key, { weekday: true }))}</b> · ${t('prTipN', { n: prN(D.n) })}</div>`
+      let html = `<div class="tl-tip-h"><b>${esc(prDateText(D.key, { weekday: true }))}</b> · ${tn('prTipN', D.n, { n: prN(D.n) })}</div>`
         + row('tl-you', pct(val.you(D)), t('prLnGood')) + row('tl-plu', pct(val.plu(D)), t('prLnSame'))
         + `<div class="tl-tip-s">${D.ev ? t('prTipEv', { n: D.ev, x: potShare(D.evX / D.ev) }) : t('prTipNoEv')}</div>`
         + `<div class="tl-tip-s pr-tip-g">${GRADES.filter((g) => D.counts[g]).map((g) => `<span>${prSw(g)}${esc(t('gNames')[g])} ${D.counts[g]}</span>`).join('')}</div>`;
-      if (D.rep) html += `<div class="tl-tip-s">${t('prTipRep', { r: prN(D.rep) })}</div>`;
+      if (D.rep) html += `<div class="tl-tip-s">${tn('prTipRep', D.rep, { r: prN(D.rep) })}</div>`;
       if (D.n < PR_LOW) html += `<div class="tl-tip-s">${t('prTipLow', { low: PR_LOW })}</div>`;
       return html;
     },
     aria(k) {
       const D = days[k];
-      return [prDateText(D.key, { weekday: true }), t('prTipN', { n: D.n }), `${t('prLnGood')} ${pct(val.you(D))}`, `${t('prLnSame')} ${pct(val.plu(D))}`,
-        D.rep ? t('prTipRep', { r: D.rep }) : '', D.n < PR_LOW ? t('prTipLow', { low: PR_LOW }) : ''].filter(Boolean).join(' · ');
+      return [prDateText(D.key, { weekday: true }), tn('prTipN', D.n, { n: D.n }), `${t('prLnGood')} ${pct(val.you(D))}`, `${t('prLnSame')} ${pct(val.plu(D))}`,
+        D.rep ? tn('prTipRep', D.rep, { r: D.rep }) : '', D.n < PR_LOW ? t('prTipLow', { low: PR_LOW }) : ''].filter(Boolean).join(' · ');
     },
   };
 }
@@ -1025,11 +1136,19 @@ function prDaysDraw(el, W, days, val) {
   const { tw, f1, crisp } = prCanvas(el);
   const wide = W >= 560;
   const last = days[N - 1];
-  const ends = wide ? [['you', 'prEndGood'], ['plu', 'prEndSame']].map(([k, name]) => ({ v: val[k](last), s: `${t(name)} ${pct(val[k](last))}` })) : [];
+  const low = (k) => days[k].n < PR_LOW;
+  /* The end labels: the last day's shares, at the lines' ends. A last day with few answers (the first few of today,
+     say) has them in the muted ink with its count, as its marks are drawn: the chart's most visible numbers are then
+     not its least sure ones (the earlier days are in the tooltip and the table) */
+  const lowLast = low(N - 1);
+  const ends = wide ? [['you', 'prEndGood'], ['plu', 'prEndSame']].map(([k, name]) => {
+    const v = val[k](last);
+    return lowLast ? { v, s: tn('prEndLow', last.n, { name: t(name), v: pct(v), n: prN(last.n) }), cls: 'pr-end-low' } : { v, s: `${t(name)} ${pct(v)}` };
+  }) : [];
   const yt = [0, 0.25, 0.5, 0.75, 1];
   const ylab = yt.map((v) => `${Math.round(100 * v)}%`);
   const L = Math.ceil(Math.max(...ylab.map((s) => tw(s)), tw(t('tlStrip')))) + 8;
-  const Rm = ends.length ? Math.ceil(Math.max(...ends.map((e) => tw(e.s, true)))) + 16 : 8;
+  const Rm = ends.length ? Math.ceil(Math.max(...ends.map((e) => tw(e.s, !e.cls)))) + 16 : 8;
   const top = 8;
   const plotH = Math.round(Math.max(130, Math.min(190, W * 0.24)));
   const pw = W - L - Rm;
@@ -1039,29 +1158,30 @@ function prDaysDraw(el, W, days, val) {
   const H = sy + stripH + 22;
   const x = (k) => L + (k + 0.5) * band;
   const y = (v) => top + (1 - v) * plotH;
-  const low = (k) => days[k].n < PR_LOW;
   let s = `<svg class="tl-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">`;
   yt.forEach((v, j) => {
     const yy = crisp(y(v));
     s += `<line class="${v === 0 ? 'tl-zero' : 'tl-grid'}" x1="${L}" x2="${L + pw}" y1="${yy}" y2="${yy}"/>`
       + `<text x="${L - 6}" y="${yy + 4}" text-anchor="end">${ylab[j]}</text>`;
   });
-  // the lines (Pluribus-like under, best-or-good on top); a step that touches a day with few answers is dashed
-  for (const [key, cls] of [['plu', 'tl-plu'], ['you', 'tl-you']]) {
+  /* A day with few answers is marked by channels the grade ramp and the series colours do not use, in the same full
+     colours (a fainter colour would read as another grade, and two faint lines blend into a colour of neither): the
+     steps that touch it are dotted, its dots hollow, its column half as wide. */
+  for (const [key, cls] of [['plu', 'tl-plu'], ['you', 'tl-you']]) { // Pluribus-like under, best-or-good on top
     let solid = '';
-    let faint = '';
+    let dotted = '';
     for (let k = 1; k < N; k++) {
       const seg = `M${f1(x(k - 1))},${f1(y(val[key](days[k - 1])))}L${f1(x(k))},${f1(y(val[key](days[k])))}`;
-      if (low(k - 1) || low(k)) faint += seg; else solid += seg;
+      if (low(k - 1) || low(k)) dotted += seg; else solid += seg;
     }
-    if (faint) s += `<path class="tl-l ${cls} pr-faint" d="${faint}"/>`;
+    if (dotted) s += `<path class="tl-l ${cls} pr-dotted" d="${dotted}"/>`;
     if (solid) s += `<path class="tl-l ${cls}" d="${solid}"/>`;
   }
   // a dot on each day where the days are far enough apart (always for a single day)
   if (band >= 14 || N === 1) {
     const r = band >= 20 ? 4 : 3;
     for (const [key, cls] of [['plu', 'tl-plu'], ['you', 'tl-you']]) {
-      days.forEach((D, k) => { s += `<circle class="pr-dot ${cls}${low(k) ? ' pr-low' : ''}" cx="${f1(x(k))}" cy="${f1(y(val[key](D)))}" r="${r}"/>`; });
+      days.forEach((D, k) => { s += `<circle class="pr-dot ${cls}${low(k) ? ' pr-hollow' : ''}" cx="${f1(x(k))}" cy="${f1(y(val[key](D)))}" r="${r}"/>`; });
     }
   }
   if (ends.length) s += prEnds(ends, L + pw, y, top, top + plotH + 4, f1);
@@ -1070,17 +1190,16 @@ function prDaysDraw(el, W, days, val) {
   const cw = Math.min(band - gap, 24);
   s += `<g${gap ? '' : ' shape-rendering="crispEdges"'}>`;
   days.forEach((D, k) => {
-    const a = f1(x(k) - cw / 2);
+    const w = low(k) ? Math.max(1, cw / 2) : cw; // (a day with few answers: half as wide)
+    const a = f1(x(k) - w / 2);
     const parts = GRADES.filter((g) => D.counts[g]);
     let yb = sy + stripH;
-    let col = '';
     parts.forEach((g, j) => {
       const h = (stripH * D.counts[g]) / D.n;
       const cut = j < parts.length - 1 && h > 2 ? 1 : 0;
-      col += `<rect class="tl-cell g-${g}" x="${a}" y="${f1(yb - h + cut)}" width="${f1(cw)}" height="${f1(Math.max(0.5, h - cut))}"/>`;
+      s += `<rect class="tl-cell g-${g}" x="${a}" y="${f1(yb - h + cut)}" width="${f1(w)}" height="${f1(Math.max(0.5, h - cut))}"/>`;
       yb -= h;
     });
-    s += low(k) ? `<g class="pr-low">${col}</g>` : col;
   });
   s += `</g><text x="${L - 6}" y="${sy + stripH / 2 + 4}" text-anchor="end">${esc(t('tlStrip'))}</text>`;
   s += prXLabels(N, band, x, W, sy + stripH + 15, (k) => prDateText(days[k].key, { short: true }), tw, [1, 2, 3, 5, 7, 10, 14, 20, 30, 50, 100, 200, 500]);
@@ -1213,7 +1332,8 @@ function prAfterPrint(e) {
          frequency), reason, gap ('size': GTO's answer did not fit your size), pluribusGrade (Pluribus's own choice
          by GTO, null) };
        summary: the report's numbers: answers, firstAnswers and repeats (answers at a spot answered before), unknown
-         (log entries the data does not have), first and last (ms), days, gtoSpots (answers at solved spots),
+         (log entries at a spot the data does not have, or with an action it does not offer there), unreadable (log
+         entries that cannot be read), first and last (ms), days, gtoSpots (answers at solved spots),
          gradedByGto, solverError (% of the pot, on average), accuracy ({ all, byGto, byFrequency }: the share of
          first answers graded best or good), samePluribus ({ all, preflop, postflop }: first answers), grades
          ({ byGto, byFrequency, byStreet: [{ street, answers, same, byGto, byFrequency }] }: every answer, per grade),
@@ -1252,7 +1372,7 @@ function prSummaryJson(A) {
   const dist = (m) => (m ? { n: m.n, median: prR1(m.median), p25: prR1(m.p25), p75: prR1(m.p75), min: prR1(m.min), max: prR1(m.max) } : null);
   const meas = (m) => (m ? { answers: m.n, you: prR3(m.you), pluribus: prR3(m.plu), z: m.z } : null);
   return {
-    answers: A.n, firstAnswers: F.n, repeats: A.repeats, unknown: A.unknown, first: A.first, last: A.last, days: A.days.length,
+    answers: A.n, firstAnswers: F.n, repeats: A.repeats, unknown: A.unknown, unreadable: A.unreadable, first: A.first, last: A.last, days: A.days.length,
     gtoSpots: A.gtoSpots, gradedByGto: prSum(A.grades.ev), solverError: A.solver.n ? prR1(A.solver.x / A.solver.n) : null,
     accuracy: { all: share(F.good, F.n), byGto: share(goodOf(F.grades.ev), evN), byFrequency: share(goodOf(F.grades.freq), frN) },
     samePluribus: { all: share(F.same, F.n), preflop: share(F.preSame, F.pre), postflop: share(F.same - F.preSame, F.n - F.pre) },
@@ -1311,7 +1431,7 @@ function prExport() {
   const d = new Date();
   const name = `pokerlab-practice-${ymd(d)}-${hm(d)}.json`;
   prDownload(name, prFileText());
-  prSay({ parts: [['prExported', { n: prN(PR.data.log.length), name }]] });
+  prSay({ parts: [['prExported', { n: prN(PR.data.log.length), name }, PR.data.log.length]] });
 }
 // A message under both rows of buttons, drawn in place (the keyboard stays on the button), and said by #t-live
 function prSay(m) {
@@ -1321,15 +1441,16 @@ function prSay(m) {
   txSay(text);
 }
 
-// Why a log entry cannot be imported ('shape', 'unknown', 'illegal'), or null. The action must be one the trainer offers
-// at that spot (app.js presets, customSubmit), or offered once: fold, call or raise facing a bet, check or bet
-// otherwise, and at the big blind's option (nothing to call, but the street has a bet) check or raise, or a bet as the
-// trainer used to offer there (read as prKind reads it). Extra fields are left out (an import adds its own mark).
+// Why a log entry cannot be imported, or graded from the stored log (prCompute) ('shape', 'unknown', 'illegal'), or
+// null. The action must be one the trainer offers at that spot (app.js presets, customSubmit), or offered once: fold,
+// call or raise facing a bet, check or bet otherwise, and at the big blind's option (nothing to call, but the street
+// has a bet) check or raise, or a bet as the trainer used to offer there (read as prKind reads it). Extra fields are
+// left out (an import adds its own mark). Needs the challenge library (TOUR.lib).
 function prCheckEntry(e) {
   if (!Array.isArray(e) || e.length < 6) return 'shape';
   const [time, id, idx, kind, to, mode] = e;
   if (!isNum(time) || time < Date.UTC(2020, 0, 1) || time > Date.now() + DAY || typeof id !== 'string' || !Number.isInteger(idx) || idx < 0
-    || !PR_LETTER[kind] || (mode !== 'h' && mode !== 's') || !(to === null || isNum(to))) return 'shape';
+    || !PR_KINDS.has(kind) || (mode !== 'h' && mode !== 's') || !(to === null || isNum(to))) return 'shape';
   const h = TOUR.lib.byId.get(id);
   const q = h && Array.isArray(h.q) ? h.q.find((x) => x[0] === idx) : null;
   if (!q) return 'unknown';
@@ -1400,10 +1521,10 @@ async function prImport(input) {
   input.value = ''; // so that the same file can be chosen again
   if (p.fail) { prSay({ err: true, parts: [['prImpFailed', { why: p.fail }]] }); return; }
   const m = prMerge(p.add);
-  const parts = [m.k ? ['prImported', { k: prN(m.k), name: file.name }] : ['prImpNone']];
+  const parts = [m.k ? ['prImported', { k: prN(m.k), name: file.name }, m.k] : ['prImpNone']];
   if (m.j) parts.push(['prImpSkipped', { j: prN(m.j) }]);
-  if (m.capNew) parts.push(['prImpCapNew', { d: prN(m.capNew), cap: prN(PRACTICE_LOG_MAX) }]);
-  if (m.capOld) parts.push(['prImpCapOld', { d: prN(m.capOld), cap: prN(PRACTICE_LOG_MAX) }]);
+  if (m.capNew) parts.push(['prImpCapNew', { d: prN(m.capNew), cap: prN(PRACTICE_LOG_MAX) }, m.capNew]);
+  if (m.capOld) parts.push(['prImpCapOld', { d: prN(m.capOld), cap: prN(PRACTICE_LOG_MAX) }, m.capOld]);
   const bad = Object.values(p.why).reduce((x, y) => x + y, 0);
   if (bad) parts.push(['prImpRejected', { m: prN(bad), why: prWhyText(p.why) }]);
   if (m.k) { // written in one go: when the browser's storage is full, nothing changes
@@ -1431,7 +1552,7 @@ function prClear() {
   const n = Array.isArray(all[PR.bot]) ? all[PR.bot].length : 0;
   delete all[PR.bot];
   save('practiceLog', all);
-  PR.msg = { err: false, parts: [['prCleared', { n: prN(n) }]] };
+  PR.msg = { err: false, parts: [['prCleared', { n: prN(n) }, n]] };
   PR.page = PR_PAGE;
   practiceEnter(true).then(() => { prFocus('import'); txSay(prMsgText(PR.msg)); });
 }
@@ -1446,6 +1567,7 @@ function prArmed() {
 function prRedo(id, idx) {
   const show = () => {
     const d = S.data.pluribus;
+    if (S.bot !== 'pluribus') return; // (another bot was chosen while the hands loaded)
     const hi = d ? d.byId.get(id) : undefined;
     const qi = hi == null ? -1 : d.hands[hi].q.findIndex((q) => q[0] === idx);
     if (qi < 0) return;
@@ -1480,13 +1602,31 @@ async function practiceEnter(keep = false) {
   if (!keep) { PR.msg = null; PR.armed = false; PR.page = PR_PAGE; }
   PR.err = '';
   const t0 = performance.now();
-  prRender();
-  if (!(await prLib())) { PR.err = 'prLoadError'; prRender(); return; }
-  if (TOUR.view !== 'report') return;
-  const data = await prCompute();
-  if (!data || TOUR.view !== 'report') return;
-  prRender();
-  if (PR.timing) PR.timing.total = performance.now() - t0;
+  try {
+    // A report worked out on an earlier visit is still on the page: it stays until the report for the log as it is now
+    // is ready, which is drawn once (when the log has not changed, at once). Without one, the loading or computing line.
+    const before = TOUR.lib && PR.data && !PR.busy ? PR.data : null;
+    const read = before ? prReadLog() : null;
+    if (before) prBody(); else prRender();
+    const had = !!TOUR.lib;
+    if (!(await prLib())) { PR.err = 'prLoadError'; prRender(); return; }
+    if (TOUR.view !== 'report') return;
+    if (!had) { await prYield(); if (TOUR.view !== 'report') return; } // (reading the library was a task of its own)
+    const data = await prCompute(read);
+    if (!data || TOUR.view !== 'report') return;
+    if (data !== before) { await prYield(); if (TOUR.view !== 'report' || PR.data !== data || PR.busy) return; } // (drawn in a task of its own)
+    prRender();
+    if (PR.timing) PR.timing.total = performance.now() - t0;
+    // said once it is drawn (an import or clearing says what it did instead)
+    if (!keep) txSay(data.rows.length ? prLeadText(data.A) : t('prEmpty'));
+  } catch (err) {
+    // something went wrong in working the report out or drawing it: say so, with 再试一次 (which works it out anew),
+    // rather than leave the page on 正在计算 for good
+    console.error(err);
+    PR.busy = null; PR.data = null; PR.err = 'prComputeError';
+    prRender();
+    txSay(t('prComputeError'));
+  }
 }
 function prClick(e) {
   if (e.target.id === 'pr-import-file') return; // (导入's click on the file input: nothing to draw while its picker is open)

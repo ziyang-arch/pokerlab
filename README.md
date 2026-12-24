@@ -252,9 +252,10 @@ The report has:
 
 - a head: how many answers over which days, how many at solved spots, the share graded best or good, how often you
   took Pluribus's kind of action, and GTO's EV loss per answer next to Pluribus's at the same spots;
-- progress by day: the share graded best or good and the share like Pluribus, with each day's grades underneath (the
-  lines are dashed into days with fewer than 10 answers);
-- the GTO spots: the EV given up so far, yours and Pluribus's at the same spots, and both of you grade by grade;
+- progress by day: the share graded best or good and the share like Pluribus, with each day's grades underneath (a day
+  with fewer than 10 answers keeps its colours and is marked by dotted lines, hollow dots and a half-width bar);
+- the GTO spots: the EV given up so far, yours and Pluribus's at the same spots, both of you grade by grade, and a
+  table of the answers that gave up the most (the chart's biggest steps);
 - grades by street, by GTO and by frequency apart;
 - style in each of the challenge's 19 kinds of spot: your fold / check-call / bet-raise mix against what Pluribus did at
   the same spots, and GTO's mix where solved (with yours on those solved spots). A gap is flagged only when it is both

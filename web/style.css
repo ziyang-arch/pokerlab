@@ -47,6 +47,7 @@
   --b-fold: #ece4da; --b-fold-line: #d3c6b8; --b-fold-ink: #352f2a;
   --b-call: #dcebd0; --b-call-line: #9fbf8a; --b-call-ink: #27401b;
   --b-size: #fbefe9;
+  --scroll-shade: rgba(60, 34, 20, .22); /* (.t-scroll: a table with more to see sideways) */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -79,6 +80,7 @@
     --b-fold: #362b24; --b-fold-line: #54453a; --b-fold-ink: #f3e9dc;
     --b-call: #2f3f26; --b-call-line: #5f7d4c; --b-call-ink: #e4f0d8;
     --b-size: #33221c;
+    --scroll-shade: rgba(0, 0, 0, .55);
   }
 }
 
@@ -517,6 +519,15 @@ table.stats.t-hist { max-width: 620px; } /* (table.stats is narrower) */
 .tile .big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .t-style { font-size: 18px; margin: 4px 0; }
 .t-scroll { overflow-x: auto; }
+/* a table wider than its box scrolls sideways: a shade at a side with more to see (the covers, in the card's colour,
+   scroll with the table and hide the shade at an end it has reached) */
+.t-scroll {
+  background:
+    linear-gradient(to right, var(--surface) 40%, transparent) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--scroll-shade), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--scroll-shade), transparent) right center / 12px 100% no-repeat scroll;
+}
 table.t-freq { max-width: none; }
 table.t-freq th, table.t-freq td { text-align: left; vertical-align: top; }
 table.t-freq td { min-width: 96px; }
@@ -837,36 +848,59 @@ table.tl-vst tr.tl-acc td { font-weight: 700; border-bottom: 0; }
 /* ---------- practice report (web/practice.js) ---------- */
 /* A page like the challenge's report, with its classes (.t-report, .t-rhead, .tiles, the timeline's chart marks .tl-*,
    the grade colours). Its charts: the share graded best or good in slate blue and the share like Pluribus in olive (the
-   timeline's checked pair), each day's grades in the grade ramp, a day with few answers lighter; GTO's EV lost, yours in
-   slate blue and Pluribus's in olive. */
+   timeline's checked pair), each day's grades in the grade ramp; GTO's EV lost, yours in slate blue and Pluribus's in
+   olive. A day with few answers keeps those colours at full strength (a paler grade would read as a better one, and
+   two pale lines blend into a colour of neither) and is marked by channels they leave free, with a key of its own:
+   dotted steps, hollow dots, a column half as wide. */
 .preport .card-box + .card-box { margin-top: 12px; }
 .pr-lead { font-size: 15px; margin: 2px 0 8px; }
 .p-report .tile .big { font-variant-numeric: normal; } /* (a figure on its own: proportional digits) */
 .pr-chart { position: relative; touch-action: pan-y; border-radius: 6px; margin: 2px 0 6px; }
 .pr-chart:focus { outline: none; }
 .pr-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.pr-faint { stroke-dasharray: 4 3; } /* a line step into a day with few answers */
 .pr-dot { stroke: var(--surface); stroke-width: 2; }
 .pr-dot.tl-you { fill: var(--tl-you); }
 .pr-dot.tl-plu { fill: var(--tl-plu); }
+.pr-dot.pr-hollow { fill: var(--surface); }
+.pr-dot.pr-hollow.tl-you { stroke: var(--tl-you); }
+.pr-dot.pr-hollow.tl-plu { stroke: var(--tl-plu); }
+.tl-l.pr-dotted { stroke-dasharray: .5 4.5; } /* (with the line's round caps: a dot every 5px) */
+.tl-svg .tl-end.pr-end-low { fill: var(--muted); font-weight: 400; }
+.pr-lowkey { flex: none; overflow: visible; }
+.pr-lowkey path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-dasharray: .5 4.5; }
+.pr-lowkey circle { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+.pr-lowkey rect { fill: var(--muted); }
 .tl-sw.pr-sw { width: 9px; height: 12px; border-radius: 2px; }
 .pr-gkeys { flex-wrap: wrap; gap: 2px 10px; }
 .pr-gkeys > span, .pr-tip-g > span, .pr-th { display: inline-flex; align-items: center; gap: 5px; }
 .pr-tip-g { display: flex; flex-wrap: wrap; gap: 0 10px; }
-table.pr-dt { max-width: none; font-size: 13px; }
-table.pr-dt th, table.pr-dt td { white-space: nowrap; }
+table.pr-dt, table.pr-lt { max-width: none; font-size: 13px; }
+table.pr-dt th, table.pr-dt td, table.pr-lt th, table.pr-lt td { white-space: nowrap; }
 table.pr-dt tr.pr-lowrow td { color: var(--muted); }
+/* the GTO chart's numbers: the answers that gave up the most; the day and the spot last, in words */
+table.pr-lt th:nth-child(n+6), table.pr-lt td:nth-child(n+6) { text-align: left; }
+table.pr-lt td.pr-lt-spot { white-space: normal; min-width: 14em; }
 .pr-vs { margin: 8px 0 4px; }
 table.pr-gt, table.pr-sz { max-width: none; font-size: 14px; }
 table.pr-gt th, table.pr-sz th { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 table.pr-gt td:first-child, table.pr-gt td:nth-child(2) { white-space: nowrap; }
-table.pr-gt td:nth-child(2) { color: var(--muted); text-align: left; }
+table.pr-gt th:nth-child(2), table.pr-gt td:nth-child(2) { text-align: left; }
+table.pr-gt td:nth-child(2) { color: var(--muted); }
 table.pr-gt tr.pr-all td { font-weight: 700; }
 table.pr-st td:first-child { min-width: 11em; }
+/* a gap both large and sure (tourney.js mixCell): red, and bold with a "!" for colour-blind readers and grey paper */
+.small.far { font-weight: 700; }
+.far-mark { margin-right: 3px; }
 /* bet sizes: the middle half of the sizes as a bar and the median as a dot, on one 0-200% scale */
 table.pr-sz td { vertical-align: middle; }
 table.pr-sz td:nth-child(2) { text-align: left; }
 .pr-who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* the key beside a name: the spread's own marks, a bar (the middle half) and a dot (the median) */
+.pr-bd { position: relative; display: inline-block; flex: none; width: 22px; height: 10px; }
+.pr-bd::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 6px; border-radius: 3px; background: var(--c); }
+.pr-bd::after { content: ''; position: absolute; left: 6px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--surface); }
+.pr-bd.tl-you { --c: var(--tl-you); }
+.pr-bd.tl-plu { --c: var(--tl-plu); }
 table.pr-sz td.pr-tcell, table.pr-sz th:last-child { width: 38%; min-width: 150px; text-align: left; }
 .pr-track { position: relative; display: block; height: 12px; margin: 0 6px; }
 .pr-track::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 1px; background: var(--tl-grid); }
@@ -895,6 +929,24 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
   .pr-lead { font-size: 14px; }
   .pr-ans { flex-wrap: wrap; }
   .pr-redo { margin-left: auto; }
+  /* the tables keep their first columns in view (headings may wrap); what is left scrolls, with a shade (.t-scroll) */
+  table.pr-dt th, table.pr-gt th, table.pr-lt th, table.pr-gt td:nth-child(2) { white-space: normal; }
+  /* style by kind of spot: a block for each kind, its name on a line of its own, then you, Pluribus and GTO side by
+     side, a third of the width each, each named over its cell (data-label; the table's roles stay in practice.js) */
+  table.pr-st, table.pr-st tbody { display: block; }
+  table.pr-st thead { display: none; }
+  table.pr-st tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.pr-st td, table.pr-st td:first-child { display: block; min-width: 0; padding: 0; border: 0; }
+  table.pr-st td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  table.pr-st td[data-label]::before { content: attr(data-label); display: block; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+  table.pr-st .mixbar.sm { width: 100%; }
+  /* bet sizes: each street on a line of its own, then each row's numbers with its spread on a line under them */
+  table.pr-sz, table.pr-sz thead, table.pr-sz tbody, table.pr-sz tfoot { display: block; }
+  table.pr-sz tr { display: grid; grid-template-columns: minmax(0, 1fr) 3.4em 5.8em 3.2em; column-gap: 8px; align-items: center; }
+  table.pr-sz th, table.pr-sz td { padding: 2px 0; border: 0; }
+  table.pr-sz th:first-child, table.pr-sz th:last-child, table.pr-sz tfoot td:first-child, table.pr-sz td:first-child:empty { display: none; }
+  table.pr-sz tr.pr-st0 td:first-child { grid-column: 1 / -1; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+  table.pr-sz td.pr-tcell { grid-column: 1 / -1; width: auto; min-width: 0; padding-bottom: 4px; }
 }
 
 /* ---------- paper: printing, and saving as a PDF ---------- */
@@ -935,7 +987,10 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
   body.in-preport.p-report-on > :not(#preport) { display: none !important; }
   body.in-preport.p-report-on .t-report { border: 0; border-radius: 0; padding: 0; margin: 0; max-width: none; }
   .pr-chart { outline: none !important; }
-  .pr-ans, .pr-chart, .pr-vs, .p-report .tiles { break-inside: avoid; }
+  /* a chart with its heading, caption and legend, or a short table with its heading (.pr-fig), and a caption stay whole
+     on a page; the recent answers' heading and count go with the first answer */
+  .pr-ans, .pr-chart, .pr-vs, .p-report .tiles, .pr-fig, .tl-cap { break-inside: avoid; }
+  .pr-recent > .note { break-after: avoid; }
   .t-leaks { padding-left: 2.2em; } /* (no card padding on paper: room for a two-digit number) */
   .t-print-head {
     display: block; margin: 0 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
@@ -945,7 +1000,7 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
   .t-rhead { margin: 0 0 8px; }
   .t-report h2 { font-size: 20px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .t-scroll { overflow: visible; }
+  .t-scroll { overflow: visible; background: none; }
   .tl-chart { cursor: auto; outline: none !important; }
   .tl-svg { width: 100%; height: auto; } /* drawn PRINT_W wide: it fills the page's width */
   .tl-more > summary { list-style: none; padding: 0; color: var(--ink); font-weight: 600; }
