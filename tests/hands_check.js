@@ -324,6 +324,16 @@ near(JSON.stringify(r.heroes), JSON.stringify({ 'Big Fish 77': 1 }), 'heroes');
   tamper.forEach((f, k) => { const x = JSON.parse(JSON.stringify(recs[0])); f(x); if (HH.valid(x)) fail(`valid: tampered record ${k} passed`); });
 }
 
+// Days in a row (web/app.js streakOf, taken out of the page's script): today counts once, yesterday's run still stands
+{
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8');
+  const streakOf = new Function(`${src.match(/const dayNo = [^\n]*\n/)[0]}${src.match(/function streakOf[\s\S]*?\n}\n/)[0]}return streakOf;`)();
+  const now = new Date(2026, 10, 3, 9).getTime(); // (3 November; the clocks go back on the 1st in the US)
+  const at = (...days) => days.map((d) => [new Date(2026, 9, 31 + d, 12).getTime()]); // day 0 is 31 October, 3 is today
+  const run = (list) => { const x = streakOf(list, now); return x.streak + (x.today ? 't' : ''); };
+  near([[], at(3), at(2), at(1), at(-1, 0, 0, 1, 2, 3, 3), at(-2, 0, 1, 2), at(2, 4), [null], [['x']]].map(run).join(' '), '0 1t 1 0 5t 3 1 0 0', 'days in a row');
+}
+
 /* ---------- 3. a folder of real histories ---------- */
 const dir = process.argv[2];
 if (dir) {

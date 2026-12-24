@@ -74,6 +74,7 @@ const T = {
     statsHead: '我的成绩（{bot}，保存在这个浏览器里）', colStreet: '街', colPlayed: '做题', colMatched: '一致', total: '合计',
     statsLog: '练习报告里有 {n} 个逐题记录的回答（{date}起）；更早的练习只有上面的总数。',
     statsLogNone: '从现在起每个回答都会逐题记进练习报告；更早的练习只有上面的总数。', statsReport: '查看练习报告 →',
+    streak: '连续练习 <b>{n}</b> 天', streakToday: '，今天还没练：答一题就接上', streakShort: ' · 连续 {n} 天',
     reset: '清空成绩', resetConfirm: '再点一次确认清空',
     howHead: '怎么算“对”？',
     how: '只比较动作大类：弃牌 / 过牌或跟注 / 下注或加注，尺度只做参考。AI 用的是混合策略，同一手牌有时加注、有时跟注，所以和它不一样不一定是错；翻前题会给出它拿这手牌的全部频率。翻后两人底池如果已经算好 GTO 解，会显示求解器对你这手牌的频率和每个动作的 EV：在 GTO 策略里、或者只亏底池 2% 以内的选择都不算错。',
@@ -236,6 +237,7 @@ const T = {
     statsLog_1: 'The practice report has 1 answer logged one by one (since {date}); earlier practice has only the totals above.',
     statsLogNone: 'From now on every answer is logged for the practice report; earlier practice has only the totals above.',
     statsReport: 'Open the practice report →',
+    streak: 'Practised <b>{n}</b> days in a row', streak_1: 'Practised <b>1</b> day in a row', streakToday: '; not yet today: one answer keeps it going', streakShort: ' · {n} days in a row',
     reset: 'Reset results', resetConfirm: 'Click again to reset',
     howHead: 'How is a match scored?',
     how: 'Only the kind of action counts: fold / check or call / bet or raise. The size is shown for comparison. The AI plays a mixed strategy, so a different choice is not automatically a mistake; preflop spots show how often it took each action with your hand. Solved heads-up postflop spots also show the solver\'s frequencies for your hand and the EV of each action: a choice that is part of the GTO strategy, or costs under 2% of the pot, is not counted as a mistake.',
@@ -1483,14 +1485,33 @@ function renderSummary(d, h) {
 /* The practice log's size and first time, for the line under My results. Read again only when the stored text
    changes (render() draws My results after every answer, and the log can be about 1 MB). */
 const LOG_INFO = { key: '', n: 0, first: null };
+// A day as a number, by the clock here (Date.UTC: every day is as long, summer time or not)
+const dayNo = (ms) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
+/* Days in a row with a practice answer, from the log (oldest first): { streak, today: whether today counts already }.
+   A run ends when a day has gone by without one, so yesterday's still stands while today has none. */
+function streakOf(list, now = Date.now()) {
+  const today = dayNo(now);
+  let streak = 0;
+  let next = today; // the day that would carry the run on, going back
+  let first = null; // the newest day counted
+  for (let i = list.length - 1; i >= 0; i--) {
+    const d = dayNo(Array.isArray(list[i]) && Number.isFinite(list[i][0]) ? list[i][0] : NaN);
+    if (d > next) continue; // (a day counted already, or a clock that was ahead)
+    if (!streak && d === today - 1) next = d;
+    if (d !== next) break;
+    first = first ?? d;
+    streak += 1; next -= 1;
+  }
+  return { streak, today: first === today };
+}
 function logInfo() {
   let raw = null;
   try { raw = localStorage.getItem(`${STORE}practiceLog`); } catch { raw = null; }
-  const key = `${S.bot}|${raw ? raw.length : 0}`;
+  const key = `${S.bot}|${raw ? raw.length : 0}|${dayNo(Date.now())}`;
   if (key !== LOG_INFO.key) {
     let list = [];
     try { const all = raw ? JSON.parse(raw) : null; if (all && Array.isArray(all[S.bot])) list = all[S.bot]; } catch { list = []; }
-    Object.assign(LOG_INFO, { key, n: list.length, first: Array.isArray(list[0]) && Number.isFinite(list[0][0]) ? list[0][0] : null });
+    Object.assign(LOG_INFO, { key, n: list.length, first: Array.isArray(list[0]) && Number.isFinite(list[0][0]) ? list[0][0] : null, ...streakOf(list) });
   }
   return LOG_INFO;
 }
@@ -1520,7 +1541,8 @@ function statsReportLine() {
   const loc = lang === 'zh' ? 'zh-CN' : 'en';
   const date = L.first ? new Date(L.first).toLocaleDateString(loc, { month: 'short', day: 'numeric' }) : '';
   const text = L.n ? t(L.n === 1 && T[lang].statsLog_1 ? 'statsLog_1' : 'statsLog', { n: L.n.toLocaleString(loc), date }) : t('statsLogNone');
-  return `<p class="stats-report"><button class="btn" type="button" data-view="report">${t('statsReport')}</button></p>`
+  return (L.streak ? `<p class="cmp">${t(L.streak === 1 && T[lang].streak_1 ? 'streak_1' : 'streak', { n: L.streak })}${L.today ? '' : t('streakToday')}</p>` : '')
+    + `<p class="stats-report"><button class="btn" type="button" data-view="report">${t('statsReport')}</button></p>`
     + `<p class="note">${esc(text)}</p>`;
 }
 
@@ -1617,7 +1639,7 @@ function renderStatic() {
   $('filters').setAttribute('aria-label', t('navFilters'));
   document.querySelector('.tabs').setAttribute('aria-label', t('navView'));
   $('session').textContent = t(S.format === 'hand' ? 'sessionHands' : 'session',
-    { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() });
+    { m: S.session.m, n: S.session.n, pool: S.pool.length.toLocaleString() }) + (logInfo().streak > 1 ? t('streakShort', { n: LOG_INFO.streak }) : '');
   $('how-head').textContent = t('howHead');
   $('how').textContent = t('how');
   $('keys').textContent = t('keys');
