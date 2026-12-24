@@ -19,8 +19,12 @@ const POS6 = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
 const POSHU = ['SB', 'BB'];
 const RANKS = 'AKQJT98765432';
 const STREET_SETS = { all: [0, 1, 2, 3], preflop: [0], flop: [1], turn: [2], river: [3], postflop: [1, 2, 3] };
-// Whole hands: keep hands where the bot still has a decision to make on (or after) this street.
+// Whole hands, 打到: the street a hand must be played to (by anyone: boardStreet below).
 const HAND_STREETS = { all: [0, 1, 2, 3], flop: [1, 2, 3], turn: [2, 3], river: [3] };
+// The last street of a hand's board (0 preflop .. 3 river): whole-hand practice's 打到 filter is on this, so a hand
+// counts whether or not the bot was still in it. Filtering on the bot's own decisions would give answers away:
+// in hands where it decides on the flop, it never folds before the flop.
+const boardStreet = (h) => ({ 0: 0, 3: 1, 4: 2, 5: 3 })[h.b.length / 2] ?? 0;
 const PRE_GROUPS = ['PP', 'pp', 'BW', 'As', 'SC', 'X']; // hand-strength filter, see pokerlab/handtype.py
 const POST_GROUPS = ['S', 'T', 'M', 'D', 'A'];
 const GROUP = { f: 'fold', x: 'passive', c: 'passive', b: 'aggressive', r: 'aggressive',
@@ -666,7 +670,7 @@ function buildPool() {
     const reach = HAND_STREETS[S.handStreet] || HAND_STREETS.all;
     const keys = new Set(mistakes()[S.bot] || []);
     d.hands.forEach((h, hi) => {
-      if (!h.q.some((q) => reach.includes(h.a[q[0]][1]))) return;
+      if (!h.q.length || boardStreet(h) < reach[0]) return; // played to that street, by anyone (boardStreet)
       if (S.mode === 'gto' && !h.g) return;
       if (S.strength !== 'all' && !(PRE_GROUPS.includes(S.strength) ? h.pg === S.strength
         : h.q.some((q) => reach.includes(h.a[q[0]][1]) && strengthOk(h, q)))) return;
