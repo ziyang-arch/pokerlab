@@ -8,7 +8,7 @@
    (or saves as a PDF) on its own, and challenges go to and from JSON files: see "printing" and "files" below. */
 
 Object.assign(T.zh, {
-  tabTrain: '练习', tabTourney: '挑战赛', tabReport: '练习报告', tYouName: '你',
+  tabTrain: '练习', tabTourney: '挑战赛', tYouName: '你',
   tNoEngine: '挑战赛的引擎还没装好，过一阵再来。',
   tLoading: '正在载入牌局…',
   tLoadError: '载入挑战赛的数据失败了，刷新页面再试一次。',
@@ -166,7 +166,7 @@ Object.assign(T.zh, {
   tHistLine: '第 {k} 场 · {n} 手', // the history on a phone, one challenge per item
 });
 Object.assign(T.en, {
-  tabTrain: 'Practice', tabTourney: 'Challenge', tabReport: 'Practice report', tYouName: 'You',
+  tabTrain: 'Practice', tabTourney: 'Challenge', tYouName: 'You',
   tNoEngine: 'The challenge engine is not installed yet. Check back later.',
   tLoading: 'Loading the hands…',
   tLoadError: 'Could not load the challenge data. Reload the page and try again.',
@@ -521,15 +521,19 @@ function setView(v) {
   $('preport').hidden = v !== 'report';
   const hash = VIEW_HASH[v] || '';
   if (location.hash !== hash && history.replaceState) history.replaceState(null, '', hash || location.pathname + location.search);
-  if (v === 'tourney') tourneyEnter(); else if (v === 'report') practiceEnter(); else render();
+  const entered = v === 'tourney' ? tourneyEnter() : v === 'report' ? practiceEnter() : render();
   tourneyTabs();
   tourneyLive();
+  return entered; // (the challenge and the report: a promise, settled once drawn)
 }
+/* Two tabs, practice and the challenge. The practice report has none: it opens from My results (app.js
+   statsReportLine) or #report, and while it is on show the practice tab stays lit, the way back to practice. */
 function tourneyTabs() {
-  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney'], ['report', 'tab-report', 'tabReport']]) {
+  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney']]) {
+    const cur = TOUR.view === v || (v === 'train' && TOUR.view === 'report');
     $(id).textContent = t(key);
-    $(id).classList.toggle('on', TOUR.view === v);
-    if (TOUR.view === v) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+    $(id).classList.toggle('on', cur);
+    if (cur) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
 }
 async function tourneyEnter() {
@@ -1824,11 +1828,13 @@ function tourneyClick(e) {
   if (e.target.id === 't-import-file') return;
   const tab = e.target.closest('[data-view]');
   if (tab) { // (a view's button in a page, such as an empty report's 去练习, is gone after it: see trainFocus)
-    setView(tab.dataset.view);
+    const entered = setView(tab.dataset.view);
     if (!tab.closest('.tabs')) { // a button in a page (an empty report's 去练习, My results' 查看练习报告): to the top
       window.scrollTo(0, 0);
       if (tab.dataset.view === 'train') trainFocus();
-      else { const b = $(`tab-${tab.dataset.view}`); if (b) b.focus({ preventScroll: true }); }
+      else if (tab.dataset.view === 'report') { // no tab of its own: its heading, once the report is drawn
+        Promise.resolve(entered).then(() => { const h = $('preport').querySelector('h2'); if (h && TOUR.view === 'report') h.focus({ preventScroll: true }); });
+      } else { const b = $(`tab-${tab.dataset.view}`); if (b) b.focus({ preventScroll: true }); }
     }
     return;
   }

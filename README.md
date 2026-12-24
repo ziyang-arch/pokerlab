@@ -238,8 +238,9 @@ real stats.
 
 ## Practice report
 
-The trainer logs every practice answer in the browser (the latest 20,000; a skipped decision is not an answer). Its
-third tab, *练习报告 / Practice report* ([web/practice.js](web/practice.js)), turns the log into a report like the
+The trainer logs every practice answer in the browser (the latest 20,000; a skipped decision is not an answer). The
+*练习报告 / Practice report* ([web/practice.js](web/practice.js)), opened from *我的成绩 / My results* under the
+practice table (or at `#report`), turns the log into a report like the
 challenge's, only more exact: every practice spot is a decision Pluribus really faced, so its own action there is on
 record, and most heads-up postflop spots have a GTO answer, so what your choice gives up is computed, not estimated.
 Each answer is graded by the challenge's rules (`gradeDecision` in [web/tourney.js](web/tourney.js)): by GTO's EV loss

@@ -23,7 +23,7 @@
 'use strict';
 
 Object.assign(T.zh, {
-  prHead: '练习报告',
+  prHead: '练习报告', prBack: '← 回到练习',
   prLoading: '正在载入题库和职业玩家模型…',
   prLoadError: '载入数据失败了，刷新页面再试一次。',
   prComputeError: '计算这份报告时出错了。再试一次；还是不行的话，请点页面最下面的“反馈问题”告诉我们。',
@@ -125,7 +125,7 @@ Object.assign(T.zh, {
   prGoPractise: '去练习 →', prEmptyImport: '在别的设备上导出过练习记录，可以在这里导入。',
 });
 Object.assign(T.en, {
-  prHead: 'Practice report',
+  prHead: 'Practice report', prBack: '← Back to practice',
   prLoading: 'Loading the hands and the pros model…',
   prLoadError: 'Could not load the data. Reload the page and try again.',
   prComputeError: 'Something went wrong while working out this report. Try again; if it still fails, please tell us with "Report a problem" at the foot of the page.',
@@ -664,7 +664,8 @@ function prOthersHtml() {
 
 function prEmptyHtml() {
   return '<section class="card-box t-report p-report pr-empty">'
-    + `<div class="t-rhead"><h2>${t('prHead')}</h2><div class="t-tools"><button class="ghost" type="button" data-pact="import">${t('prImport')}</button>${prImportInput()}</div></div>`
+    // (no tab of its own: the way back to practice, and the heading focus lands on when the report opens)
+    + `<div class="p-back"><button class="ghost" type="button" data-view="train">${t('prBack')}</button></div><div class="t-rhead"><h2 tabindex="-1">${t('prHead')}</h2><div class="t-tools"><button class="ghost" type="button" data-pact="import">${t('prImport')}</button>${prImportInput()}</div></div>`
     + `${prMsgHtml()}<p><b>${t('prEmpty')}</b></p><p class="note">${t('prEmptyNote')}</p>${prEarlierHtml()}${prOthersHtml()}`
     + `${PR.data ? prLeftOutHtml(PR.data.A) : ''}`
     + `<div class="followup"><button class="btn primary" type="button" data-view="train">${t('prGoPractise')}</button></div>`
@@ -688,7 +689,7 @@ function prReportHtml() {
   let html = '<section class="card-box t-report p-report">'
     + `<p class="t-print-head">${esc(t('title'))} · ${tn('prPrintHead', A.n, { n: prN(A.n) })} · ${ymd(new Date())}`
     + ` · <a href="${SITE_URL}">${SITE_URL}</a></p>`
-    + `<div class="t-rhead"><h2>${t('prHead')}</h2><div class="t-tools">${prTools('ghost', false)}${prImportInput()}</div></div>${prMsgHtml()}`;
+    + `<div class="p-back"><button class="ghost" type="button" data-view="train">${t('prBack')}</button></div><div class="t-rhead"><h2 tabindex="-1">${t('prHead')}</h2><div class="t-tools">${prTools('ghost', false)}${prImportInput()}</div></div>${prMsgHtml()}`;
   html += `<p class="pr-lead">${esc(prLeadText(A))}</p>`;
   // tiles, on first answers: accuracy, like Pluribus, EV given up on the GTO spots
   const F = A.fresh;

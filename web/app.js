@@ -1512,15 +1512,16 @@ function renderStats() {
     + `<p><button class="ghost" id="reset" type="button">${t(S.resetArmed ? 'resetConfirm' : 'reset')}</button></p>`;
 }
 
-// Under My results: how much of it the practice report has answer by answer, and the way there (the report is
-// Pluribus's: web/practice.js PR.bot)
+// Under My results: the way to the practice report (it has no tab of its own: tourney.js tourneyTabs), and how much
+// of My results it has answer by answer (the report is Pluribus's: web/practice.js PR.bot)
 function statsReportLine() {
   if (S.bot !== 'pluribus') return '';
   const L = logInfo();
   const loc = lang === 'zh' ? 'zh-CN' : 'en';
   const date = L.first ? new Date(L.first).toLocaleDateString(loc, { month: 'short', day: 'numeric' }) : '';
   const text = L.n ? t(L.n === 1 && T[lang].statsLog_1 ? 'statsLog_1' : 'statsLog', { n: L.n.toLocaleString(loc), date }) : t('statsLogNone');
-  return `<p class="note">${esc(text)} <button class="ghost" type="button" data-view="report">${t('statsReport')}</button></p>`;
+  return `<p class="stats-report"><button class="btn" type="button" data-view="report">${t('statsReport')}</button></p>`
+    + `<p class="note">${esc(text)}</p>`;
 }
 
 function renderSync() {

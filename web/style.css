@@ -634,7 +634,7 @@ table.t-freq td { min-width: 96px; }
   .brand p { order: 2; flex: 1 1 100%; margin: -3px 0 0; font-size: 12px; letter-spacing: -.01em; }
   .tabs { order: 3; }
   .tabs button { min-height: 40px; padding: 6px 16px; }
-  /* (beside the three views where it fits, as in Chinese; on a line of its own under them where it does not) */
+  /* (beside the two views where it fits; on a line of its own under them where it does not) */
   .top .session { order: 4; flex: 1 1 9em; min-width: 0; margin-left: 0; font-size: 13px; line-height: 1.35; text-align: right; }
   .top .filters-btn {
     order: 5; flex: 1 1 100%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0;
@@ -1032,3 +1032,10 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
 @media (max-width: 600px) {
   .prev-steps summary { min-height: 40px; padding: 8px 0; box-sizing: border-box; }
 }
+
+/* the way to the practice report, under My results (app.js statsReportLine; it has no tab of its own) */
+.stats-report { margin: 12px 0 4px; }
+/* and the way back from it, above its heading (practice.js) */
+.p-back { margin: 0 0 4px; }
+.p-report h2[tabindex="-1"]:focus { outline: none; }
+@media print { .p-back { display: none; } }
