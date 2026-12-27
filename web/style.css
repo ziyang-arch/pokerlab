@@ -935,6 +935,16 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
 .pr-a3 b { font-weight: 600; }
 .pr-a4 { font-size: 13px; }
 .pr-redo { flex-shrink: 0; white-space: nowrap; font-size: 13px; }
+.pr-opp { white-space: nowrap; }
+/* 整手牌 under an answer: every seat's cards, then the action line with your answer marked (closed on screen, not printed) */
+.pr-hand { margin-top: 2px; }
+.pr-hand > summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 4px 0; }
+.pr-hand > summary:hover, .pr-hand[open] > summary { color: var(--ink); }
+.pr-hand-body { padding: 2px 0 4px 10px; border-left: 3px solid var(--line); }
+.pr-hand-body > .street:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.badge.pr-you { border: 1px solid var(--accent); color: var(--accent); }
+@media (pointer: coarse) { .pr-hand > summary { min-height: 40px; line-height: 32px; } }
+@media print { .pr-hand { display: none !important; } }
 .pr-warn { margin: 8px 0 0; }
 @media (max-width: 520px) {
   .pr-lead { font-size: 14px; }

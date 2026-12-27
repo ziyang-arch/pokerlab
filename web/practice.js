@@ -103,6 +103,7 @@ Object.assign(T.zh, {
   prRedoAria: '再练这题：{spot}', prPractiseAria: '练这类题：{cat}',
   prMode: { h: '整手', s: '单题' }, prRepTag: '重做',
   prRowHand: '第 {id} 手 · {pos}',
+  prRowOpp: '对手\u00a0{list}', prHandMore: '整手牌', prHandMoreSr: '：第 {id} 手', prHoles: '底牌',
   prRowGto: 'GTO：{mix}', prRowPlu: 'Pluribus 少赢 {b}（{g}）', prRowOff: '这个点偏离 GTO 的均衡路径，它的结论没那么可靠',
   // files and clearing
   prExport: '导出（.json）', prImport: '导入（.json）', prClear: '清空练习记录', prClearAsk: '再点一次，确认清空',
@@ -208,6 +209,7 @@ Object.assign(T.en, {
   prRedoAria: 'Practise again: {spot}', prPractiseAria: 'Practise these: {cat}',
   prMode: { h: 'whole hand', s: 'single spot' }, prRepTag: 'repeat',
   prRowHand: 'Hand {id} · {pos}',
+  prRowOpp: 'vs\u00a0{list}', prHandMore: 'The whole hand', prHandMoreSr: ': hand {id}', prHoles: 'Hole cards',
   prRowGto: 'GTO: {mix}', prRowPlu: 'Pluribus gave up {b} ({g})', prRowOff: 'off GTO\'s equilibrium path, so its answer is less reliable here',
   prExport: 'Export (.json)', prImport: 'Import (.json)', prClear: 'Clear the log', prClearAsk: 'Click again to clear',
   prClearWarn: 'This deletes the {n} answers logged in this browser (the totals per street and your mistakes stay), for good. To keep them, export first.',
@@ -897,6 +899,7 @@ function prAnswerHtml(r) {
     + `<div class="pr-a1">${gradeBadge(g.grade, g.basis, true)}<span class="pr-when">${esc(prWhen(e[0]))}${mode ? ` · ${mode}` : ''}</span></div>`
     + `<div class="pr-a2">${t('prRowHand', { id: esc(s.h.id), pos: s.pos })} ${cardsHtml(s.h.h[s.h.hero])}`
     + ` · ${esc(catLabel(d.category))}</div>`
+    + `<div class="pr-a2 pr-seen">${prSeenHtml(s)}</div>`
     + `<div class="pr-a3">${esc(t('youDid', { a: yourActText(r.kind, r.to, s.q) }))} · <b>${esc(t('botDid', { bot: 'Pluribus', a: actText(s.a) }))}</b></div>`;
   const why = [gradeReason(d, g)];
   if (d.gto) why.push(t('prRowGto', { mix: d.gto.a.map((o, k) => `${gtoShort(o)} ${pc(d.gto.f[k])}%`).join(lang === 'zh' ? '，' : ', ') }));
@@ -904,10 +907,40 @@ function prAnswerHtml(r) {
   if (d.gto && s.node.o) why.push(t('prRowOff')); // (as the practice view says under GTO's answer)
   // (the button's name says which spot: the list has one on every answer)
   const spot = `${t('prRowHand', { id: s.h.id, pos: s.pos })} · ${t(`street${s.street}`)}`;
-  html += `<div class="pr-a4 tl-why">${esc(why.join(' · '))}</div></div>`
+  html += `<div class="pr-a4 tl-why">${esc(why.join(' · '))}</div>${prWholeHandHtml(r)}</div>`
     + `<button class="ghost pr-redo" type="button" data-pact="redo" data-id="${esc(s.h.id)}" data-idx="${s.q[0]}"`
     + ` aria-label="${esc(t('prRedoAria', { spot }))}">${t('prRedo')}</button></li>`;
   return html;
+}
+/* What was on the table at the decision: the board so far, and the opponents still in the hand with their cards (every
+   hole card is in the record). Shown after the answer only, so it gives nothing away. */
+function prSeenHtml(s) {
+  const { h, q } = s;
+  const pos = positions(h.p.length);
+  const folded = new Set(h.a.slice(0, q[0]).filter((a) => a[2] === 'f').map((a) => a[0]));
+  const opps = h.p.map((_, i) => i).filter((i) => i !== h.hero && !folded.has(i));
+  const parts = [];
+  const n = [0, 3, 4, 5][s.street];
+  if (n) parts.push(`${t(`street${s.street}`)} ${cardsHtml(h.b.slice(0, 2 * n))}`);
+  if (opps.length) {
+    const list = opps.map((i) => `<span class="pr-opp" title="${esc(h.p[i])}">${pos[i]} ${cardsHtml(h.h[i])}</span>`);
+    parts.push(t('prRowOpp', { list: list.join(lang === 'zh' ? '，' : ', ') }));
+  }
+  return parts.join(' · ');
+}
+/* 整手牌: every seat's hole cards, then the whole action line with the showdown and the result (renderHand, as in
+   practice once a hand is over), with your answer marked where it was given. Closed on screen; not printed. */
+function prWholeHandHtml(r) {
+  const { s } = r;
+  const { h } = s;
+  const pos = positions(h.p.length);
+  const holes = h.p.map((nm, i) => `<li class="${i === h.hero ? 'hero' : ''}" title="${esc(nm)}"><span class="pos">${pos[i]}</span>`
+    + `${cardsHtml(h.h[i])}</li>`).join('');
+  const notes = { [s.q[0]]: `<span class="badge pr-you">${esc(t('youDid', { a: yourActText(r.kind, r.to, s.q) }))}</span>` };
+  const line = renderHand(h, null, { notes }).replace(/^<h2 class="log-head">[^<]*<\/h2>/, '');
+  return `<details class="pr-hand"><summary>${t('prHandMore')}<span class="sr-only">${esc(t('prHandMoreSr', { id: h.id }))}</span></summary>`
+    + `<div class="pr-hand-body"><section class="street"><header><span class="sname">${t('prHoles')}</span></header>`
+    + `<ol class="acts">${holes}</ol></section>${line}</div></details>`;
 }
 function prRecentHtml() {
   const rows = PR.data.rows;
@@ -1294,7 +1327,7 @@ function prBeforePrint() {
   const box = TOUR.view === 'report' && document.body.classList.contains('p-report-on') ? document.querySelector('#preport .p-report') : null;
   if (!box || PRPRINT.details) return;
   PRPRINT.y = window.scrollY;
-  PRPRINT.details = [...box.querySelectorAll('details')];
+  PRPRINT.details = [...box.querySelectorAll('details:not(.pr-hand)')]; // (each answer's whole hand stays shut: not printed)
   PRPRINT.open = PRPRINT.details.filter((d) => d.open);
   PRPRINT.details.forEach((d) => { d.open = true; });
   PRPRINT.title = document.title;
