@@ -1051,7 +1051,7 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
 
 /* the way to the practice report, under My results (app.js statsReportLine; it has no tab of its own) */
 .stats-report { margin: 12px 0 4px; }
-/* and the way back from it, above its heading (practice.js) */
+/* and the way back from it, above its heading (practice.js; the challenge report's ← 回大厅 too, tourney.js) */
 .p-back { margin: 0 0 4px; }
 .p-report h2[tabindex="-1"]:focus, .myhands h2[tabindex="-1"]:focus { outline: none; }
 @media print { .p-back { display: none; } }

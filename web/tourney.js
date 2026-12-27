@@ -1403,6 +1403,8 @@ function reportHtml(T, R, at = null) {
   let html = '<section class="card-box t-report">'
     + `<p class="t-print-head">${esc(t('title'))} · ${t('rPrintHead', { k: T.number, n })}${when ? ` · ${ymd(when)}` : ''}`
     + ` · <a href="${SITE_URL}">${SITE_URL}</a></p>` // (a link in a saved PDF)
+    // the way back, at the top as at the end (a report is long; style.css .p-back, as the practice report's)
+    + `<div class="p-back"><button class="ghost" type="button" data-tact="lobby">${t('rBack')}</button></div>`
     + `<div class="t-rhead"><h2>${t('rHead', { k: T.number, n })}</h2><div class="t-tools">${reportTools('ghost')}</div></div>`
     + reportMsgHtml();
   if (R.busted) {
