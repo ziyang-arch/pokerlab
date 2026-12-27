@@ -39,6 +39,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
 | Look up any stat (preflop ranges, c-bets, sizes, river bluffs) | [analysis/pluribus/REPORT.md](analysis/pluribus/REPORT.md), [analysis/deepstack/REPORT.md](analysis/deepstack/REPORT.md) |
 | Learn the history: Polaris → Libratus → Pluribus, and how they work | [docs/lessons-from-poker-ai.md](docs/lessons-from-poker-ai.md) |
+| See what academic research says about poker (algorithms, game theory, skill vs luck, tilt, LLMs), and what each finding means for your game | [docs/academic-research.md](docs/academic-research.md) |
 | Find other AI hand records, bots to play, open-source solvers | [docs/ai-hand-datasets.md](docs/ai-hand-datasets.md) |
 | Find books, solvers, courses, charts and communities | [docs/resources.md](docs/resources.md) |
 | Follow a structured plan | [docs/study-plan.md](docs/study-plan.md) |
