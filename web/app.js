@@ -62,6 +62,7 @@ const T = {
     youDid: '你：{a}', botDid: '{bot}：{a}',
     sizeCmp: '尺度：你 {a}% · {bot} {b}%（占底池）', sizeNoteRaise: '加注按“加注幅度 ÷ 跟注后底池”算。',
     mixHead: '{bot} 拿 {cls} 在「{spot}」的全部记录（{n} 次）：',
+    seatFew: '{bot} 在 {pos} 面对加注时拿 {cls} 只有 {k} 次，太少，所以用 HJ、CO、BTN 三个位置合并的记录。',
     partOfMix: '它有 {p}% 的时候和你一样，所以你的选择不算明显错误。',
     neverDoes: '这手牌在这个位置，{bot} 从来没有这样打过。',
     rangeHead: '{bot} 在「{spot}」的整体范围',
@@ -89,7 +90,9 @@ const T = {
       ['analysis/pluribus/REPORT.md', 'Pluribus 数据报告'], ['docs/resources.md', '书、课程与工具']],
     credits: '数据：Pluribus 对职业玩家的 10,000 手（Brown & Sandholm, Science 2019，由 uoftcprg/phh-dataset 转换）。DeepStack 对职业玩家的手牌（Moravčík 等, Science 2017）。',
     disclaimer: '个人学习项目，仅供练习：不涉及真钱，请不要在真钱牌局中边打边用。与 Pluribus、DeepStack 的作者及其所属机构（Meta、卡内基梅隆大学、阿尔伯塔大学等）无关。',
-    spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注（不在大盲）', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
+    spot: { 'vs open: BB': 'BB 面对一个加注', 'vs open: all': '面对一个加注（不在大盲）', 'vs open: SB': '小盲面对一个加注',
+      'vs open: IP': '有位置面对一个加注（HJ/CO/BTN 合并）', 'vs open: HJ': 'HJ 面对一个加注', 'vs open: CO': 'CO 面对一个加注',
+      'vs open: BTN': 'BTN 面对一个加注', 'vs 3-bet: as opener': '开池后面对 3-bet', rfi: '{pos} 率先入池' },
     sample: '（随机抽样 {n} 手）',
     lblFormat: '练法', f_hand: '整手（从头打到尾）', f_spot: '单题',
     lblReach: '打到', hs_all: '全部手牌', hs_flop: '至少到翻牌', hs_turn: '至少到转牌', hs_river: '至少到河牌',
@@ -223,6 +226,7 @@ const T = {
     youDid: 'You: {a}', botDid: '{bot}: {a}',
     sizeCmp: 'Size: you {a}% · {bot} {b}% of the pot', sizeNoteRaise: 'Raises are measured as the raise increment ÷ the pot after calling.',
     mixHead: 'All of {bot}\'s hands with {cls} in "{spot}" ({n}):',
+    seatFew: '{bot} held {cls} facing an open from the {pos} only {k} times, too few: these are HJ, CO and BTN together.',
     partOfMix: 'It chose what you chose {p}% of the time, so yours is not a clear mistake.',
     neverDoes: '{bot} never played this hand this way in this spot.',
     rangeHead: '{bot}\'s whole range in "{spot}"',
@@ -252,7 +256,9 @@ const T = {
       ['analysis/pluribus/REPORT.md', 'Pluribus report'], ['docs/resources.md', 'Books, courses and tools']],
     credits: 'Data: Pluribus vs. pros, 10,000 hands (Brown & Sandholm, Science 2019, converted by uoftcprg/phh-dataset). DeepStack vs. pros (Moravčík et al., Science 2017).',
     disclaimer: 'A personal study project, for practice only: no real money is involved, and it is not for use during real-money games. Not affiliated with the authors of Pluribus or DeepStack or their institutions (Meta, Carnegie Mellon University, the University of Alberta and others).',
-    spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open (not BB)', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
+    spot: { 'vs open: BB': 'BB facing an open', 'vs open: all': 'facing an open (not BB)', 'vs open: SB': 'SB facing an open',
+      'vs open: IP': 'facing an open in position (HJ/CO/BTN together)', 'vs open: HJ': 'HJ facing an open',
+      'vs open: CO': 'CO facing an open', 'vs open: BTN': 'BTN facing an open', 'vs 3-bet: as opener': 'opener facing a 3-bet', rfi: '{pos} first in' },
     sample: ' (random sample of {n} hands)',
     lblFormat: 'Practice', f_hand: 'Whole hands', f_spot: 'Single spots',
     lblReach: 'Reaches', hs_all: 'all hands', hs_flop: 'the flop', hs_turn: 'the turn', hs_river: 'the river',
@@ -1080,14 +1086,14 @@ function renderTable(h, upto, { pending = true, street = null, meta = null, toAc
    play); street: the street being played (when h.a ends there). Players go by position, as on the table;
    a hover shows the name. Other players folding one after another share a chip ("HJ CO 弃牌"); the bot's
    own actions always have a chip of their own. */
-function renderHand(h, upto, { pending = true, notes = {}, street = null, toAct = h.hero } = {}) {
+function renderHand(h, upto, { pending = true, notes = {}, street = null, toAct = h.hero, head = true } = {}) {
   const n = h.p.length;
   const pos = positions(n);
   const reveal = upto == null;
   const board = split(h.b);
   const acts = reveal ? h.a : h.a.slice(0, upto);
   const last = streetAt(h, upto, pending, street);
-  let html = `<h2 class="log-head">${t('logHead')}</h2>`;
+  let html = head ? `<h2 class="log-head">${t('logHead')}</h2>` : ''; // (head false: inside another heading, e.g. the challenge's original hand)
   let pot = h.bl.reduce((acc, b, s) => acc + Math.min(b, h.s[s]) + (h.dead ? h.dead[s] : 0), 0);
   const live = new Set(h.p.map((_, i) => i));
   const otherFold = (j, st) => j < acts.length && acts[j][1] === st && acts[j][2] === 'f' && acts[j][0] !== h.hero && !notes[j];
@@ -1183,7 +1189,18 @@ function mixParts(f) {
    other seats get it less the big blind's hands; 'vs 3-bet: as opener' counts the opener's answers only, so a seat
    that limped or called before facing two raises gets none. */
 const NOT_BB = new WeakMap(); // the bot's data -> its 'vs open: all' less the big blind's hands
+/* The chart a quiz spot is read from: its own (q[5]), except facing an open, as web/engine.js gridMix reads it: the small
+   blind's chart; for HJ, CO and BTN the seat's own, or the three seats' together for a hand the seat saw fewer than 5
+   times (seatSeen: how often it did, for the note under the chart). */
+const seatCount = (d, chart, cls) => Object.values((d.grids[chart] || {})[cls] || {}).reduce((x, y) => x + y, 0);
+function chartOf(d, h, spot) {
+  if (spot !== 'vs open: all' || !d.grids || !d.grids['vs open: SB']) return spot;
+  const pos = positions(h.p.length)[h.hero];
+  if (pos === 'SB') return 'vs open: SB';
+  return seatCount(d, `vs open: ${pos}`, handClass(h.h[h.hero])) >= 5 ? `vs open: ${pos}` : 'vs open: IP';
+}
 function spotGrid(d, h, spot) {
+  spot = chartOf(d, h, spot);
   const grid = spot && d.grids ? d.grids[spot] : null;
   if (!grid) return null;
   if (spot === 'vs 3-bet: as opener') {
@@ -1406,11 +1423,17 @@ function renderStudy(d, h, q, A = S.ans, buttons = true) {
   let html = '';
   if (A.gto) html += renderGto(d, h, A);
   else if (a[1] > 0) html += `<p class="note gto-missing">${t('gtoMissing')}</p>`;
+  html += renderLayers(h, q, A);
   html += renderAnalysis(d, h, q, A);
   let mr = '';
   if (A.mix) {
     const m = mixParts(A.mix.f);
-    mr += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(spot, h)), n: A.mix.n })}</p>`;
+    const chart = chartOf(d, h, spot);
+    mr += `<p class="cmp">${t('mixHead', { bot, cls, spot: esc(spotName(chart, h)), n: A.mix.n })}</p>`;
+    if (chart === 'vs open: IP') {
+      const pos = positions(h.p.length)[h.hero];
+      mr += `<p class="note">${t('seatFew', { bot, pos, cls, k: seatCount(d, `vs open: ${pos}`, cls) })}</p>`;
+    }
     mr += `<div class="mixbar">${m.r ? `<span class="bg-raise" style="width:${m.r}%"></span>` : ''}`
       + `${m.c ? `<span class="bg-call" style="width:${m.c}%"></span>` : ''}${m.f ? `<span class="bg-fold" style="width:${m.f}%"></span>` : ''}</div>`;
     mr += legend(m);
@@ -1419,12 +1442,97 @@ function renderStudy(d, h, q, A = S.ans, buttons = true) {
   }
   const grid = spotGrid(d, h, spot);
   if (grid) {
-    mr += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(spot, h)) })}</h3>${renderRange(grid, cls)}`
+    mr += `<div class="range"><h3>${t('rangeHead', { bot, spot: esc(spotName(chartOf(d, h, spot), h)) })}</h3>${renderRange(grid, cls)}`
       + `<p class="note">${t('rangeNote')}</p></div>`;
   }
   if (mr) html += `<div class="mixrange">${mr}</div>`;
   if (html && buttons) html += `<div class="followup end">${goButton(h)}</div>`;
   return html;
+}
+
+/* ---------- two layers: theory (GTO) and practice (the pros' statistics) ---------- */
+Object.assign(T.zh, {
+  lyHead: '两层评价：理论和实战',
+  lyTheory: '理论（GTO）', lyPractice: '实战（对手的统计打法）', lyOutcome: '这一次',
+  lyLoading: '正在载入职业玩家模型…',
+  lyMultiway: '多人底池：实战层只算单挑面对下注的局面。',
+  lyNoGto: '这一题没有 GTO 解',
+  lyOdds: '按职业玩家在这条线上的统计范围，你的胜率约 {eq}，跟注需要 {need}：跟注比弃牌 {ev}。',
+  lyCallGood: '✓ 跟注是对的', lyCallBad: '✗ 跟注少赢 {x}', lyFoldGood: '✓ 弃牌是对的（跟注会少赢 {x}）', lyFoldBad: '✗ 弃牌放弃了 {x}',
+  lyRaise: '加注：实战层暂时只评跟注和弃牌',
+  lyClose: '≈ 差不多：跟注和弃牌相差 {x}，不到底池的 2%',
+  lyRight: '跟注正确的概率约 {p}：对手在诈唬，或者拿的牌比你差。',
+  lyRightEarly: '你最后领先的概率约 {p}（只算发完牌，不算之后的下注）。',
+  lyWin: '对手拿的是 {cards}：跟注会赢', lyLose: '对手拿的是 {cards}：跟注会输', lyTie: '对手拿的是 {cards}：跟注会平分',
+  lyActualEq: '对手拿的是 {cards}：这时你对它的胜率是 {p}',
+  lyRange: '对手的范围（职业玩家的统计）：{list}',
+  lyGroups: { N: '顺子以上', S: '两对到三条', T: '顶对或超对', M: '小对子', D: '听牌', A: '空气' },
+  lyNote: '理论层假设对手打得平衡（GTO）；实战层按职业玩家在这条线上实际怎么打来估计对手的范围，两层结论可能相反，比如对手群体诈唬比 GTO 多时，抓诈唬在实战里是对的。“这一次”只是一次的结果，不决定对错。',
+  lyLater: '这一手打完后，这里会显示对手的真实底牌。',
+});
+Object.assign(T.en, {
+  lyHead: 'Two layers: theory and practice',
+  lyTheory: 'Theory (GTO)', lyPractice: 'Practice (how opponents really play)', lyOutcome: 'This time',
+  lyLoading: 'Loading the pros model…',
+  lyMultiway: 'Multiway pot: the practical layer covers heads-up spots facing a bet only.',
+  lyNoGto: 'no GTO answer for this spot',
+  lyOdds: 'Against the range the pros\' statistics give the opponent on this line, your equity is about {eq} and a call needs {need}: calling is worth {ev} against folding.',
+  lyCallGood: '✓ the call is right', lyCallBad: '✗ the call loses {x}', lyFoldGood: '✓ the fold is right (a call would lose {x})', lyFoldBad: '✗ the fold gives up {x}',
+  lyRaise: 'Raise: the practical layer grades calls and folds only for now',
+  lyClose: '≈ close: calling and folding differ by {x}, under 2% of the pot',
+  lyRight: 'A call is right about {p} of the time: the opponent is bluffing or holds less than you.',
+  lyRightEarly: 'You end up ahead about {p} of the time (the cards to come only, not the betting).',
+  lyWin: 'The opponent held {cards}: a call wins', lyLose: 'The opponent held {cards}: a call loses', lyTie: 'The opponent held {cards}: a call splits',
+  lyActualEq: 'The opponent held {cards}: your equity against it here is {p}',
+  lyRange: 'The opponent\'s range (the pros\' statistics): {list}',
+  lyGroups: { N: 'straight or better', S: 'two pair to a set', T: 'top pair or overpair', M: 'a smaller pair', D: 'a draw', A: 'air' },
+  lyNote: 'Theory assumes a balanced opponent (GTO); practice estimates the range from how the pros really played this line, and the two can disagree: when opponents bluff more than GTO, catching bluffs is right in practice. "This time" is one result and does not decide right or wrong.',
+  lyLater: 'The opponent\'s real cards show here once the hand is over.',
+});
+const PRACT = new Map(); // spot -> PokerEngine.practical (it does not depend on your answer)
+// The practical layer at a quiz spot of Pluribus's: null where it does not apply, 'loading' while the pros model loads
+function practicalOf(h, q) {
+  if (S.bot !== 'pluribus' || typeof PokerEngine === 'undefined' || !PokerEngine.practical || h.a[q[0]][1] === 0) return null;
+  if (!TOUR.lib) {
+    if (!TOUR.loading) tourneyLib().then((ok) => { if (ok && TOUR.view === 'train') render(); });
+    return 'loading';
+  }
+  const key = `${h.id}|${q[0]}`;
+  if (!PRACT.has(key)) PRACT.set(key, PokerEngine.practical(TOUR.lib, h, q[0]));
+  return PRACT.get(key);
+}
+/* Under GTO's answer, for a decision facing a bet after the flop, heads-up: your choice by theory (GTO, as above), by
+   practice (against the range the pros' statistics give the opponent on this line) and how it went this time (the
+   opponent's real cards: in whole-hand play only once the hand is over, as they would give later steps away). */
+function renderLayers(h, q, A) {
+  const P = practicalOf(h, q);
+  if (!P) return '';
+  const head = `<div class="layers"><h3>${t('lyHead')}</h3>`;
+  if (P === 'loading') return `${head}<p class="muted">${t('lyLoading')}</p></div>`;
+  if (P.multiway) return `${head}<p class="note">${t('lyMultiway')}</p></div>`;
+  const theory = A.gto && A.gto.you >= 0 ? gtoVerdict(A.gto.node, A.gto.you, A.gto.pot) : t('lyNoGto');
+  const v = PokerEngine.practicalVerdict(P, A.kind);
+  const practice = !v ? t('lyRaise') : v === 'close' ? t('lyClose', { x: bb(Math.abs(P.ev)) })
+    : A.kind === 'call' ? (v === 'right' ? t('lyCallGood') : t('lyCallBad', { x: bb(-P.ev) }))
+      : v === 'right' ? t('lyFoldGood', { x: bb(-P.ev) }) : t('lyFoldBad', { x: bb(P.ev) });
+  const p = `${Math.round(100 * P.eq)}%`;
+  const reveal = !S.hand || S.hand.done;
+  let outcome = t('lyLater');
+  if (reveal && P.actual) {
+    const cards = cardsHtml(P.actual.hole);
+    outcome = P.actual.win != null ? t(P.actual.win === 1 ? 'lyWin' : P.actual.win === 0 ? 'lyLose' : 'lyTie', { cards })
+      : t('lyActualEq', { cards, p: `${Math.round(100 * P.actual.eq)}%` });
+  } else if (reveal) outcome = '';
+  const g = t('lyGroups');
+  const list = Object.entries(P.groups).filter(([, x]) => x >= 0.005).map(([k, x]) => `${g[k]} ${Math.round(100 * x)}%`).join(' · ');
+  return `${head}<table class="stats layers-t"><tbody>`
+    + `<tr><th>${t('lyTheory')}</th><td>${esc(theory)}</td></tr>`
+    + `<tr><th>${t('lyPractice')}</th><td>${esc(practice)}</td></tr>`
+    + (outcome ? `<tr><th>${t('lyOutcome')}</th><td>${outcome}</td></tr>` : '')
+    + '</tbody></table>'
+    + `<p class="cmp">${esc(t('lyOdds', { eq: p, need: `${Math.round(100 * P.need)}%`, ev: signedBb(P.ev) }))}</p>`
+    + `<p class="cmp">${esc(t(P.street === 3 ? 'lyRight' : 'lyRightEarly', { p }))}</p>`
+    + `<p class="note">${esc(t('lyRange', { list }))}</p><p class="note">${t('lyNote')}</p></div>`;
 }
 
 /* Whole-hand play: the analyses of the decisions already answered before the one on show (all of them once the
@@ -1775,7 +1883,8 @@ function onClick(e) {
 function onKey(e) {
   // web/tourney.js has its own keys; the practice report (web/practice.js) and my hands have none of these
   if (document.body.classList.contains('in-tourney') || document.body.classList.contains('in-preport')
-    || document.body.classList.contains('in-hands')) return; // (my hands, web/hands.js: none either)
+    || document.body.classList.contains('in-hands') // (my hands, web/hands.js: none either)
+    || document.body.classList.contains('in-wiki')) return; // (knowledge, web/wiki.js: its own keys)
   const tgt = e.target;
   if ((tgt instanceof Element && tgt.matches('input, select, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();

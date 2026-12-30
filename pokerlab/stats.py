@@ -142,6 +142,14 @@ def _seat_stats(P: Profile, h: Hand, s: int, pos: str, opener, pfa, flop_cbettor
                     P.grids["vs open: all"][cls][k] += 1
                     if pos == "BB":
                         P.grids["vs open: BB"][cls][k] += 1
+                    # the small blind (out of position, nobody behind but the BB) plays its own game: apart from
+                    # the seats that act after the opener and have position on it (HJ, CO, BTN), which have a chart
+                    # each and one together, for a hand one seat saw too seldom
+                    elif pos == "SB":
+                        P.grids["vs open: SB"][cls][k] += 1
+                    else:
+                        P.grids["vs open: IP"][cls][k] += 1
+                        P.grids[f"vs open: {pos}"][cls][k] += 1
                     if k == "raise":
                         P.sizes["3-bet (x open)"].append(d.raise_to / d.street_bet_before)
                 elif d.raises_before == 1 and d.callers_before > 0:

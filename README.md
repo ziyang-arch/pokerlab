@@ -34,6 +34,7 @@ Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.m
 | Test your style: play 50–200 hands in Pluribus's seat, then see your style, your leaks and your score against Pluribus, GTO and the pros | the web trainer's challenge mode ([below](#challenge-mode-a-style-test)) |
 | Review your practice: progress by day, every answer graded against GTO and Pluribus, your style and leaks | the web trainer's practice report ([below](#practice-report)) |
 | Review the hands you really played: import hand histories, type a hand in or have a chatbot write it out, see every decision graded, your stats against Pluribus's and the pros', your leaks; share a hand as a link or a picture | the web trainer's *My hands* tab ([below](#my-hands-your-own-hand-histories)) |
+| Learn and drill the core numbers: MDF, pot odds, call or fold against your equity | the web trainer's *Knowledge* tab ([below](#knowledge-concepts-and-drills)) |
 | See the GTO answer (solver mix and EV of each action) at every decision of a hand | `python3 scripts/replay.py 41b/187 --gto`; the quiz shows it after each answer ([below](#gto-answers)) |
 | See what Pluribus does differently (6-max), and what to copy | [docs/learning-from-pluribus.md](docs/learning-from-pluribus.md) |
 | See what DeepStack does differently (heads-up) | [docs/learning-from-deepstack.md](docs/learning-from-deepstack.md) |
@@ -140,7 +141,9 @@ Pluribus did, the other five seats replay the record. A bet or raise within 20% 
 counts as the same play and is made at Pluribus's size. Once you do something else, nobody knows what
 the others would have done. From then on each of them acts the way the pros as a group acted, holding
 the cards they really held ([pokerlab/oppmodel.py](pokerlab/oppmodel.py), built from the pros' 76,000
-decisions):
+decisions). If you fold after that, they play the hand out the same way, so you see how it ended (the action line
+marks where the simulated play begins once the hand is over; your result is the same either way, and a report's
+replay of the hand stops at your fold):
 
 - Preflop, it uses their frequency for each hand class in each spot. A hand class the pros seldom held
   in a spot borrows from neighbouring cells of the chart and from the same hand in coarser spots, so
@@ -176,7 +179,9 @@ chips and play on (the report counts the buy-ins), or stop there, which counts a
 (DQ). The other
 seats start every hand at 100bb with blinds 0.5/1, as in the Pluribus experiment (the records and the
 GTO answers are all 100bb deep), so there are no rising blinds. With fewer chips than a recorded bet,
-you cannot make Pluribus's play, and the hand leaves the record. Busting out is largely luck. If
+you cannot make Pluribus's play, and the hand leaves the record. With more chips than everyone left, only what they
+can match is at stake: the decision says so ("the others can match at most 100bb"), the all-in button shows the
+effective amount, and after the hand the part nobody could call is shown as given back. Busting out is largely luck. If
 Pluribus's own results on the same hands are carried over the same way, starting from 100bb it runs
 out in 8% of the 50-hand runs, 20% of the 100-hand runs and 44% of the 200-hand runs. From 200bb that
 falls to 0%, 0% and 12%. The lobby shows that rate for the chosen setting, and a DQ report says whether
@@ -250,10 +255,14 @@ Each answer is graded by the challenge's rules (`gradeDecision` in [web/tourney.
 as a share of the pot where the spot is solved, otherwise by how often Pluribus (its preflop chart, or its action) and
 the pros make that choice. `PokerEngine.spotRefs` gives a practice spot the same references a challenge decision at
 that spot gets; `node tests/engine_check.js` checks this at every quiz spot and at the challenge decisions it plays.
-Pluribus's preflop chart is used for the seats it was made from: the data's *facing an open* chart counts the big
-blind's hands too, and the big blind has a chart of its own, so the other seats get it less the big blind's hands (in
-practice, the challenge and this report alike); the *opener facing a 3-bet* chart is used for the opener only. The
-engine check confirms that each chart, averaged over the quiz spots it is used at, is what Pluribus did there.
+Pluribus's preflop chart is used for the seats it was made from: facing an open, the big blind and the small blind
+(out of position: 80% folds, 13% calls, 8% 3-bets) each have a chart, and so do HJ, CO and BTN, the seats with
+position on the opener (together 86%, 8%, 6%). Those three are thin (335, 572 and 843 hands over 169 kinds of hand),
+so a hand a seat saw fewer than 5 times is read from the three seats' chart together, and the page says so. This holds
+in practice, the challenge, this report and My hands alike. A hand the chart used saw fewer than 5 times is graded by
+the pros at that seat. The *opener facing a 3-bet* chart is used for the opener only. The engine check confirms that
+each chart, averaged over the quiz spots it is used at, is what Pluribus did there (the three seats' chart, read only
+for the hands one seat saw seldom, to within a point).
 
 The report has:
 
@@ -301,6 +310,27 @@ latest 20,000 and says what it did; a file it cannot read changes nothing. A bet
 (older versions of the trainer offered bets there; it now offers raises to at least 2bb) is read as a raise, or as a
 check when it is no more than the big blind. *Clear the log* (two clicks) deletes the log only, not the per-street
 totals or the mistakes.
+
+## Two layers: theory and practice
+
+GTO's answer assumes a balanced opponent, so catching a bluff that real opponents make more often than GTO can still
+be graded a GTO mistake. For a call or a fold facing a bet after the flop, heads-up, the trainer therefore also judges
+your choice against how opponents really play (`PokerEngine.practical` in [web/engine.js](web/engine.js)):
+
+- every two cards the opponent could hold (not yours, not the board's) are weighted by how often the pros model plays
+  each of the opponent's actions in the hand so far with them (preflop by the hand, postflop by its group on that
+  board: straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, air), each at least 1%;
+- your equity against that range is the chance the call is right (on the river exactly; on the turn and the flop over
+  the cards to come only, not the betting after), and a call pays when it is at least the price, call / (pot + call);
+- a call or fold is *right*, *close* (the two differ by under 2% of the pot, the bar GTO's grades call good) or
+  *wrong*; and the opponent's real cards say how it went this time, which is one result and decides nothing.
+
+Practice shows the two layers and this time's result under GTO's answer (in whole-hand practice the opponent's cards
+only once the hand is over, as they would give later steps away). The practice report counts the two layers against
+each other (theory right or wrong by GTO's grade, practice right or wrong), the river calls' expected and actual wins,
+and lists the answers where the layers disagree, each with *Practise again*. The challenge's hand review shows the
+practical layer under each call and fold facing a bet, on the hand as you played it. Multiway pots, raises and bets
+are not covered yet.
 
 ## My hands: your own hand histories
 
@@ -378,6 +408,25 @@ short form, and sent as links; and it checks hands written by hand for antes, si
 it twice, cards nobody saw, each format's own oddities and the hands left out. Give it a folder of hand histories
 (`.txt`, `.csv`, `.ohh`) to read them all and check that every hand adds up.
 
+## Knowledge: concepts and drills
+
+The fourth tab, *知识 / Knowledge* ([web/wiki.js](web/wiki.js), `#wiki`), has a short page for each of a few core
+concepts, each with a drill of random spots (6-max, 100bb deep, bets from ¼ pot to 2× pot):
+
+| Page | What it explains | The drill |
+|---|---|---|
+| MDF | minimum defence frequency, P ÷ (P + b), and the bettor's side, α = b ÷ (P + b): the folds a pure bluff needs to break even | a bet into a pot: give the MDF, or now and then α |
+| Pot odds | the equity a call needs, c ÷ (P′ + c), with P′ the pot with the bet in it | a call: give the equity needed; the pot is given before the bet, with the bet in it, or after a bet and a raise, and the question says which |
+| Call or fold | the two together on the river: call when your equity is above b ÷ (P + 2b) | a river bet and your equity (never within 4 points of the line): call or fold |
+
+Answer with one of four choices or type a percentage; a typed answer within ±2 percentage points counts as right. The
+choices include common mistakes (α for MDF, forgetting your own call in the pot, counting the bet twice), and picking
+one says where it comes from. The worked solution then shows the formula with the spot's numbers. While a question is
+open nothing on the page gives the answer away: the explanation (it has worked examples) closes, and the cheat sheet
+of MDF, α and the equity a call needs at common sizes shows only after you answer. Answers, streak and best streak are
+kept per drill in the browser. `node tests/wiki_check.js` (also run by `tests/test_wiki.py`) checks the formulas, the
+cheat sheet, 20,000 spots of each drill and the reading of typed answers.
+
 ## Headline findings: Pluribus (6-max)
 
 From [the report](analysis/pluribus/REPORT.md). "Pros" = the human players at the same tables.
@@ -440,12 +489,14 @@ index.html, web/     the web trainer: static page, no build step (web/app.js, we
                      web/engine.js plays the challenge mode's hands and writes its report (web/tourney.js);
                      web/practice.js draws the practice report; My hands is web/hands.js, with
                      web/handhistory.js (reads and replays your hands), web/formats.js (other sites' formats),
-                     web/entry.js (typing a hand in) and web/handimage.js (a hand as a picture)
+                     web/entry.js (typing a hand in) and web/handimage.js (a hand as a picture);
+                     Knowledge (concept pages and drills) is web/wiki.js
 analysis/            generated reports, charts and stats.json for each bot
 docs/                knowledge base
 tests/               replay and evaluator checks against the recorded results; web data and GTO checks;
                      engine_check.js (Node) checks web/engine.js against all 10,000 hands; hands_check.js
-                     (Node) checks your own hands: every format, typing in, links
+                     (Node) checks your own hands: every format, typing in, links; wiki_check.js (Node)
+                     checks the Knowledge drills
 data/raw/            downloaded datasets (git-ignored)
 data/gto/            cached GTO solutions (git-ignored)
 ```

@@ -1117,3 +1117,76 @@ table.stats.mh-table, table.stats.mh-st { max-width: 720px; }
 a.btn { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 .mh-aibox { margin-top: 6px; }
 .mh-pic { display: block; width: 100%; max-width: 420px; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }
+
+/* the challenge: a hand that left the record, as it was really played (tourney.js origHtml) */
+.t-orig { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.t-orig summary { cursor: pointer; font-weight: 600; }
+.t-orig .log { margin-top: 6px; }
+
+/* practice: the two layers under GTO's answer (app.js renderLayers) */
+.layers { margin: 12px 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.layers h3 { margin: 0 0 6px; font-size: 15px; }
+table.stats.layers-t { max-width: 640px; }
+table.stats.layers-t th { text-align: left; font-weight: 600; white-space: nowrap; vertical-align: top; width: 1%; }
+table.stats.layers-t td { text-align: left; }
+/* the practice report's two layers (practice.js prLayersHtml) */
+table.stats.pr-ly { max-width: 420px; }
+.pr-ly-list { margin: 4px 0 8px; padding-left: 1.2em; font-size: 14px; }
+.pr-ly-list li { margin: 3px 0; }
+
+/* ---------- Knowledge (web/wiki.js): concept pages with drills, a page of its own like My hands ---------- */
+body.in-wiki .filters, body.in-wiki main, body.in-wiki #stats, body.in-wiki #sync, body.in-wiki #session,
+body.in-wiki .filters-btn { display: none; }
+@media (min-width: 1024px) {
+  .wiki > section, body.in-wiki .below { max-width: 920px; margin-left: auto; margin-right: auto; }
+}
+.wiki h2 { margin: 0 0 4px; }
+.wiki h2[tabindex="-1"]:focus, .wk-q:focus, .wiki .verdict:focus { outline: none; }
+.wk-top p { margin: 0 0 10px; }
+.wk-topics { flex-wrap: wrap; }
+.wk-title { margin: 0 0 6px; }
+.wk-learn > summary, .wk-sheet > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.wk-body { max-width: 760px; }
+.wk-body p, .wk-body ul { margin: 8px 0; }
+.wk-body ul { padding-left: 1.2em; }
+.wk-body li { margin: 5px 0; }
+.wk-formula {
+  margin: 8px 0; padding: 7px 12px; border-radius: 8px; background: var(--hero-bg);
+  font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.wk-dhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.wk-dhead h3 { margin: 0; }
+.wk-score { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.wk-q { margin: 8px 0 4px; font-size: 16px; line-height: 1.6; }
+.wk-q p { margin: 6px 0; }
+.wk-q b { font-variant-numeric: tabular-nums; }
+.wk-ask { font-weight: 600; }
+.wk-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; max-width: 560px; }
+.wk-choice { min-height: 50px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wk-acts .btn { min-width: 110px; min-height: 48px; font-weight: 600; }
+.wk-choice.right, .wk-act.right { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+.wk-choice.wrong, .wk-act.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.wk-choice:disabled, .wk-act:disabled { cursor: default; }
+.wk-choice:disabled:not(.right):not(.wrong), .wk-act:disabled:not(.right):not(.wrong) { opacity: .55; }
+.wk-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 0; }
+.wk-form label { color: var(--muted); font-size: 14px; }
+.wk-in { display: inline-flex; align-items: center; gap: 4px; }
+.wk-in input {
+  width: 6.5em; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); font-size: 16px; font-variant-numeric: tabular-nums; /* 16px: no zoom on focus on iPhone */
+}
+.wk-in input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wk-form + .err { margin: 4px 0 0; }
+.wk-drill .note { margin: 6px 0 0; }
+.wk-drill .verdict { margin-top: 12px; }
+.wk-sol p { margin: 6px 0; }
+.wk-trap { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--bad); }
+table.stats.wk-sheet-t { max-width: 560px; margin-top: 8px; }
+.wk-sheet .note { margin: 6px 0 0; }
+@media (max-width: 520px) {
+  .wk-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wk-acts .btn { flex: 1; }
+  .wk-q { font-size: 15px; }
+  .wk-learn > summary, .wk-sheet > summary { min-height: 40px; line-height: 40px; } /* tap targets */
+  table.stats.wk-sheet-t th, table.stats.wk-sheet-t td { padding-left: 4px; padding-right: 4px; }
+}

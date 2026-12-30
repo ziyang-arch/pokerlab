@@ -71,6 +71,16 @@ Object.assign(T.zh, {
   prGtoTableNoteAll: '“题”是它在横轴上的位置。',
   // grades
   prGradesHead: '评价', prCounts: '全部 {n} 个回答：',
+  prLyHead: '两层评价：理论和实战',
+  prLyLead: '{n} 个回答是单挑翻后面对下注时的跟注或弃牌：按理论（GTO）和按实战（对手的统计打法）分别评。',
+  prLyCols: ['', '实战正确', '实战错误'], prLyRows: ['理论正确', '理论错误', '没有 GTO 解'],
+  prLyAgree: '两层一致 {a}；理论错、实战对 {b}；理论对、实战错 {c}。两个选择相差不到底池 2% 的，两层都算对。',
+  prLyRiver: '河牌的跟注：{n} 次，按对手的统计范围平均正确的概率 {p}，期望赢 {e} 次；这一次实际赢了 {w} 次。河牌的弃牌：{f} 次，其中 {k} 次跟注本来会赢。',
+  prLyListA: '理论错、实战对（对手群体在这里诈唬偏多，或者跟得偏松）',
+  prLyListB: '理论对、实战错',
+  prLyItem: '{spot} · 你{act} · 实战：胜率 {eq}，需要 {need}，跟注 {ev}',
+  prLyNone: '还没有这样的回答。单挑翻后面对下注的题才有实战层。',
+  prLyNote: '实战层把对手可能的每一手牌按职业玩家模型在这条行动线上会怎么打来加权，算你对这个范围的胜率，和底池赔率比；转牌、翻牌只算发完牌的胜率，不算之后的下注。“这一次”只是一次的结果：长期看，跟注正确的次数应该接近期望。',
   prGradesCols: ['街', '依据', '回答', '准确率'], prBasis: { ev: '按 GTO', freq: '按频率' }, prAll: '全部',
   prGradesNote: '每个回答按 GTO 算的少赢多少评，按当时底池的比例：不到 0.5% 是最佳；不到 2%、或者 GTO 自己至少 10% 的时候也这样打，是合理；不到 8% 是小失误，不到 25% 是失误，再多是大错。'
     + '没有 GTO 解的题（翻前、多人底池，还有少数没解的单挑题），还有下注尺度和 GTO 算过的差得太多的回答，按 Pluribus 和职业玩家多常这样打来评（“按频率”，空心标记）：没那么确定，最差只评到失误。准确率是评为最佳或合理的比例。规则和挑战赛一样。这里算全部回答，重做的也算。',
@@ -179,6 +189,16 @@ Object.assign(T.en, {
   prGtoTableNote: 'The answers that gave up the most are where your line in the chart jumps highest. "Answer" is its place along the chart. Every answer\'s numbers are also in "Recent answers" below.',
   prGtoTableNoteAll: '"Answer" is its place along the chart.',
   prGradesHead: 'Grades', prCounts: 'All {n} answers:',
+  prLyHead: 'Two layers: theory and practice',
+  prLyLead: '{n} answers are calls or folds facing a bet after the flop, heads-up: graded by theory (GTO) and by practice (how opponents really play) apart.',
+  prLyCols: ['', 'Practice: right', 'Practice: wrong'], prLyRows: ['Theory: right', 'Theory: wrong', 'No GTO answer'],
+  prLyAgree: 'The layers agree {a}; theory wrong, practice right {b}; theory right, practice wrong {c}. Where the choices differ by under 2% of the pot, both layers count either as right.',
+  prLyRiver: 'River calls: {n}, right {p} of the time on average against the opponents\' statistical ranges, so {e} wins expected; {w} won this time. River folds: {f}, of which a call would have won {k}.',
+  prLyListA: 'Theory wrong, practice right (opponents bluff more here, or call too loosely)',
+  prLyListB: 'Theory right, practice wrong',
+  prLyItem: '{spot} · you {act} · practice: equity {eq}, needs {need}, a call {ev}',
+  prLyNone: 'No such answers yet. Only spots facing a bet after the flop, heads-up, have the practical layer.',
+  prLyNote: 'The practical layer weights every hand the opponent could hold by how the pros model plays this line with it, and sets your equity against that range beside the price of a call; on the turn and the flop it counts the cards to come only, not the betting after. "This time" is one result: over many hands, the calls that win should come near the expected number.',
   prGradesCols: ['Street', 'Basis', 'Answers', 'Accuracy'], prBasis: { ev: 'by GTO', freq: 'by frequency' }, prAll: 'All',
   prGradesNote: 'Each answer is graded by the EV it gives up by GTO, as a share of the pot then: under 0.5% is best; under 2%, or a play GTO itself makes at least 10% of the time, is good; under 8% an inaccuracy, under 25% a mistake, more a blunder. '
     + 'Spots GTO has no answer for (preflop, multiway pots, and a few heads-up spots without a solve), and bet sizes far from any GTO tried, are graded by how often Pluribus and the pros make that choice ("by frequency", hollow markers): less certain, and never worse than a mistake. Accuracy is the share graded best or good. The rules are the challenge\'s. Every answer counts here, repeats too.',
@@ -318,7 +338,9 @@ function prSpot(lib, id, idx) {
       gmix = { r: 0, c: 0, f: 0 };
       node.a.forEach((o, j) => { gmix[PR_GROUP[o[0]]] += node.f[j]; });
     }
-    s = { key, h, q, a, street: a[1], pos: positions(h.p.length)[h.hero], refs: PokerEngine.spotRefs(lib, h, q),
+    // the practical layer (app.js renderLayers; cached with the practice view's): heads-up after the flop, facing a bet
+    const prac = a[1] > 0 && PokerEngine.practical ? (PRACT.has(key) ? PRACT.get(key) : PRACT.set(key, PokerEngine.practical(lib, h, idx)).get(key)) : null;
+    s = { key, h, q, a, prac: prac && !prac.multiway ? prac : null, street: a[1], pos: positions(h.p.length)[h.hero], refs: PokerEngine.spotRefs(lib, h, q),
       node, gmix, plu: [PR_KIND[a[2]], a[4]] };
   }
   PR.spots.set(key, s);
@@ -511,7 +533,58 @@ function prAggregate(rows) {
   A.leaks = prLeaks(A.cats);
   A.style = prStyle(A);
   A.sizes = A.sizes.map((x) => ({ you: prDist(x.you), plu: prDist(x.plu) }));
+  A.layers = prLayers(rows);
   return A;
+}
+/* Two layers (app.js renderLayers): your calls and folds facing a bet after the flop, heads-up, first answers only, by
+   theory (graded by GTO: best or good is right; no solve, no theory) and by practice (s.prac, PokerEngine.practicalVerdict:
+   right or close, within 2% of the pot, against the opponent's statistical range), with how the river calls went this time. */
+function prLayers(rows) {
+  const L = { n: 0, tab: { tr: [0, 0], tw: [0, 0], tn: [0, 0] }, river: { calls: 0, exp: 0, won: 0, folds: 0, foldWin: 0 }, a: [], b: [] };
+  for (const r of rows) {
+    const P = r.s.prac;
+    const v = PokerEngine.practicalVerdict(P, r.kind);
+    if (r.rep || !v) continue;
+    const call = r.kind === 'call';
+    const right = v !== 'wrong'; // (close: under 2% of the pot either way, as GTO's good)
+    const g = r.x.g;
+    const theory = g.basis === 'ev' ? (g.grade === 'best' || g.grade === 'good') : null;
+    L.n += 1;
+    L.tab[theory == null ? 'tn' : theory ? 'tr' : 'tw'][right ? 0 : 1] += 1;
+    if (theory === false && right) L.a.push(r);
+    if (theory === true && !right) L.b.push(r);
+    if (P.street === 3 && P.actual) {
+      if (call) { L.river.calls += 1; L.river.exp += P.eq; L.river.won += P.actual.win; } else { L.river.folds += 1; L.river.foldWin += P.actual.win === 1 ? 1 : 0; }
+    }
+  }
+  return L;
+}
+function prLayersHtml(A) {
+  const L = A.layers;
+  const head = `<section class="pr-sec"><h3>${t('prLyHead')}</h3>`;
+  if (!L || !L.n) return `${head}<p class="muted">${t('prLyNone')}</p></section>`;
+  const c = t('prLyCols');
+  const rn = t('prLyRows');
+  const rows = [['tr', 0], ['tw', 1], ['tn', 2]].filter(([k]) => L.tab[k][0] + L.tab[k][1])
+    .map(([k, j]) => `<tr><td>${rn[j]}</td><td class="num">${prN(L.tab[k][0])}</td><td class="num">${prN(L.tab[k][1])}</td></tr>`).join('');
+  let html = `${head}<p>${t('prLyLead', { n: prN(L.n) })}</p><div class="t-scroll"><table class="stats pr-ly"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead>`
+    + `<tbody>${rows}</tbody></table></div>`;
+  html += `<p class="cmp">${t('prLyAgree', { a: prN(L.tab.tr[0] + L.tab.tw[1]), b: prN(L.tab.tw[0]), c: prN(L.tab.tr[1]) })}</p>`;
+  const R = L.river;
+  if (R.calls || R.folds) {
+    html += `<p class="cmp">${t('prLyRiver', { n: prN(R.calls), p: R.calls ? pct(R.exp / R.calls) : '–', e: prN(Math.round(R.exp * 10) / 10),
+      w: prN(R.won), f: prN(R.folds), k: prN(R.foldWin) })}</p>`;
+  }
+  const item = (r) => {
+    const P = r.s.prac;
+    const spot = `${t('prRowHand', { id: r.s.h.id, pos: r.s.pos })} · ${t(`street${r.s.street}`)}`;
+    return `<li>${esc(t('prLyItem', { spot, act: actName([r.kind, r.to]), eq: pct(P.eq), need: pct(P.need), ev: signedBb(P.ev) }))}`
+      + ` <button class="ghost" type="button" data-pact="redo" data-id="${esc(r.s.h.id)}" data-idx="${r.s.q[0]}"`
+      + ` aria-label="${esc(t('prRedoAria', { spot }))}">${t('prRedo')}</button></li>`;
+  };
+  const list = (key, xs) => (xs.length ? `<h4>${t(key)}</h4><ul class="pr-ly-list">${xs.slice(-8).reverse().map(item).join('')}</ul>` : '');
+  html += list('prLyListA', L.a) + list('prLyListB', L.b);
+  return `${html}<p class="note">${t('prLyNote')}</p></section>`;
 }
 function prDist(list) {
   if (!list.length) return null;
@@ -712,7 +785,7 @@ function prReportHtml() {
   const lim = A.solver.n ? t('prLimits', { acc: `${prR1(A.solver.x / A.solver.n)}%` }) : t('prLimits0');
   html += `<p class="note">${t('prExact')}${sep}${lim}</p>`;
   html += prEarlierHtml() + prOthersHtml() + prLeftOutHtml(A);
-  html += prDaysHtml(A) + prGtoHtml(A) + prGradesHtml(A) + prStyleHtml(A) + prSizesHtml(A) + prLeaksHtml(A) + prRecentHtml();
+  html += prDaysHtml(A) + prGtoHtml(A) + prGradesHtml(A) + prLayersHtml(A) + prStyleHtml(A) + prSizesHtml(A) + prLeaksHtml(A) + prRecentHtml();
   html += `<div class="followup">${prTools('btn', true)}</div>${prWarnHtml()}${prMsgHtml()}</section>`;
   return html;
 }

@@ -665,9 +665,11 @@
   /* ---------- playing a recorded hand ---------- */
   /* A hand from the record, played with `hero` deciding for the bot's seat: a function
      (table, seat, rng) -> [kind, to], or null for the person at the page (act() feeds it).
-     Other seats replay the record until the hero leaves it, then `policy` plays them. */
+     Other seats replay the record until the hero leaves it, then `policy` plays them. A hero who folds off the
+     record ends the hand there, unless playOut: then `policy` plays the others to the end, to show how it ended
+     (the challenge's live hand; your result is the same either way). */
   class HandRun {
-    constructor(lib, rec, { seed, hero = null, policy = null, record = true, heroStack = null } = {}) {
+    constructor(lib, rec, { seed, hero = null, policy = null, record = true, heroStack = null, playOut = false } = {}) {
       this.lib = lib;
       this.rec = rec;
       this.hero = rec.hero;
@@ -702,7 +704,9 @@
       if (heroStack != null) stacks[rec.hero] = heroStack; // your chips carried over from earlier hands
       this.table = new Table(stacks, rec.bl.map(toChips), rec.h, deal);
       this.heroFolded = false;
-      this.stopped = false; // the hero folded off the record: the rest of the hand is not played
+      this.foldAt = null; // log index of the hero's fold
+      this.playOut = playOut;
+      this.stopped = false; // the hero folded off the record: the rest of the hand is not played (unless playOut)
       this.play();
     }
 
@@ -720,7 +724,7 @@
           this.heroMove(k, to);
           continue;
         }
-        if (this.heroFolded && !this.onRecord) { this.stopped = true; return; }
+        if (this.heroFolded && !this.onRecord && !this.playOut) { this.stopped = true; return; }
         if (this.onRecord) {
           // The recorded action, unless this table no longer allows it (your stack differs from the
           // record's): then the hand leaves the record here. Table.act checks before it changes anything.
@@ -732,7 +736,7 @@
           if (ok) { this.ri++; continue; }
           this.onRecord = false;
           this.offAt = tb.log.length;
-          if (this.heroFolded) { this.stopped = true; return; }
+          if (this.heroFolded && !this.playOut) { this.stopped = true; return; }
         }
         {
           const [k, to] = this.policy(tb, s, this.rng);
@@ -765,6 +769,7 @@
       this.trace.push({ sn, legal: L, kind: k, to, onRecord, followed: onRecord && this.onRecord, recIdx,
         rec: a ? [a[2], a[4]] : null, hole: tb.holes[this.hero] });
       this.acts.push([KIND_NAME[k], toBB(to)]);
+      if (k === 'f') this.foldAt = tb.log.length;
       tb.act(this.hero, k, to);
       if (k === 'f') this.heroFolded = true;
       return snapped;
@@ -798,8 +803,12 @@
       let legal = null;
       if (heroTurn) {
         const L = tb.legal(this.hero);
+        // cover: the most any other player still in can have in this street (what they have bet plus what they
+        // have left). A bet beyond it cannot be called and comes back: your stack may be deeper than theirs.
+        const others = tb.alive().filter((o) => o !== this.hero).map((o) => tb.commit[o] + tb.stack[o]);
         legal = { toCall: toBB(L.toCall), call: toBB(L.call), canCheck: L.canCheck, kind: L.kind,
-          minTo: toBB(L.minTo), maxTo: toBB(L.maxTo), pot: toBB(L.pot), stack: toBB(L.stack), streetBet: toBB(L.streetBet) };
+          minTo: toBB(L.minTo), maxTo: toBB(L.maxTo), pot: toBB(L.pot), stack: toBB(L.stack), streetBet: toBB(L.streetBet),
+          cover: others.length ? toBB(Math.max(...others)) : null };
       }
       const rec = this.rec;
       return {
@@ -808,6 +817,7 @@
         stacks: tb.stack.map(toBB), bets: tb.commit.map(toBB), folded: tb.folded.slice(),
         allin: tb.stack.map((x, s) => x === 0 && !tb.folded[s] && tb.total[s] > 0),
         toAct: this.done ? null : tb.toAct, log: tb.log.map((a) => a.slice()), legal,
+        offAt: this.offAt, foldAt: this.foldAt, // the first action off the record, and your fold (log indices)
         done: this.done, result: this.done ? this.result() : null,
       };
     }
@@ -836,7 +846,11 @@
       }
       const net = netAll ? netAll[h] : -toBB(tb.total[h]);
       const reason = this.heroFolded ? 'herofold' : tb.alive().length === 1 ? 'uncontested' : 'showdown';
-      this._result = { net, netEV, reason, showdown, netAll, allinEV: tb.runoutFrom != null };
+      // all in for more than anyone could match, and called: the part nobody could call came back (it is in net)
+      const top = tb.total[h];
+      const next = Math.max(0, ...tb.total.filter((_, s) => s !== h));
+      const returned = !this.heroFolded && tb.stack[h] === 0 && tb.alive().length > 1 && top > next ? toBB(top - next) : 0;
+      this._result = { net, netEV, reason, showdown, netAll, allinEV: tb.runoutFrom != null, returned };
       return this._result;
     }
   }
@@ -939,7 +953,8 @@
     // A hand begun before the model had versions: version 1, unless you had not acted yet (the record still
     // played every seat, so no model has been used)
     else if (T.cur.mv == null) T.cur.mv = T.cur.acts.length ? 1 : mv;
-    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy: policy || policyAt(lib, T.cur.mv), heroStack: heroChips(T) });
+    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy: policy || policyAt(lib, T.cur.mv), heroStack: heroChips(T),
+      playOut: true }); // (after your fold the others play on, to show how the hand ended)
     run.mv = T.cur.mv;
     const saved = T.cur.acts.slice();
     for (const [kind, to] of saved) {
@@ -1011,7 +1026,7 @@
   /* A practice spot's references, for the practice report (web/practice.js): the same numbers a challenge
      decision at that spot gets in report().review (replayEntry's refs, rounded as report() rounds them), so
      the practice report grades by the challenge's rules. category; pros: the pros model's mix { r, c, f }
-     (bet-raise, check-call, fold); plu: Pluribus's preflop chart for the hand ({ r, c, f, n }, n = how often
+     (bet-raise, check-call, fold); plu: Pluribus's preflop chart for the hand ({ r, c, f, n, chart }, n = how often
      the chart saw it; gridMix), null postflop or where there is none. lib: PokerEngine.library (its model and
      grids); hand: a recorded hand; q: its quiz entry (only q[0], the action index, is read). */
   function spotRefs(lib, hand, q) {
@@ -1019,7 +1034,120 @@
     const hole = hand.h[sn.seat];
     const pros = rcf3(toRCF(lib && lib.model ? prosMix(lib.model, sn, hole) : [1 / 3, 1 / 3, 1 / 3]));
     const g = sn.street === 0 && lib ? gridMix(lib, sn, hole) : null;
-    return { category: categoryOf(sn), pros, plu: g ? { ...rcf3(g), n: g.n } : null };
+    return { category: categoryOf(sn), pros, plu: g ? { ...rcf3(g), n: g.n, chart: g.chart, ...(g.seen != null ? { seen: g.seen } : {}) } : null };
+  }
+
+  /* ---------- the practical layer: against how the pros really play ---------- */
+  /* A decision facing a bet after the flop, heads-up, judged against the opponent's range as the pros' statistics
+     have it, beside GTO's answer (which assumes a balanced opponent). Every two cards the opponent could hold (not
+     yours, not the board's) are weighted by how often the pros model plays each of the opponent's actions so far in
+     the hand with them (freqMix: preflop by the hand, postflop by its group on that board: N straight or better, S
+     two pair to a set, T top pair or overpair, M a smaller pair, D a draw, A air), each at least FLOOR so that a gap
+     in the model never rules a hand out. Your equity against that range (the river exact, the turn over every river,
+     the flop over `samples` turn-and-river runouts per hand) is the chance a call is right; a call pays when it is at
+     least the price, call / (pot + call). The turn and the flop count the cards to come only, not the betting after.
+     rec: a hand in the trainer's format (bb); idx: the action index of your decision (rec.a[idx][0] is you). Returns
+     null when it does not apply (preflop, nothing to call, no model), { multiway: true } with two or more opponents,
+     else { villain, street, eq, need, ev (a call's EV against folding, bb), pot, call, groups (the range's share in
+     each group), actual: { hole, eq, win } (the opponent's real cards: your equity against them, and on the river
+     whether a call wins: 1, 0.5 or 0) | null }. */
+  const FLOOR = 0.01;
+  const PRACT_GROUPS = ['N', 'S', 'T', 'M', 'D', 'A'];
+  function practical(lib, rec, idx, { samples = 24 } = {}) {
+    const model = lib && lib.model;
+    if (!model || !rec.a[idx]) return null;
+    const board = split(rec.b);
+    const tb = new Table(rec.s.map(toChips), rec.bl.map(toChips), rec.h, (st) => (st === 1 ? board.slice(0, 3) : board.slice(st + 1, st + 2)));
+    const hero = rec.a[idx][0];
+    const steps = [];
+    for (let i = 0; i < idx; i++) {
+      const a = rec.a[i];
+      if (a[0] !== hero) steps.push([a[0], tb.snapshot(a[0]), GROUP[a[2]]]);
+      tb.act(a[0], a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0);
+    }
+    const sn = tb.snapshot(hero);
+    if (sn.street === 0 || !(sn.toCall > 0)) return null;
+    const others = tb.alive().filter((s) => s !== hero);
+    if (others.length !== 1) return { multiway: true };
+    const v = others[0];
+    const mine = split(rec.h[hero]);
+    const bd = sn.board;
+    const dead = new Set([...mine, ...bd]);
+    const deck = DECK.filter((c) => !dead.has(c));
+    const vSteps = steps.filter((x) => x[0] === v);
+    const rng = rngFrom(hash('practical', rec.id || '', idx));
+    const hand = new Array(7);
+    const myCodes = mine.map(code);
+    const bdCodes = bd.map(code);
+    // your share of the pot against two cards, over the runouts to come
+    const eqVs = (c1, c2, exact = false) => {
+      const left = deck.filter((c) => c !== c1 && c !== c2);
+      const need = 5 - bd.length;
+      let won = 0;
+      let runs = 0;
+      const show = (extra) => {
+        for (let i = 0; i < bd.length; i++) hand[2 + i] = bdCodes[i];
+        extra.forEach((x, i) => { hand[2 + bd.length + i] = code(x); });
+        hand[0] = myCodes[0]; hand[1] = myCodes[1];
+        const me = evaluate(hand);
+        hand[0] = code(c1); hand[1] = code(c2);
+        const him = evaluate(hand);
+        won += me > him ? 1 : me === him ? 0.5 : 0;
+        runs++;
+      };
+      if (need === 0) show([]);
+      else if (need === 1) for (const x of left) show([x]);
+      else if (exact) { for (let i = 0; i < left.length; i++) for (let j = i + 1; j < left.length; j++) show([left[i], left[j]]); } else {
+        for (let k = 0; k < samples; k++) {
+          const i = Math.floor(rng() * left.length);
+          let j = Math.floor(rng() * (left.length - 1));
+          if (j >= i) j++;
+          show([left[i], left[j]]);
+        }
+      }
+      return won / runs;
+    };
+    let W = 0;
+    let E = 0;
+    const groups = Object.fromEntries(PRACT_GROUPS.map((g) => [g, 0]));
+    /* freqMix reads a hand by its class preflop and by its group on the board after: the chance of each step is kept
+       per class or group (a hand found in it), and each hand's group per board (a step's board, then the board now) */
+    const memo = vSteps.map(() => new Map());
+    const pick = (m, g) => Math.max(g === 'f' ? m[0] : g === 'c' ? m[1] : m[2], FLOOR);
+    for (let i = 0; i < deck.length; i++) {
+      for (let j = i + 1; j < deck.length; j++) {
+        const hole = deck[i] + deck[j];
+        const grp = new Map(); // board length -> group
+        const groupOn = (b) => { let x = grp.get(b.length); if (x == null) grp.set(b.length, x = modelGroup(hole, b, model.v || 1)); return x; };
+        let w = 1;
+        vSteps.forEach(([, s2, g], k) => {
+          const key = s2.street === 0 ? handClass(hole) : groupOn(s2.board);
+          let p = memo[k].get(key);
+          if (p == null) memo[k].set(key, p = pick(freqMix(model, s2, hole), g));
+          w *= p;
+        });
+        if (!(w > 0)) continue;
+        W += w;
+        E += w * eqVs(deck[i], deck[j]);
+        groups[groupOn(bd)] += w;
+      }
+    }
+    if (!(W > 0)) return null;
+    const eq = E / W;
+    const call = Math.min(sn.toCall, sn.stack);
+    const need = call / (sn.pot + call);
+    const real = split(rec.h[v] || '');
+    const actual = real.length === 2 && !real.some((c) => dead.has(c)) ? { hole: rec.h[v], eq: r3(eqVs(real[0], real[1], true)) } : null;
+    if (actual && bd.length === 5) actual.win = actual.eq;
+    return { villain: v, street: sn.street, eq: r3(eq), need: r3(need), ev: r2(((eq * (sn.pot + call)) - call) / CHIPS),
+      pot: toBB(sn.pot), call: toBB(call), groups: Object.fromEntries(PRACT_GROUPS.map((g) => [g, r3(groups[g] / W)])), actual };
+  }
+  /* A call or a fold by the practical layer: 'right', 'close' (the two differ by under 2% of the pot, the bar GTO's
+     grades call good: tourney.js evGrade) or 'wrong'; null for anything else. */
+  function practicalVerdict(P, kind) {
+    if (!P || P.multiway || (kind !== 'call' && kind !== 'fold')) return null;
+    if (Math.abs(P.ev) < 0.02 * P.pot) return 'close';
+    return (kind === 'call') === (P.ev > 0) ? 'right' : 'wrong';
   }
 
   /* ---------- the report ---------- */
@@ -1046,8 +1174,8 @@
     node.a.forEach((x, i) => { if ('brA'.includes(x[0]) && Math.abs(x[1] - toBBv) < bd) { bd = Math.abs(x[1] - toBBv); best = i; } });
     return best;
   }
-  /* Pluribus's chart for the hand at a preflop spot: { f, c, r } and n, how often the chart saw the hand; null
-     without one. The data's 'vs open: all' counts every seat facing an open, the big blind too (pokerlab/stats.py),
+  /* Pluribus's chart for the hand at a preflop spot: { f, c, r }, n, how often the chart saw the hand, and chart, the
+     chart's name; null without one. The data's 'vs open: all' counts every seat facing an open, the big blind too (pokerlab/stats.py),
      and the big blind has a chart of its own ('vs open: BB', a part of it), so preflopSpot gives 'vs open: all'
      only to the other seats, and they get it without the big blind's hands. */
   function gridMix(lib, sn, hole) {
@@ -1055,15 +1183,34 @@
     const cls = handClass(hole);
     const cell = spot && lib.grids && lib.grids[spot] && lib.grids[spot][cls];
     if (!cell) return null;
-    const bbCell = spot === 'vs open: all' && lib.grids['vs open: BB'] ? lib.grids['vs open: BB'][cls] || {} : {};
-    const p = { f: 0, c: 0, r: 0 };
-    let n = 0;
-    for (const [k, v] of Object.entries(cell)) {
-      const m = v - (bbCell[k] || 0);
-      if (m > 0) { p[GROUP[k]] += m; n += m; }
+    const mix = (c, less = {}) => {
+      const p = { f: 0, c: 0, r: 0 };
+      let n = 0;
+      for (const [k, v] of Object.entries(c)) {
+        const m = v - (less[k] || 0);
+        if (m > 0) { p[GROUP[k]] += m; n += m; }
+      }
+      return n ? { f: p.f / n, c: p.c / n, r: p.r / n, n } : null;
+    };
+    /* Facing an open, the small blind (out of position) and the seats with position on the opener play apart:
+       'vs open: SB' for the small blind; for HJ, CO and BTN each its own chart ('vs open: CO'…), or, for a hand that
+       seat saw fewer than SEAT_MIN times, the three seats' chart together ('vs open: IP'; seen: the seat's own
+       count). A hand the chart used saw only a few times is still read from it (gradeDecision then grades by the
+       pros at that seat, under 5): a chart of every seat would mix the small blind in. Data without these charts (an
+       older build) falls back to every seat but the big blind. */
+    if (spot === 'vs open: all' && lib.grids['vs open: SB']) {
+      const read = (name) => (lib.grids[name] && lib.grids[name][cls] ? mix(lib.grids[name][cls]) : null);
+      if (sn.pos === 'SB') { const g = read('vs open: SB'); return g ? { ...g, chart: 'vs open: SB' } : null; }
+      const seat = read(`vs open: ${sn.pos}`);
+      if (seat && seat.n >= SEAT_MIN) return { ...seat, chart: `vs open: ${sn.pos}` };
+      const ip = read('vs open: IP');
+      return ip ? { ...ip, chart: 'vs open: IP', seen: seat ? seat.n : 0 } : null;
     }
-    return n ? { f: p.f / n, c: p.c / n, r: p.r / n, n } : null;
+    const bbCell = spot === 'vs open: all' && lib.grids['vs open: BB'] ? lib.grids['vs open: BB'][cls] || {} : {};
+    const m = mix(cell, bbCell);
+    return m ? { ...m, chart: spot } : null;
   }
+  const SEAT_MIN = 5; // (the grades' own bar for a chart: tourney.js gradeDecision reads a chart that saw the hand 5 times)
 
   // Replay a finished hand from its saved actions: the hero's decisions with what each reference says.
   function replayEntry(lib, T, entry) {
@@ -1097,6 +1244,13 @@
         // what Pluribus's own choice cost there; the leak is what yours cost beyond it
         d.botLoss = node.t != null && node.l[node.t] != null ? node.l[node.t] : 0;
         if (d.evLoss != null) d.excess = r2(d.evLoss - d.botLoss);
+      }
+      // the practical layer for a call or a fold facing a bet after the flop: the hand as this run played it
+      if (sn.street > 0 && sn.toCall > 0 && (t.kind === 'c' || t.kind === 'f')) {
+        const tb = run.table;
+        const P = practical(lib, { id: `${entry.id}|${entry.i ?? ''}`, s: tb.start.map(toBB), bl: rec.bl, h: rec.h,
+          b: tb.board.join(''), a: tb.log }, sn.idx);
+        if (P && !P.multiway) d.prac = P;
       }
       return d;
     });
@@ -1210,7 +1364,8 @@
       review.push({ i: entry.i, id: entry.id, net: entry.net, netEV: entry.netEV, pluribusNet: entry.bot,
         pluribusEV: entry.botEV, base: entry.base, offRecordAt: entry.off,
         decisions: decisions.map(({ refs, g, botLoss, ...d }) => ({ ...d, pros: rcf3(refs.pros),
-          plu: refs.pluribus && !refs.pluribus.one ? { ...rcf3(refs.pluribus), n: refs.pluribus.n } : null })) });
+          plu: refs.pluribus && !refs.pluribus.one ? { ...rcf3(refs.pluribus), n: refs.pluribus.n, chart: refs.pluribus.chart,
+            ...(refs.pluribus.seen != null ? { seen: refs.pluribus.seen } : {}) } : null })) });
     }
     const sum = (k) => r2(T.hands.reduce((x, h) => x + h[k], 0));
     const dup = T.hands.map((h) => h.netEV - h.botEV);
@@ -1340,7 +1495,7 @@
   }
 
   const api = {
-    VERSION, CATEGORIES, library, tourneyCount, newTourney, playHand, finishHand, isOver, spotCategory, spotRefs, report,
+    VERSION, CATEGORIES, library, tourneyCount, newTourney, playHand, finishHand, isOver, spotCategory, spotRefs, report, practical, practicalVerdict,
     bustRate, needsRebuy, rebuy, disqualify,
     prosPolicy: (model) => prosPolicy(model),
     // internals, for tests/engine_check.js and the report

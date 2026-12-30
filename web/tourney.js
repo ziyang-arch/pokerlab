@@ -36,6 +36,16 @@ Object.assign(T.zh, {
   tMin: '最小',
   tErrMin: '至少要到 {x}', tErrMax: '最多 {x}', tErrIllegal: '现在不能这样打',
   tResult: '这一手 {x}', tResultEV: '按全下时的胜率算 {x}',
+  tCover: '其他人最多只能跟到 {c}：你多出的 {x} 没人能跟。全下时真正有风险的只有 {c}，多出的部分会退回给你。',
+  tAllinCover: '有效 {c}',
+  tReturned: '你全下的筹码里有 {x} 没人能跟，已经退回给你：只有别人跟得起的部分算输赢。',
+  tPlayedOut: '你弃牌之后，其他人由职业玩家模型接着打完了这一手（这一手已经离开了 Pluribus 的原始记录），怎么结束的见行动线和牌桌。',
+  tSimFrom: '以下是模拟',
+  rPrac: '实战：按职业玩家的统计范围，胜率 {eq}，跟注需要 {need}（跟注比弃牌 {ev}）{v}',
+  rPracV: { right: '✓', close: '≈ 差不多', wrong: '✗' },
+  rPracRiver: '；对手拿 {cards}，跟注{r}', rPracR: { 1: '会赢', 0: '会输', 0.5: '会平分' },
+  tOrigHead: '原始牌局里这一手是怎么打的',
+  tOrigNote: '这一手离开了原始记录，之后别人的动作是模拟的。下面是 Pluribus 和职业玩家当时真实的打法（包括 Pluribus 弃牌之后），原始记录里 Pluribus 这一手 {x}。',
   tReason: { showdown: '打到摊牌', uncontested: '其他人都弃牌了', herofold: '你弃牌了' },
   tNext: '下一手 →', tFinish: '看报告 →',
   tBroke: '筹码输光了（第 {i} 手）。可以重新买入 {s} 接着打，也可以就此结束，记为出局（DQ）。',
@@ -196,6 +206,16 @@ Object.assign(T.en, {
   tMin: 'min',
   tErrMin: 'At least {x}', tErrMax: 'At most {x}', tErrIllegal: 'Not allowed here',
   tResult: 'This hand {x}', tResultEV: 'All-in adjusted {x}',
+  tCover: 'The others can match at most {c}: the {x} beyond it cannot be called. All in, only {c} is at risk; the rest comes back to you.',
+  tAllinCover: '{c} effective',
+  tReturned: '{x} of your all-in could not be matched and came back to you: only what the others could match was at stake.',
+  tPlayedOut: 'After your fold the pros model played the others to the end (the hand had left Pluribus\'s record): the action line and the table show how it ended.',
+  tSimFrom: 'simulated from here',
+  rPrac: 'Practice: against the pros\' statistical range, equity {eq}, a call needs {need} (a call {ev} against folding) {v}',
+  rPracV: { right: '✓', close: '≈ close', wrong: '✗' },
+  rPracRiver: '; the opponent held {cards}, a call {r}', rPracR: { 1: 'wins', 0: 'loses', 0.5: 'splits' },
+  tOrigHead: 'How this hand was really played',
+  tOrigNote: 'This hand left the record, and the others\' play after that is simulated. Below is how Pluribus and the pros really played it (after a Pluribus fold too); in the record Pluribus made {x} on it.',
   tReason: { showdown: 'went to showdown', uncontested: 'everyone else folded', herofold: 'you folded' },
   tNext: 'Next hand →', tFinish: 'See the report →',
   tBroke: 'Out of chips (hand {i}). Buy in again for {s} and play on, or stop here, which counts as a disqualification (DQ).',
@@ -512,7 +532,7 @@ function trainFocus(tries = 50) {
 }
 
 /* ---------- drawing ---------- */
-const VIEW_HASH = { tourney: '#tourney', report: '#report', hands: '#hands' }; // (practice has none)
+const VIEW_HASH = { tourney: '#tourney', report: '#report', hands: '#hands', wiki: '#wiki' }; // (practice has none)
 function setView(v) {
   TOUR.view = v; save('view', v);
   TOUR.msg = null; TOUR.ask = null; TOUR.rmsg = null;
@@ -520,18 +540,20 @@ function setView(v) {
   $('tourney').hidden = v !== 'tourney';
   $('preport').hidden = v !== 'report';
   $('myhands').hidden = v !== 'hands'; // (my hands: web/hands.js)
+  $('wiki').hidden = v !== 'wiki'; // (knowledge: web/wiki.js)
   const hash = VIEW_HASH[v] || '';
   if (location.hash !== hash && history.replaceState) history.replaceState(null, '', hash || location.pathname + location.search);
-  const entered = v === 'tourney' ? tourneyEnter() : v === 'report' ? practiceEnter() : v === 'hands' ? handsEnter() : render();
+  const entered = v === 'tourney' ? tourneyEnter() : v === 'report' ? practiceEnter() : v === 'hands' ? handsEnter() : v === 'wiki' ? wikiEnter() : render();
   tourneyTabs();
   tourneyLive();
   return entered; // (the challenge and the report: a promise, settled once drawn)
 }
-/* Three tabs: practice, the challenge and my hands (web/hands.js, which names its tab). The practice report has none:
+/* Four tabs: practice, the challenge, my hands (web/hands.js) and knowledge (web/wiki.js), the last two named in their
+   own files. The practice report has none:
    it opens from My results (app.js statsReportLine) or #report, and while it is on show the practice tab stays lit,
    the way back to practice. */
 function tourneyTabs() {
-  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney'], ['hands', 'tab-hands', 'tabHands']]) {
+  for (const [v, id, key] of [['train', 'tab-train', 'tabTrain'], ['tourney', 'tab-tourney', 'tabTourney'], ['hands', 'tab-hands', 'tabHands'], ['wiki', 'tab-wiki', 'tabWiki']]) {
     const cur = TOUR.view === v || (v === 'train' && TOUR.view === 'report');
     $(id).textContent = t(key);
     $(id).classList.toggle('on', cur);
@@ -553,6 +575,7 @@ function tourneyBody() {
   document.body.classList.toggle('in-preport', TOUR.view === 'report');
   if (TOUR.view !== 'report') document.body.classList.remove('p-report-on');
   document.body.classList.toggle('in-hands', TOUR.view === 'hands'); // my hands (web/hands.js): a page of its own
+  document.body.classList.toggle('in-wiki', TOUR.view === 'wiki'); // knowledge (web/wiki.js): one too
   document.body.classList.toggle('t-page', on && !(TOUR.state === 'play' && TOUR.v));
   document.body.classList.toggle('t-report-on', on && TOUR.state === 'report' && !!TOUR.report && !!TOUR.lib && !TOUR.err);
 }
@@ -657,7 +680,7 @@ function viewRecord(v, heroStack = null) {
     s: v.names.map((_, s) => (s === v.hero && heroStack != null ? heroStack : 100)), // your chips carry over
     bl: v.names.map((_, s) => (s === 0 ? 0.5 : s === 1 ? 1 : 0)),
     sd: (v.result && v.result.showdown) || [],
-    // netAll is null when you folded off the record (the hand stops there): only your own result is known
+    // netAll is null when you folded off the record in a replay (the live hand plays on: engine playOut): only your own result is known
     net: (v.result && v.result.netAll) || v.names.map((_, s) => (s === v.hero && v.result ? v.result.net : null)),
   };
 }
@@ -674,7 +697,10 @@ function playHtml() {
   const rec = viewRecord(v, stack);
   // the table and the action line show the same moment, as in practice (app.js render)
   const upto = v.done ? null : v.log.length;
-  const opts = v.done ? { meta } : { pending: !!v.legal, street: v.street, meta };
+  // (the first action off the record by another player: your own move there is yours, not the model's)
+  const simAt = v.done && v.offAt != null ? v.log.findIndex((a, j) => j >= v.offAt && a[0] !== v.hero) : -1;
+  const sim = simAt >= 0 ? { [simAt]: ` <span class="tag">${t('tSimFrom')}</span>` } : {};
+  const opts = v.done ? { meta, notes: sim } : { pending: !!v.legal, street: v.street, meta };
   // this hand takes your last chip: the challenge ends with it
   const bust = v.done && stack != null && v.result && stack + (v.result.net || 0) <= 0.005;
   html += `<div class="play"><section id="t-hand" class="card-box table-box">${renderTable(rec, upto, opts)}</section>`
@@ -696,6 +722,9 @@ function moveHtml(L, { on = 'tact', form = 't-custom', amount = bb, least = 1, s
   let html = `<div class="facts"><span>${t('pot')} <b>${amount(L.pot)}</b></span><span>${t('toCall')} <b>${amount(L.toCall)}</b></span>`
     + `<span>${t('stack')} <b>${amount(L.stack)}</b></span></div>`;
   if (odds && L.toCall > 0) html += `<p class="hint">${t('potOdds', { p: Math.round((100 * L.call) / (L.pot + L.call)) })}</p>`;
+  // deeper than everyone left (your chips carried over; theirs are the record's): what an all-in really risks
+  const deep = L.kind && L.cover != null && L.maxTo > L.cover + 0.005;
+  if (deep) html += `<p class="hint">${t('tCover', { c: amount(L.cover), x: amount(r2(L.maxTo - L.cover)) })}</p>`;
   html += '<div class="actions">';
   if (!L.canCheck) html += `<button class="btn fold" data-${on}="fold">${t('bFold')}${kbd('F')}</button>`;
   if (L.canCheck) html += `<button class="btn passive" data-${on}="check">${t('bCheck')}${kbd('X')}</button>`;
@@ -707,10 +736,11 @@ function moveHtml(L, { on = 'tact', form = 't-custom', amount = bb, least = 1, s
     const list = ps.list.slice(0, -1).map((p) => ({ label: p.label, to: r2(Math.round(p.to / step) * step) })) // (its last is all in: below)
       .filter((p) => p.to >= L.minTo - 1e-9 && p.to < L.maxTo - 1e-9 && !seen.has(p.to) && seen.add(p.to));
     if (L.minTo < L.maxTo && !list.some((p) => Math.abs(p.to - L.minTo) < 1e-9)) list.unshift({ label: t('tMin'), to: L.minTo });
-    list.push({ label: t('allin'), to: L.maxTo });
+    list.push({ label: t('allin'), to: L.maxTo, note: deep ? t('tAllinCover', { c: amount(L.cover) }) : '' });
     html += `<div class="sizes-label">${t(L.kind === 'bet' ? 'betSizes' : 'raiseSizes')}</div><div class="sizes">`;
     list.forEach((p, k) => {
-      html += `<button class="size" data-${on}="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span><small>${amount(p.to)}</small>${k < 9 ? kbd(k + 1) : ''}</button>`;
+      html += `<button class="size" data-${on}="${L.kind}" data-to="${p.to}" title="${k + 1}"><span>${esc(p.label)}</span>`
+        + `<small>${amount(p.to)}${p.note ? ` · ${esc(p.note)}` : ''}</small>${k < 9 ? kbd(k + 1) : ''}</button>`;
     });
     // any size to the cent; the engine checks it and says why it cannot be played (novalidate: not the browser)
     html += `</div><form class="custom" id="${form}" novalidate><input id="${form}-bb" type="number" inputmode="decimal" step="any" min="${L.minTo}" max="${L.maxTo}" placeholder="${hint}"`
@@ -728,12 +758,24 @@ function moveKey(e, panel, on = 'tact') {
   if (b) { e.preventDefault(); b.click(); }
 }
 
+/* After a hand that left the record: the hand as it was really played (the record has every seat's actions to the end,
+   after a Pluribus fold too, and every result), folded away under the result. */
+function origHtml(v) {
+  const rec = v.offAt != null && TOUR.lib ? TOUR.lib.byId.get(v.id) : null;
+  if (!rec) return '';
+  return `<details class="t-orig"><summary>${t('tOrigHead')}</summary><p class="note">${t('tOrigNote', { x: sgn(rec.net[rec.hero]) })}</p>`
+    + `<div class="log">${renderHand(rec, null, { head: false })}</div></details>`;
+}
 function resultHtml(v, last, bustAt = null) {
   const r = v.result || {};
   const net = r.net || 0;
   let html = `<div class="verdict ${net > 0 ? 'ok' : net < 0 ? 'bad' : 'mix'}" tabindex="-1">${t('tResult', { x: sgn(net) })}`
     + `${r.reason && t('tReason')[r.reason] ? ` · ${t('tReason')[r.reason]}` : ''}</div>`;
   if (r.netEV != null && Math.abs(r.netEV - net) >= 0.01) html += `<p class="cmp">${t('tResultEV', { x: sgn(r.netEV) })}</p>`;
+  if (r.returned > 0) html += `<p class="note">${t('tReturned', { x: bb(r.returned) })}</p>`;
+  // your fold off the record: the others played on (engine playOut) to show how the hand ended
+  if (v.foldAt != null && v.offAt != null && v.offAt <= v.foldAt && v.log.length > v.foldAt + 1) html += `<p class="note">${t('tPlayedOut')}</p>`;
+  html += origHtml(v);
   if (bustAt != null && last) html += `<div class="verdict bad">${t('tBrokeLast')}</div>`;
   if (bustAt != null && !last) { // out of chips with hands left: buy in again, or stop (DQ)
     const s0 = bb(TOUR.T.stack0);
@@ -835,6 +877,13 @@ function decisionHtml(d, stack = null) {
   }
   line += ` · <span class="tl-why">${esc(gradeReason(d, g))}</span>`;
   if (d.onRecord && d.followed === false) line += ` <span class="tag">${t('rLeft')}</span>`;
+  // the second layer, beside GTO's (app.js renderLayers): against the range the pros' statistics give the opponent
+  const P = d.prac;
+  const v = P && PokerEngine.practicalVerdict ? PokerEngine.practicalVerdict(P, d.you[0]) : null;
+  if (v) {
+    line += `<div class="small tl-why">${esc(t('rPrac', { eq: pct(P.eq), need: pct(P.need), ev: sgn(P.ev), v: t('rPracV')[v] }))}`
+      + `${P.actual && P.actual.win != null ? t('rPracRiver', { cards: cardsHtml(P.actual.hole), r: t('rPracR')[P.actual.win] }) : ''}</div>`;
+  }
   return `<li>${line}</li>`;
 }
 

@@ -295,17 +295,22 @@ for (const h of main.hands) {
     if (E._.preflopSpot(sn) !== spot) fail(`${at}: engine spot ${E._.preflopSpot(sn)} vs quiz ${q[5]}`);
     const cls = E._.handClass(h.h[h.hero]);
     let cell = spot && main.grids[spot] ? main.grids[spot][cls] : null;
-    if (cell && spot === 'vs open: all') {
-      const less = bbG[cls] || {};
-      cell = Object.fromEntries(Object.entries(cell).map(([k, v]) => [k, v - (less[k] || 0)]).filter(([, v]) => v > 0));
+    let chart = spot;
+    // facing an open: the small blind's chart; HJ, CO and BTN each their own for a hand it saw 5 times, else the three
+    // seats' together (the big blind has its own spot)
+    if (spot === 'vs open: all') {
+      const seatCell = main.grids[`vs open: ${sn.pos}`] ? main.grids[`vs open: ${sn.pos}`][cls] : null;
+      chart = sn.pos === 'SB' ? 'vs open: SB' : seatCell && Object.values(seatCell).reduce((x, y) => x + y, 0) >= 5 ? `vs open: ${sn.pos}` : 'vs open: IP';
+      cell = main.grids[chart] ? main.grids[chart][cls] || null : null;
     }
     const n = cell ? Object.values(cell).reduce((x, y) => x + y, 0) : 0;
     if (!n !== !r.plu) fail(`${at}: chart ${spot} cell ${JSON.stringify(cell)}, plu ${JSON.stringify(r.plu)}`);
+    if (r.plu && r.plu.chart !== chart) fail(`${at}: chart ${r.plu.chart}, expected ${chart}`);
     if (r.plu) {
       refCharts++;
       const off = (k) => Math.abs(r.plu[k] - Object.entries(cell).filter(([a]) => GRP[a] === k).reduce((x, [, v]) => x + v, 0) / n) > 0.0006;
       if (r.plu.n !== n || ['r', 'c', 'f'].some(off)) fail(`${at}: chart mix ${JSON.stringify(r.plu)} from ${JSON.stringify(cell)}`);
-      const U = chartUse[spot] || (chartUse[spot] = { n: 0, chart: { r: 0, c: 0, f: 0 }, rec: { r: 0, c: 0, f: 0 } });
+      const U = chartUse[chart] || (chartUse[chart] = { n: 0, chart: { r: 0, c: 0, f: 0 }, rec: { r: 0, c: 0, f: 0 } });
       U.n++;
       for (const k of 'rcf') U.chart[k] += r.plu[k];
       U.rec[GRP[h.a[q[0]][2]]]++;
@@ -313,11 +318,14 @@ for (const h of main.hands) {
   }
 }
 const pc3 = (m, n) => ['r', 'c', 'f'].map((k) => (100 * m[k] / n).toFixed(1)).join('/');
+/* A chart read for every hand it covers is, averaged over those quiz spots, what Pluribus did there. The three in-position
+   seats' chart is read only for hands one seat saw fewer than 5 times, so there it averages the other two seats in too:
+   it is held to 3 points. */
 for (const [spot, U] of Object.entries(chartUse)) {
   const gap = Math.max(...['r', 'c', 'f'].map((k) => Math.abs(U.chart[k] - U.rec[k]) / U.n));
-  if (gap > 0.005) fail(`chart ${spot} at its ${U.n} quiz spots: average r/c/f ${pc3(U.chart, U.n)}, Pluribus did ${pc3(U.rec, U.n)}`);
+  if (gap > (spot === 'vs open: IP' ? 0.03 : 0.005)) fail(`chart ${spot} at its ${U.n} quiz spots: average r/c/f ${pc3(U.chart, U.n)}, Pluribus did ${pc3(U.rec, U.n)}`);
 }
-if (!chartUse['vs open: all'] || !chartUse['vs 3-bet: as opener'] || notOpener < 1) fail('no spots to check the charts at');
+if (!chartUse['vs open: SB'] || !chartUse['vs open: IP'] || !chartUse['vs open: BTN'] || !chartUse['vs 3-bet: as opener'] || notOpener < 1) fail('no spots to check the charts at');
 console.log(`charts at the quiz spots they are used at, average r/c/f against what Pluribus did there: ${Object.entries(chartUse)
   .map(([s, U]) => `${s} (${U.n}) ${pc3(U.chart, U.n)} vs ${pc3(U.rec, U.n)}`).join('; ')}; ${notOpener} spots named 'vs 3-bet: as opener' for a seat that did not open get no chart`);
 let refDecisions = 0;
@@ -336,6 +344,39 @@ for (const RR of [R, RP]) {
 }
 if (refDecisions < 100) fail(`only ${refDecisions} challenge decisions to compare spotRefs with`);
 console.log(`spotRefs at ${refSpots} quiz spots (${refCharts} with Pluribus's chart) and at ${refDecisions} challenge decisions on the record`);
+
+// 7. The practical layer (PokerEngine.practical) at the first 300 heads-up postflop quiz spots facing a bet: an equity
+// and a range that add up, the price of a call, and on the river this time's result as the cards say; one spot fixed.
+{
+  let n = 0;
+  let river = 0;
+  for (const h of main.hands) {
+    for (const q of h.q) {
+      if (n >= 300) break;
+      const a = h.a[q[0]];
+      if (a[1] === 0 || !(q[2] > 0)) continue;
+      const P = E.practical(lib, h, q[0]);
+      if (!P || P.multiway) continue;
+      n++;
+      const at = `${h.id} action ${q[0]}`;
+      const tot = Object.values(P.groups).reduce((x, y) => x + y, 0);
+      if (!(P.eq >= 0 && P.eq <= 1) || Math.abs(tot - 1) > 0.01) fail(`${at}: practical eq ${P.eq}, groups sum ${tot}`);
+      if (Math.abs(P.need - P.call / (P.pot + P.call)) > 0.001) fail(`${at}: practical need ${P.need} vs ${P.call}/(${P.pot}+${P.call})`);
+      if (P.street === 3 && P.actual) {
+        river++;
+        const board = split(h.b);
+        const me = evalCards([...split(h.h[h.hero]), ...board]);
+        const him = evalCards([...split(P.actual.hole), ...board]);
+        const win = me > him ? 1 : me === him ? 0.5 : 0;
+        if (P.actual.win !== win) fail(`${at}: practical says a call ${P.actual.win}, the cards ${win}`);
+      }
+    }
+  }
+  const P = E.practical(lib, lib.byId.get('100/37'), 12);
+  if (!P || P.eq !== 0.294 || P.need !== 0.25 || P.ev !== 0.89 || !P.actual || P.actual.win !== 1) fail(`practical 100/37 action 12: ${JSON.stringify(P)}`);
+  if (E.practicalVerdict(P, 'call') !== 'right' || E.practicalVerdict(P, 'fold') !== 'wrong') fail('practicalVerdict 100/37');
+  console.log(`practical layer at ${n} heads-up spots facing a bet (${river} on the river) adds up`);
+}
 
 if (fails.length) {
   console.error(`${fails.length} failures`);

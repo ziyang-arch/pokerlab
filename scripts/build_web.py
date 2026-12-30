@@ -44,7 +44,7 @@ ASSET_LINK = re.compile(r'"(web/[\w.-]+\.(?:js|css))(\?v=[0-9a-f]+)?"')  # every
 RANK_CHAR = {v: r for r, v in VALUE.items()}
 KINDS = {"fold": "f", "check": "x", "call": "c", "bet": "b", "raise": "r"}
 PREFLOP_GRIDS = ["RFI UTG", "RFI HJ", "RFI CO", "RFI BTN", "RFI SB", "vs open: BB", "vs open: all",
-                 "vs 3-bet: as opener"]
+                 "vs open: SB", "vs open: IP", "vs open: HJ", "vs open: CO", "vs open: BTN", "vs 3-bet: as opener"]
 
 
 def r2(x: float) -> float:
