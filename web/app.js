@@ -36,7 +36,9 @@ const T = {
     title: '扑克 AI 训练场',
     tagline: '坐在超人 AI 的座位上做决定，再看它当时是怎么打的。',
     home: '← 主页', homeTitle: '回到我的个人主页',
-    lblBot: 'AI', lblStreet: '街', lblMode: '模式',
+    lblBot: '对象', lblStreet: '街', lblMode: '模式',
+    prosGroup: '{bot} 牌局里的职业玩家（数据里的化名）', proOpt: '{n} 手 · 入池 {v}% · 加注 {p}%',
+    gtoMissingPro: '这一手没有 GTO 解：求解器只算了 {of} 的决定。',
     s_all: '全部', s_preflop: '翻前', s_flop: '翻牌', s_turn: '转牌', s_river: '河牌', s_postflop: '翻后',
     m_random: '随机练习', m_mistakes: '错题本（{n}）', m_gto: '有 GTO 解的题（{n}）',
     loading: '加载中…',
@@ -200,7 +202,9 @@ const T = {
     title: 'Poker AI trainer',
     tagline: "Sit in a superhuman AI's seat, decide, then see what it did.",
     home: '← Home', homeTitle: 'Back to my homepage',
-    lblBot: 'AI', lblStreet: 'Street', lblMode: 'Mode',
+    lblBot: 'Player', lblStreet: 'Street', lblMode: 'Mode',
+    prosGroup: "The pros in {bot}'s games (the data's pseudonyms)", proOpt: '{n} hands · VPIP {v}% · PFR {p}%',
+    gtoMissingPro: 'No GTO answer: the solver ran on the decisions of {of} only.',
     s_all: 'All', s_preflop: 'Preflop', s_flop: 'Flop', s_turn: 'Turn', s_river: 'River', s_postflop: 'Postflop',
     m_random: 'Random', m_mistakes: 'Mistakes ({n})', m_gto: 'Spots with a GTO answer ({n})',
     loading: 'Loading…',
@@ -1422,7 +1426,7 @@ function renderStudy(d, h, q, A = S.ans, buttons = true) {
   const cls = handClass(h.h[h.hero]);
   let html = '';
   if (A.gto) html += renderGto(d, h, A);
-  else if (a[1] > 0) html += `<p class="note gto-missing">${t('gtoMissing')}</p>`;
+  else if (a[1] > 0) html += `<p class="note gto-missing">${d.of ? t('gtoMissingPro', { of: d.of }) : t('gtoMissing')}</p>`;
   html += renderLayers(h, q, A);
   html += renderAnalysis(d, h, q, A);
   let mr = '';
@@ -1724,17 +1728,26 @@ function renderStatic() {
   $('strength').innerHTML = `<option value="all"${S.strength === 'all' ? ' selected' : ''}>${t('st_all')}</option>`
     + `<optgroup label="${t('stPre')}">${PRE_GROUPS.map(gopt).join('')}</optgroup>`
     + `<optgroup label="${t('stPost')}">${POST_GROUPS.map(gopt).join('')}</optgroup>`;
-  $('bot').innerHTML = S.index.map((e) => {
-    const fmt = lang === 'zh' ? (e.key === 'pluribus' ? '6 人桌 · 100bb' : '单挑 · 200bb') : e.format;
-    return `<option value="${e.key}"${e.key === S.bot ? ' selected' : ''}>${esc(e.bot)} · ${esc(fmt)}</option>`;
-  }).join('');
+  /* The bots, then the human pros of their games (index.json group 'pros', from scripts/build_web.py build_pros),
+     each with how much of their play there is and how loose it is */
+  const loc = lang === 'zh' ? 'zh-CN' : 'en';
+  const botOpt = (e) => {
+    const what = e.group === 'pros'
+      ? t('proOpt', { n: e.style.hands.toLocaleString(loc), v: Math.round(100 * e.style.vpip), p: Math.round(100 * e.style.pfr) })
+      : lang === 'zh' ? (e.format === '6-max, 100bb' ? '6 人桌 · 100bb' : '单挑 · 200bb') : e.format;
+    return `<option value="${e.key}"${e.key === S.bot ? ' selected' : ''}>${esc(e.bot)} · ${esc(what)}</option>`;
+  };
+  const pros = S.index.filter((e) => e.group === 'pros');
+  $('bot').innerHTML = S.index.filter((e) => e.group !== 'pros').map(botOpt).join('')
+    + (pros.length ? `<optgroup label="${esc(t('prosGroup', { bot: pros[0].of }))}">${pros.map(botOpt).join('')}</optgroup>` : '');
   $('street').innerHTML = S.format === 'hand'
     ? Object.keys(HAND_STREETS).map((k) => `<option value="${k}"${k === S.handStreet ? ' selected' : ''}>${t(`hs_${k}`)}</option>`).join('')
     : Object.keys(STREET_SETS).map((k) => `<option value="${k}"${k === S.street ? ' selected' : ''}>${t(`s_${k}`)}</option>`).join('');
   const nm = (mistakes()[S.bot] || []).length;
   $('mode').innerHTML = `<option value="random"${S.mode === 'random' ? ' selected' : ''}>${t('m_random')}</option>`
     + `<option value="mistakes"${S.mode === 'mistakes' ? ' selected' : ''}>${t('m_mistakes', { n: nm })}</option>`
-    + `<option value="gto"${S.mode === 'gto' ? ' selected' : ''}>${t('m_gto', { n: (S.data[S.bot] || {}).gtoCount || 0 })}</option>`;
+    + (S.data[S.bot] && !S.data[S.bot].gtoCount && S.mode !== 'gto' ? '' // (a pro's hands: no GTO answers)
+      : `<option value="gto"${S.mode === 'gto' ? ' selected' : ''}>${t('m_gto', { n: (S.data[S.bot] || {}).gtoCount || 0 })}</option>`);
   $('lbl-format').textContent = t('lblFormat');
   $('format').innerHTML = ['hand', 'spot']
     .map((k) => `<option value="${k}"${k === S.format ? ' selected' : ''}>${t(`f_${k}`)}</option>`).join('');

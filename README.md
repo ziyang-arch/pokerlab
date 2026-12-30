@@ -23,6 +23,11 @@ top pair, draws, air and so on), and every answer comes with an analysis: what t
 odds, its equity against the opponent's range where there is a GTO answer, its outs and the chance of
 hitting them, the minimum defence frequency, and plain-language reasons for GTO's and the bot's choice.
 Libratus's and Claudico's logs were never released (see [docs/ai-hand-datasets.md](docs/ai-hand-datasets.md)).
+The page can also put you in the seat of one of the 11 human pros at Pluribus's tables with at least 1,300
+hands, under the pseudonyms the release gives them (MrBlue, MrOrange, Bill and so on; the names behind them
+were not published), to feel how their styles differ (VPIP 21-32%): each has a quiz of their own decisions,
+with their own preflop charts, but no GTO answers (the solver ran on Pluribus's decisions only). They are
+built with the Pluribus data (`python3 scripts/build_web.py`, or `--pros` for them alone).
 
 ![Where Pluribus and the pros differ](analysis/pluribus/key_stats.png)
 

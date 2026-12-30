@@ -26,12 +26,13 @@ import json
 import random
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from pokerlab import gto, handtype, oppmodel, phh  # noqa: E402
+from pokerlab import gto, handtype, oppmodel, phh, stats  # noqa: E402
 from pokerlab.datasets import BOTS  # noqa: E402
 from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
@@ -160,6 +161,64 @@ def build(key: str, max_hands: int | None, seed: int) -> tuple[dict, dict | None
     return data, (build_sim(bot, hands, rest) if key == "pluribus" else None)
 
 
+# The human pros of Pluribus's games (5 humans and Pluribus at each table), under the pseudonyms the release gives
+# them (Tarantino characters: MrBlue, Bill, ...). Each one with enough hands is a practice subject of its own.
+PRO_MIN_HANDS = 1300
+
+
+def pro_key(name: str) -> str:
+    return "pro-" + re.sub(r"[^a-z0-9]+", "", name.lower())
+
+
+def build_pros(bot, hands: list[phh.Hand]) -> list[dict]:
+    """A quiz file for each pro in the bot's hands with at least PRO_MIN_HANDS of them: the same export as the
+    bot's, from the pro's seat, with the pro's own preflop charts and style. No GTO answers: the solver ran on
+    the bot's decisions only."""
+    seen = Counter(p for h in hands for p in h.players if p != bot.name)
+    out = []
+    for name, n in seen.most_common():
+        if n < PRO_MIN_HANDS:
+            continue
+        P = stats.profile(hands, lambda p, name=name: p == name)
+        grids = {g: {c: dict(f) for c, f in cells.items()} for g, cells in P.grids.items()}
+        recs = []
+        for h in hands:
+            hero = h.seat_of(name)
+            if hero is not None:
+                rec = export_hand(h, hero, grids)
+                if rec:
+                    recs.append(rec)
+        share = lambda spot, yes: round(P.spot(spot)[yes] / max(1, sum(P.spot(spot).values())), 3)
+        out.append({
+            "bot": name,
+            "key": pro_key(name),
+            "format": "6-max, 100bb",
+            "of": bot.name,  # whose games
+            "hands_total": len(recs),
+            "hands": recs,
+            "grids": {g: grids[g] for g in PREFLOP_GRIDS if g in grids},
+            "style": {"hands": n, "vpip": share("VPIP", "yes"), "pfr": share("PFR", "yes"),
+                      "afq": share("postflop AFq", "agg")},
+        })
+    return out
+
+
+def write_pros(index: list[dict]) -> set[str]:
+    """Write the pros' quiz files (build_pros) and add their lines to index.json's list; their file names back."""
+    bot = BOTS["pluribus"]
+    stems = set()
+    for data in build_pros(bot, bot.load()):
+        path = OUT / f"{data['key']}.json"
+        path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+        n_q = sum(len(h["q"]) for h in data["hands"])
+        print(f"{data['key']}: {data['bot']}, {len(data['hands']):,} hands, {n_q:,} decisions -> "
+              f"{path.relative_to(ROOT)} ({path.stat().st_size / 1e6:.1f} MB)")
+        index.append({"key": data["key"], "bot": data["bot"], "format": data["format"], "file": f"data/{data['key']}.json",
+                      "group": "pros", "of": data["of"], "style": data["style"]})
+        stems.add(data["key"])
+    return stems
+
+
 # Tracker stats (pokerlab/stats.py) the challenge report compares you with.
 REF_SPOTS = ["VPIP", "PFR", "RFI UTG", "RFI HJ", "RFI CO", "RFI BTN", "RFI SB", "vs open: all", "vs open: BB",
              "vs 3-bet: as opener", "vs 4-bet", "flop c-bet", "turn barrel", "donk flop", "donk turn",
@@ -233,8 +292,18 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--stamp", action="store_true",
                     help="only refresh the version stamps (run after editing web/app.js or web/style.css)")
+    ap.add_argument("--pros", action="store_true",
+                    help="only the pros' quiz files (web/data/pro-*.json); the other datasets stay as they are")
     args = ap.parse_args()
     if args.stamp:
+        stamp()
+        return
+    if args.pros:
+        index = [e for e in json.loads((OUT / "index.json").read_text()) if e.get("group") != "pros"]
+        for stale in OUT.glob("pro-*.json"):
+            stale.unlink()
+        write_pros(index)
+        (OUT / "index.json").write_text(json.dumps(index, indent=1))
         stamp()
         return
 
@@ -257,7 +326,7 @@ def main() -> None:
             print(f"{key} challenge mode: {len(sim['hands']):,} more hands and the pros model -> "
                   f"{sim_path.relative_to(ROOT)} ({sim_path.stat().st_size / 1e6:.1f} MB)")
         index.append(entry)
-    produced = set(keys) | {f"{k}-sim" for k in keys}
+    produced = set(keys) | {f"{k}-sim" for k in keys} | write_pros(index)
     for stale in OUT.glob("*.json"):
         if stale.stem not in produced and stale.name != "index.json":
             stale.unlink()

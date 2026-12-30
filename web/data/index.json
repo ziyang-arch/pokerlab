@@ -7,5 +7,170 @@
   "sim": "data/pluribus-sim.json",
   "v": "51079f39cc",
   "simv": "5503c3ff13"
+ },
+ {
+  "key": "pro-mrblue",
+  "bot": "MrBlue",
+  "format": "6-max, 100bb",
+  "file": "data/pro-mrblue.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 9121,
+   "vpip": 0.321,
+   "pfr": 0.192,
+   "afq": 0.22
+  },
+  "v": "e920384d81"
+ },
+ {
+  "key": "pro-mrorange",
+  "bot": "MrOrange",
+  "format": "6-max, 100bb",
+  "file": "data/pro-mrorange.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 7512,
+   "vpip": 0.211,
+   "pfr": 0.145,
+   "afq": 0.229
+  },
+  "v": "b4f536fa93"
+ },
+ {
+  "key": "pro-bill",
+  "bot": "Bill",
+  "format": "6-max, 100bb",
+  "file": "data/pro-bill.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 6713,
+   "vpip": 0.279,
+   "pfr": 0.202,
+   "afq": 0.283
+  },
+  "v": "3eb2122c6f"
+ },
+ {
+  "key": "pro-mrpink",
+  "bot": "MrPink",
+  "format": "6-max, 100bb",
+  "file": "data/pro-mrpink.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 6055,
+   "vpip": 0.267,
+   "pfr": 0.177,
+   "afq": 0.297
+  },
+  "v": "2302aa8e39"
+ },
+ {
+  "key": "pro-eddie",
+  "bot": "Eddie",
+  "format": "6-max, 100bb",
+  "file": "data/pro-eddie.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 5510,
+   "vpip": 0.277,
+   "pfr": 0.179,
+   "afq": 0.289
+  },
+  "v": "3b542c5402"
+ },
+ {
+  "key": "pro-mrwhite",
+  "bot": "MrWhite",
+  "format": "6-max, 100bb",
+  "file": "data/pro-mrwhite.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 4483,
+   "vpip": 0.264,
+   "pfr": 0.174,
+   "afq": 0.218
+  },
+  "v": "d2729c78bc"
+ },
+ {
+  "key": "pro-mrblonde",
+  "bot": "MrBlonde",
+  "format": "6-max, 100bb",
+  "file": "data/pro-mrblonde.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 2560,
+   "vpip": 0.23,
+   "pfr": 0.172,
+   "afq": 0.204
+  },
+  "v": "252ac21c24"
+ },
+ {
+  "key": "pro-budd",
+  "bot": "Budd",
+  "format": "6-max, 100bb",
+  "file": "data/pro-budd.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 2509,
+   "vpip": 0.255,
+   "pfr": 0.184,
+   "afq": 0.284
+  },
+  "v": "c0a2d1b0f8"
+ },
+ {
+  "key": "pro-joe",
+  "bot": "Joe",
+  "format": "6-max, 100bb",
+  "file": "data/pro-joe.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 1535,
+   "vpip": 0.227,
+   "pfr": 0.176,
+   "afq": 0.297
+  },
+  "v": "924e4972e5"
+ },
+ {
+  "key": "pro-mrbrown",
+  "bot": "MrBrown",
+  "format": "6-max, 100bb",
+  "file": "data/pro-mrbrown.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 1378,
+   "vpip": 0.259,
+   "pfr": 0.158,
+   "afq": 0.238
+  },
+  "v": "7a4a37066c"
+ },
+ {
+  "key": "pro-hattori",
+  "bot": "Hattori",
+  "format": "6-max, 100bb",
+  "file": "data/pro-hattori.json",
+  "group": "pros",
+  "of": "Pluribus",
+  "style": {
+   "hands": 1365,
+   "vpip": 0.271,
+   "pfr": 0.185,
+   "afq": 0.24
+  },
+  "v": "b095133ed9"
  }
 ]
