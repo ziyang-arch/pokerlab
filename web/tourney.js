@@ -102,7 +102,11 @@ Object.assign(T.zh, {
   actNames: { r: '下注加注', c: '跟注或过牌', f: '弃牌' },
   rLeaksNote: '前面带 EV 的几条，是按 GTO 实际少赢的筹码排的，只算还在牌谱上的单挑翻后决定，并减去了 Pluribus 在同样决定上的损失。'
     + '后面的几条是频率偏离：z 越大越确定，但不一定亏钱。“和职业玩家群体比”的那几条只说明你和人类职业玩家的平均打法不同，不代表应该照着改。',
-  rReview: '逐手回顾', rReviewSum: '第 {i} 手：你 {a}，Pluribus {b}', rLeft: '你在这里换了打法，之后对手由模型来打',
+  rReview: '逐手回顾', rReviewSum: '第 {i} 手{cards}：你\u00a0{a}，Pluribus\u00a0{b}', rLeft: '你在这里换了打法，之后对手由模型来打',
+  // what each hand was: your seat, the board, the opponents who played and their cards (reviewSeenHtml), the whole hand
+  rSeat: '位置 {pos}', rBoard: '公共牌 {cards}', rOpp: '对手\u00a0{list}', rOppNone: '没有对手入池', rFate: '（{x}）',
+  rFoldAt: ['翻前弃牌', '翻牌弃牌', '转牌弃牌', '河牌弃牌'], rShowWon: '摊牌赢了', rShowLost: '摊牌输了', rTook: '赢下底池',
+  rWhole: '整手牌', rWholeSr: '：第 {i} 手', rHoles: '底牌',
   rYou: '你', rGto: 'GTO', rEvLoss: '少赢 {x}', rNoDecisions: '这一手你没有做决定。',
   rBack: '← 回大厅', rAgain: '再打一场',
   rPartial: '详细的风格报告（数据统计、频率对比、漏洞）还在做；现在先显示分数和每手的结果。',
@@ -271,7 +275,10 @@ Object.assign(T.en, {
   actNames: { r: 'bet or raise', c: 'call or check', f: 'fold' },
   rLeaksNote: 'The leaks with an EV are ranked by the chips GTO says you gave up, counting heads-up postflop decisions still on the record, minus what Pluribus gave up on the same decisions. '
     + 'The others are frequency gaps: a bigger z is surer, but a gap does not always cost chips. A gap "vs. the pros as a group" only says you play unlike the average human pro, not that you should copy them.',
-  rReview: 'Hand by hand', rReviewSum: 'Hand {i}: you {a}, Pluribus {b}', rLeft: 'you played differently here; the model played the others from then on',
+  rReview: 'Hand by hand', rReviewSum: 'Hand {i}{cards}: you\u00a0{a}, Pluribus\u00a0{b}', rLeft: 'you played differently here; the model played the others from then on',
+  rSeat: 'Seat {pos}', rBoard: 'Board {cards}', rOpp: 'vs\u00a0{list}', rOppNone: 'no opponent played', rFate: ' ({x})',
+  rFoldAt: ['folded preflop', 'folded on the flop', 'folded on the turn', 'folded on the river'], rShowWon: 'won at showdown', rShowLost: 'lost at showdown', rTook: 'took the pot',
+  rWhole: 'The whole hand', rWholeSr: ': hand {i}', rHoles: 'Hole cards',
   rYou: 'you', rGto: 'GTO', rEvLoss: '{x} lost', rNoDecisions: 'You made no decision in this hand.',
   rBack: '← Lobby', rAgain: 'Play another',
   rPartial: 'The full style report (stats, frequencies, leaks) is still being built; for now, the scores and each hand\'s result.',
@@ -885,6 +892,55 @@ function decisionHtml(d, stack = null) {
       + `${P.actual && P.actual.win != null ? t('rPracRiver', { cards: cardsHtml(P.actual.hole), r: t('rPracR')[P.actual.win] }) : ''}</div>`;
   }
   return `<li>${line}</li>`;
+}
+
+/* A finished hand as you saw it at the table: the engine's view at its end, replayed from the challenge's seed and your
+   saved actions against the model it was played against (engine playHand, on a one-hand copy of the challenge; with
+   playOut, as live, so after your fold the others play on). Null if it cannot be replayed. Kept per saved hand. */
+const RV_CACHE = new WeakMap();
+function reviewView(T, e) {
+  if (!e || !e.id || !Array.isArray(e.acts) || !TOUR.lib || !TOUR.lib.byId.has(e.id)) return null;
+  if (RV_CACHE.has(e)) return RV_CACHE.get(e);
+  let v = null;
+  try {
+    const one = { seed: T.seed, ids: [e.id], i: 0, busted: false, broke: false, stack: e.stack ?? null,
+      cur: { id: e.id, acts: e.acts.map((a) => a.slice()), mv: e.mv ?? 1 } }; // (no mv: version 1, as the engine's report reads it)
+    const run = PokerEngine.playHand(TOUR.lib, one);
+    v = run && run.done ? run.view() : null;
+  } catch { v = null; }
+  RV_CACHE.set(e, v);
+  return v;
+}
+/* Under a hand in the review: your seat, the board as far as it went, and the opponents who played (any action but a
+   fold) with their cards and how their hand ended. Everything is over by the report, so it gives nothing away. */
+function reviewSeenHtml(v) {
+  const pos = positions(v.names.length);
+  const r = v.result || {};
+  const sd = new Map((r.showdown || []).map((x) => [x[0], x[3]])); // seat -> 1 if it won at showdown
+  const parts = [t('rSeat', { pos: pos[v.hero] })];
+  if (v.board) parts.push(t('rBoard', { cards: cardsHtml(v.board) }));
+  const opps = v.names.map((_, s) => s).filter((s) => s !== v.hero && v.log.some((a) => a[0] === s && a[2] !== 'f'));
+  const list = opps.map((s) => {
+    const f = v.log.find((a) => a[0] === s && a[2] === 'f');
+    const fate = f ? t('rFoldAt')[f[1]] : sd.has(s) ? t(sd.get(s) ? 'rShowWon' : 'rShowLost') : t('rTook');
+    return `<span class="pr-opp" title="${esc(v.names[s])}">${pos[s]} ${cardsHtml(v.holes[s])}<span class="muted">${esc(t('rFate', { x: fate }))}</span></span>`;
+  });
+  parts.push(list.length ? t('rOpp', { list: list.join(lang === 'zh' ? '，' : ', ') }) : t('rOppNone'));
+  return parts.join(' · ');
+}
+/* 整手牌: every seat's hole cards, then the action line with the showdown and the result, as the table showed it when
+   the hand was over (the first move the model made for the others marked), and how the hand was really played if it
+   left the record. Closed on screen; not printed (style.css .pr-hand). */
+function reviewWholeHtml(v, stack, i) {
+  const rec = viewRecord(v, stack);
+  const pos = positions(v.names.length);
+  const holes = rec.p.map((nm, s) => `<li class="${s === v.hero ? 'hero' : ''}" title="${esc(nm)}"><span class="pos">${pos[s]}</span>`
+    + `${cardsHtml(v.holes[s])}</li>`).join('');
+  const simAt = v.offAt != null ? v.log.findIndex((a, j) => j >= v.offAt && a[0] !== v.hero) : -1;
+  const notes = simAt >= 0 ? { [simAt]: ` <span class="tag">${t('tSimFrom')}</span>` } : {};
+  return `<details class="pr-hand"><summary>${t('rWhole')}<span class="sr-only">${esc(t('rWholeSr', { i }))}</span></summary>`
+    + `<div class="pr-hand-body"><section class="street"><header><span class="sname">${t('rHoles')}</span></header>`
+    + `<ol class="acts">${holes}</ol></section>${renderHand(rec, null, { head: false, notes })}${origHtml(v)}</div></details>`;
 }
 
 /* ---------- the report: a grade for every decision and every hand ---------- */
@@ -1527,13 +1583,16 @@ function reportHtml(T, R, at = null) {
       const s0 = hs[k] && hs[k].stack != null ? hs[k].stack : null; // your chips when the hand started
       const id = `t-hand-${(h.i ?? k) + 1}`; // the timeline opens a hand by this id
       const diff = (h.net || 0) - (h.pluribusNet || 0);
-      const label = `<span>${t('rReviewSum', { i: (h.i ?? k) + 1, a: sgn(h.net || 0), b: sgn(h.pluribusNet || 0) })}</span>`;
+      const v = hs[k] && hs[k].id === h.id ? reviewView(T, hs[k]) : null; // the hand as it was dealt and played
+      const cards = v ? ` ${cardsHtml(v.holes[v.hero])}` : '';
+      const label = `<span>${t('rReviewSum', { i: (h.i ?? k) + 1, cards, a: sgn(h.net || 0), b: sgn(h.pluribusNet || 0) })}</span>`;
       const sum = `${p && p.grade !== 'na' ? `<span class="tl-sl">${gradeBadge(p.grade, p.basis)}${label}</span>` : label}`
         + `<span class="num ${diff >= 0 ? 'win' : 'lose'}">${sgn(diff)}</span>`;
       if (!h.decisions) { html += `<div class="t-row" id="${id}">${sum}</div>`; return; }
-      html += `<details id="${id}"><summary>${sum}</summary>${p ? `<p class="tl-run">${esc(tlRunText(p))}</p>` : ''}`;
+      html += `<details id="${id}"><summary>${sum}</summary>${v ? `<p class="t-seen">${reviewSeenHtml(v)}</p>` : ''}`
+        + `${p ? `<p class="tl-run">${esc(tlRunText(p))}</p>` : ''}`;
       html += h.decisions.length ? `<ul class="t-dec">${h.decisions.map((d) => decisionHtml(d, s0)).join('')}</ul>` : `<p class="muted small">${t('rNoDecisions')}</p>`;
-      html += '</details>';
+      html += `${v ? reviewWholeHtml(v, s0, (h.i ?? k) + 1) : ''}</details>`;
     });
     html += '</div>';
   }
@@ -1555,7 +1614,7 @@ function tourneyBeforePrint() {
   const box = on ? document.querySelector('#tourney .t-report') : null;
   if (!box || TPRINT.details) return;
   TPRINT.y = window.scrollY; // (the browser may move the page while it prints; afterprint puts it back)
-  TPRINT.details = [...box.querySelectorAll('details')];
+  TPRINT.details = [...box.querySelectorAll('details')].filter((d) => !d.closest('.pr-hand')); // (each hand's whole hand stays shut: not printed)
   TPRINT.open = TPRINT.details.filter((d) => d.open);
   TPRINT.details.forEach((d) => { d.open = true; });
   TPRINT.title = document.title;

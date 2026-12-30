@@ -537,8 +537,8 @@ table.t-freq td { min-width: 96px; }
 .t-leaks { margin: 0; padding-left: 1.4em; }
 .t-leaks li { margin: 6px 0; }
 .t-leaks .ghost { padding: 1px 8px; font-size: 13px; }
-.t-review details { border-top: 1px solid var(--line); padding: 6px 0; }
-.t-review summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.t-review > details { border-top: 1px solid var(--line); padding: 6px 0; }
+.t-review > details > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
 .t-row { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 5px 0; }
 .t-dec { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; }
 .t-dec li { margin: 3px 0; }
@@ -616,10 +616,10 @@ table.t-freq td { min-width: 96px; }
 }
 /* a touch screen wider than a phone (a tablet): the phone's 40px tap targets */
 @media (min-width: 521px) and (pointer: coarse) {
-  .ghost, .seg button, select, .below summary, .t-review summary, .tabs button { min-height: 40px; }
+  .ghost, .seg button, select, .below summary, .t-review > details > summary, .tabs button { min-height: 40px; }
   .ghost:not(.filters-btn), .seg button { display: inline-flex; align-items: center; justify-content: center; }
   .below summary { line-height: 40px; } /* keeps its disclosure triangle */
-  .t-review summary { align-items: center; }
+  .t-review > details > summary { align-items: center; }
   .learn-links a { display: inline-flex; align-items: center; min-height: 40px; }
   .learn-links { row-gap: 0; }
 }
@@ -728,10 +728,10 @@ table.t-freq td { min-width: 96px; }
   table.gto-table td.mark { white-space: normal; }
   table.gto-table td, table.gto-table th { padding-left: 3px; padding-right: 3px; }
   /* tap targets */
-  .ghost, .seg button, select, .below summary, .t-review summary { min-height: 40px; }
+  .ghost, .seg button, select, .below summary, .t-review > details > summary { min-height: 40px; }
   .ghost, .seg button { display: inline-flex; align-items: center; justify-content: center; }
   .below summary { line-height: 40px; } /* keeps its disclosure triangle */
-  .t-review summary { align-items: center; }
+  .t-review > details > summary { align-items: center; }
 }
 
 /* ---------- challenge report: timeline ---------- */
@@ -840,15 +840,18 @@ table.tl-vst tr.tl-acc td { font-weight: 700; border-bottom: 0; }
 
 /* the hand review: each hand's grade in a column of its own in front (the hand's line wraps beside it on a phone),
    each decision's grade and reason */
-.t-review summary .tl-sl { flex: 1 1 auto; display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 0 10px; align-items: baseline; min-width: 0; }
-.t-review summary .tl-sl:lang(en) { grid-template-columns: 7.2em minmax(0, 1fr); }
+.t-review > details > summary .tl-sl { flex: 1 1 auto; display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 0 10px; align-items: baseline; min-width: 0; }
+.t-review > details > summary .tl-sl:lang(en) { grid-template-columns: 7.2em minmax(0, 1fr); }
 .t-dec { list-style: none; padding-left: 0; }
 .t-dec li { margin: 5px 0; }
 .t-dec .tl-g { margin-right: 2px; }
 .tl-why { color: var(--muted); }
 .tl-run { margin: 6px 0 2px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* what the hand was: your seat, the board, the opponents who played and their cards (your own are in its line) */
+.t-seen { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; word-break: keep-all; } /* (break at the spaces: 对手, 公共牌 whole) */
+.t-seen .c, .t-review > details > summary .c { font-size: 12px; }
 /* the hand the chart opened: a bar in the accent colour beside it (a tint would cost its muted text contrast) */
-.t-review details.tl-target { margin-left: -11px; padding-left: 8px; border-left: 3px solid var(--accent); }
+.t-review > details.tl-target { margin-left: -11px; padding-left: 8px; border-left: 3px solid var(--accent); }
 
 @media (max-width: 520px) {
   .tl-legend, .tl-counts { gap: 2px 10px; font-size: 12.5px; }
@@ -1033,14 +1036,14 @@ table.pr-sz tfoot td { border-bottom: 0; padding-top: 2px; }
   .tl-more > summary::-webkit-details-marker { display: none; }
   .tl-sum { display: block; } /* the note may run onto the next page; the table under it stays whole */
   .tl-sum .tl-vs { margin-top: 6px; }
-  .t-review details.tl-target { margin-left: 0; padding-left: 0; border-left: 0; }
+  .t-review > details.tl-target { margin-left: 0; padding-left: 0; border-left: 0; }
   /* every hand is open on paper: a little tighter than on screen */
-  .t-review details { padding: 4px 0; }
+  .t-review > details { padding: 4px 0; }
   .tl-run { margin: 2px 0 1px; font-size: 12px; }
   .t-dec { margin-top: 3px; font-size: 12.5px; }
   .t-dec li { margin: 2px 0; }
 
-  .tile, tr, .tl-chart, .tl-legend, .tl-counts, .tl-vs, .t-review details, .t-row, .t-leaks li, .verdict, .t-print-head { break-inside: avoid; }
+  .tile, tr, .tl-chart, .tl-legend, .tl-counts, .tl-vs, .t-review > details, .t-row, .t-leaks li, .verdict, .t-print-head { break-inside: avoid; }
   h2, h3, .t-rhead, .tl-cap, .tl-legend, .tl-vs-h, .tl-more > summary { break-after: avoid; }
   thead { display: table-header-group; } /* a table's heading again on each page it runs onto */
 }
