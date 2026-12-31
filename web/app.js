@@ -1470,7 +1470,7 @@ Object.assign(T.zh, {
   lyWin: '对手拿的是 {cards}：跟注会赢', lyLose: '对手拿的是 {cards}：跟注会输', lyTie: '对手拿的是 {cards}：跟注会平分',
   lyActualEq: '对手拿的是 {cards}：这时你对它的胜率是 {p}',
   lyRange: '对手的范围（职业玩家的统计）：{list}',
-  lyGroups: { N: '顺子以上', S: '两对到三条', T: '顶对或超对', M: '小对子', D: '听牌', A: '空气' },
+  lyGroups: { N: '顺子以上', S: '两对到三条', T: '顶对或超对', M: '小对子', D: '听牌', H: 'A 高', K: 'K 高', A: '其他空气牌' },
   lyNote: '理论层假设对手打得平衡（GTO）；实战层按职业玩家在这条线上实际怎么打来估计对手的范围，两层结论可能相反，比如对手群体诈唬比 GTO 多时，抓诈唬在实战里是对的。“这一次”只是一次的结果，不决定对错。',
   lyLater: '这一手打完后，这里会显示对手的真实底牌。',
 });
@@ -1489,7 +1489,7 @@ Object.assign(T.en, {
   lyWin: 'The opponent held {cards}: a call wins', lyLose: 'The opponent held {cards}: a call loses', lyTie: 'The opponent held {cards}: a call splits',
   lyActualEq: 'The opponent held {cards}: your equity against it here is {p}',
   lyRange: 'The opponent\'s range (the pros\' statistics): {list}',
-  lyGroups: { N: 'straight or better', S: 'two pair to a set', T: 'top pair or overpair', M: 'a smaller pair', D: 'a draw', A: 'air' },
+  lyGroups: { N: 'straight or better', S: 'two pair to a set', T: 'top pair or overpair', M: 'a smaller pair', D: 'a draw', H: 'ace-high', K: 'king-high', A: 'other air' },
   lyNote: 'Theory assumes a balanced opponent (GTO); practice estimates the range from how the pros really played this line, and the two can disagree: when opponents bluff more than GTO, catching bluffs is right in practice. "This time" is one result and does not decide right or wrong.',
   lyLater: 'The opponent\'s real cards show here once the hand is over.',
 });
