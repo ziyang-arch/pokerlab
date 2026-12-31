@@ -188,10 +188,12 @@
     return out;
   }
   // The model's hand groups (pokerlab/oppmodel.py group): N straight+, S two pair / trips / set,
-  // T top pair or overpair, M a smaller pair, D a draw without a pair, A air. From model version 2, a
-  // full house of the board's three of a kind and a pair from the hole cards counts as that pair
-  // (T if it is at least as high as every other board card, else M); version 1 counted it as N.
-  function modelGroup(hole, board, v = 2) {
+  // T top pair or overpair, M a smaller pair, D a draw without a pair, H air with an ace in the hand,
+  // K air with a king and no ace, A other air (H and K from model version 3; before, all air was A).
+  // From model version 2, a full house of the board's three of a kind and a pair from the hole cards
+  // counts as that pair (T if it is at least as high as every other board card, else M); version 1
+  // counted it as N.
+  function modelGroup(hole, board, v = 3) {
     const code = made(hole, board);
     if (v >= 2 && code === 'fh') {
       const score = evalCards([...split(hole), ...board]);
@@ -205,7 +207,10 @@
     if (tier >= 4) return 'S';
     if (tier === 3) return 'T';
     if (tier >= 1) return 'M';
-    return draws(hole, board).length ? 'D' : 'A';
+    if (draws(hole, board).length) return 'D';
+    if (v < 3) return 'A';
+    const r = split(hole).map((c) => c[0]);
+    return r.includes('A') ? 'H' : r.includes('K') ? 'K' : 'A';
   }
   const GRID_RANKS = 'AKQJT98765432';
   function handClass(hole) {
@@ -1110,17 +1115,18 @@
      have it, beside GTO's answer (which assumes a balanced opponent). Every two cards the opponent could hold (not
      yours, not the board's) are weighted by how often the pros model plays each of the opponent's actions so far in
      the hand with them (freqMix: preflop by the hand, postflop by its group on that board: N straight or better, S
-     two pair to a set, T top pair or overpair, M a smaller pair, D a draw, A air), each at least FLOOR so that a gap
-     in the model never rules a hand out. Your equity against that range (the river exact, the turn over every river,
-     the flop over `samples` turn-and-river runouts per hand) is the chance a call is right; a call pays when it is at
-     least the price, call / (pot + call). The turn and the flop count the cards to come only, not the betting after.
+     two pair to a set, T top pair or overpair, M a smaller pair, D a draw, H ace-high air, K king-high air, A other
+     air), each at least FLOOR so that a gap in the model never rules a hand out. Your equity against that range (the
+     river exact, the turn over every river, the flop over `samples` turn-and-river runouts per hand) is the chance a
+     call is right; a call pays when it is at least the price, call / (pot + call). The turn and the flop count the
+     cards to come only, not the betting after.
      rec: a hand in the trainer's format (bb); idx: the action index of your decision (rec.a[idx][0] is you). Returns
      null when it does not apply (preflop, nothing to call, no model), { multiway: true } with two or more opponents,
      else { villain, street, eq, need, ev (a call's EV against folding, bb), pot, call, groups (the range's share in
      each group), actual: { hole, eq, win } (the opponent's real cards: your equity against them, and on the river
      whether a call wins: 1, 0.5 or 0) | null }. */
   const FLOOR = 0.01;
-  const PRACT_GROUPS = ['N', 'S', 'T', 'M', 'D', 'A'];
+  const PRACT_GROUPS = ['N', 'S', 'T', 'M', 'D', 'H', 'K', 'A']; // (H, K: from model version 3)
   function practical(lib, rec, idx, { samples = 24 } = {}) {
     const model = lib && lib.model;
     if (!model || !rec.a[idx]) return null;

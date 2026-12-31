@@ -92,7 +92,7 @@ if (process.argv[2]) {
       if (at.has(i)) {
         const sn = tb.snapshot(a[0]);
         const got = sn.street === 0 ? E._.preflopKeys(sn).join(',')
-          : E._.postKey(sn, E._.modelGroup(h.h[a[0]], sn.board), lib.model.odds);
+          : E._.postKey(sn, E._.modelGroup(h.h[a[0]], sn.board, lib.model.v), lib.model.odds);
         if (got !== at.get(i)) fail(`${id} action ${i}: key ${got}, oppmodel.py ${at.get(i)}`);
         n++;
       }
@@ -374,7 +374,7 @@ console.log(`spotRefs at ${refSpots} quiz spots (${refCharts} with Pluribus's ch
     }
   }
   const P = E.practical(lib, lib.byId.get('100/37'), 12);
-  if (!P || P.eq !== 0.294 || P.need !== 0.25 || P.ev !== 0.89 || !P.actual || P.actual.win !== 1) fail(`practical 100/37 action 12: ${JSON.stringify(P)}`);
+  if (!P || P.eq !== 0.341 || P.need !== 0.25 || P.ev !== 1.82 || !P.actual || P.actual.win !== 1) fail(`practical 100/37 action 12: ${JSON.stringify(P)}`);
   if (E.practicalVerdict(P, 'call') !== 'right' || E.practicalVerdict(P, 'fold') !== 'wrong') fail('practicalVerdict 100/37');
   console.log(`practical layer at ${n} heads-up spots facing a bet (${river} on the river) adds up`);
 }

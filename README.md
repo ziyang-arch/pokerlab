@@ -155,8 +155,9 @@ replay of the hand stops at your fold):
   aces and kings play the way the pros played them, and the pros never folded them before the flop.
 - Postflop, it uses their frequency by street, by what they face (nothing, a bet or a raise), by the
   price of a call, by heads-up or multiway, by initiative and position, and by the hand they hold
-  (straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, air). A full
-  house made of three of a kind on the board and a pair in the hand counts as that pair. Facing a bet,
+  (straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, ace-high air,
+  king-high air, other air). A full house made of three of a kind on the board and a pair in the hand
+  counts as that pair. Facing a bet,
   a stronger hand never folds more often than a weaker one in the same spot.
 - Their bet sizes are drawn from the sizes the pros actually used.
 - Facing a bet, equity and pot odds overrule those frequencies where they are plainly wrong. A call
@@ -166,12 +167,15 @@ replay of the hand stops at your fold):
   folded above those lines on the first three streets, so the guard only removes plays the pros
   hardly ever made. Without it, the model called 99bb shoves with hands like T5o.
 
-The model has a version (2 since 2026-12-24). Version 1 smoothed rare preflop hands toward the spot's
+The model has a version (3 since 2026-12-31). Version 1 smoothed rare preflop hands toward the spot's
 average, counted sevens on an ace-ace-ace flop as a full house, and had no equity guard, so its
 players sometimes folded kings before the flop, folded full houses to a raise on the flop, and
-called shoves with hopeless hands. A saved hand keeps only its seed and
-your actions, so the page keeps every older model (`data/pros-model-v1.json`) and replays each hand
-with the one it was played against. The guard's preflop equities depend only on the hand class, so they are
+called shoves with hopeless hands. Version 2 put all air in one group: its players called a river
+bet with ace-high about half as often as the pros did (9% against 19%, heads-up) and bet it about twice
+as often, while they bluffed too rarely with queen-high or less (33% against 50%). Version 3 splits
+the air into ace-high, king-high and the rest. A saved hand keeps only its seed and your actions, so
+the page keeps every older model (`data/pros-model-v1.json`, `data/pros-model-v2.json`) and replays
+each hand with the one it was played against. The guard's preflop equities depend only on the hand class, so they are
 computed in advance by the page's own code (`node scripts/preflop_equity.js` writes
 `data/guard-preflop.json`, which `scripts/build_web.py` puts into the model); rerun it after changing
 the equity code.
@@ -384,7 +388,8 @@ your choice against how opponents really play (`PokerEngine.practical` in [web/e
 
 - every two cards the opponent could hold (not yours, not the board's) are weighted by how often the pros model plays
   each of the opponent's actions in the hand so far with them (preflop by the hand, postflop by its group on that
-  board: straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, air), each at least 1%;
+  board: straight or better, two pair to a set, top pair or overpair, a smaller pair, a draw, ace-high air, king-high
+  air, other air), each at least 1%;
 - your equity against that range is the chance the call is right (on the river exactly; on the turn and the flop over
   the cards to come only, not the betting after), and a call pays when it is at least the price, call / (pot + call);
 - a call or fold is *right*, *close* (the two differ by under 2% of the pot, the bar GTO's grades call good) or

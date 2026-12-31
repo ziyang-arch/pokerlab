@@ -15,7 +15,12 @@ from then on each of them acts the way the pros as a group acted, holding the ca
 - Postflop: how often they checked or bet, and folded, called or raised, by street, by what they
   faced (nothing, a bet, a raise), by the price of a call, by heads-up or multiway, by who had the
   initiative and position, and by what their hand was (see `group`). Sparse cells borrow from
-  coarser ones (additive smoothing along a chain of coarser keys).
+  coarser ones (additive smoothing along a chain of coarser keys). Version 3 split the air (no pair,
+  no draw) by its high card: an ace in the hand (H), a king (K), neither (A). The pros played them
+  very differently: facing a bet on the river they called with ace-high 17% of the time, king-high
+  7% and the rest 2%, and unchecked on the river they bet ace-high 16% of the time, king-high 24%
+  and the rest 50%. Version 2 pooled them, so its players called a river bet with ace-high about
+  half as often as the pros did and bet it about twice as often.
 - Sizes: drawn from the sizes the pros actually used in the same kind of spot.
 - The guard (GUARD, from version 2): facing a bet, the page also weighs the hand's equity against
   random hands and the price of a call (web/engine.js guardMix). A call that would not pay even
@@ -42,11 +47,14 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from . import handtype, phh
+from .cards import split_cards
 from .evaluator import VALUE, best
 from .gto import ACTIONS, CLASSES, GROUP, NEIGHBOURS, PreflopModel, preflop_keys
 
-VERSION = 2
-GROUPS = "NSTMDA"  # nut-ish (straight+), strong (two pair, trips, set), top pair / overpair, other pair, draw, air
+VERSION = 3
+# nut-ish (straight+), strong (two pair, trips, set), top pair / overpair, other pair, draw, air with an ace, air
+# with a king, other air (H and K from version 3)
+GROUPS = "NSTMDHKA"
 K_POST = 6.0  # pseudo-decisions borrowed from the coarser key
 K_PRE = 1.0  # pseudo-decisions borrowed from the same hand class in the coarser preflop spot
 ODDS_EDGES = (0.22, 0.30, 0.35)  # call price to_call / (pot + to_call): <40% pot, 40-75%, 75-110%, bigger
@@ -59,7 +67,8 @@ GUARD = {"fold": [0.8, 0.9, 0.9, 0.98], "samples": [6000, 1000, 1000, 1000]}
 
 def group(hole: str, board: list[str]) -> str:
     """The hand's class for the model: N straight or better, S two pair / trips / set, T top pair or
-    overpair, M a smaller pair, D no pair but a flush or straight draw, A air.
+    overpair, M a smaller pair, D no pair but a flush or straight draw, H air with an ace in the hand,
+    K air with a king and no ace, A other air. Version 2 had neither H nor K: all air was A.
 
     A full house made of three of a kind on the board and a pair from the hole cards counts as that
     pair: T when the pair is at least as high as every other board card, else M. Sevens on an
@@ -81,7 +90,10 @@ def group(hole: str, board: list[str]) -> str:
         return "T"
     if tier >= 1:
         return "M"
-    return "D" if handtype.draws(hole, board) else "A"
+    if handtype.draws(hole, board):
+        return "D"
+    ranks = [c[0] for c in split_cards(hole)]
+    return "H" if "A" in ranks else "K" if "K" in ranks else "A"
 
 
 def odds_bucket(to_call: int, pot: int) -> int:
@@ -265,16 +277,17 @@ def build(hands: list[phh.Hand], exclude: str) -> dict:
 
 def cap_folds(post: dict) -> None:
     """Facing a bet or a raise, a stronger hand folds no more often than a weaker one in the same spot,
-    up the order M (a smaller pair), T (top pair, overpair), S (two pair, trips, set), N (straight or
-    better). A capped fold goes to calling and raising in their own proportion. Sparse cells borrow
-    from coarser ones across streets, and without the cap a straight or better on the flop folded to a
-    raise about one time in ten, borrowed from the straights and flushes the pros folded on the turn
-    and river, most of them on four-flush or paired boards; on the flop they never folded one."""
+    up the order A (other air), K (king-high air), H (ace-high air), M (a smaller pair), T (top pair,
+    overpair), S (two pair, trips, set), N (straight or better); version 2 started at M. A capped fold goes to
+    calling and raising in their own proportion. Sparse cells borrow from coarser ones across
+    streets, and without the cap a straight or better on the flop folded to a raise about one time in
+    ten, borrowed from the straights and flushes the pros folded on the turn and river, most of them
+    on four-flush or paired boards; on the flop they never folded one."""
     for key, p in post.items():
-        if key[1] == "0" or key[-1] != "M":
+        if key[1] == "0" or key[-1] != "A":
             continue
         cap = p[0]
-        for g in "TSN":
+        for g in "KHMTSN":
             k = key[:-1] + g
             q = post[k]
             if q[0] > cap:
