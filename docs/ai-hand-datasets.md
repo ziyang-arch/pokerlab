@@ -188,6 +188,14 @@ The 2006–2008 `logs/` folders are empty. The line format is the same ACPC `STA
 
 Not downloaded. If you want ACPC data, the per-year archives above are a smaller way in, e.g. 2017 HUNL at 458 MB.
 
+**A HandHQ sample is used.** The repository's history still has a smaller way into HandHQ: `data/handhq` at commit
+`a82bb6d5` of [uoftcprg/phh-dataset](https://github.com/uoftcprg/phh-dataset) (the folder was later taken out), in
+`.phhs` files of about 1,000 hands each. `bash scripts/fetch_data.sh --handhq` downloads 100 of them at each of
+PokerStars 25NL, 200NL and 1000NL (July 2009; about 220 MB). Every hole card is hidden (`????`) except those shown at
+a showdown, so these hands cannot be quizzed: only the showdown hands could be, and showing them would give the
+answer away. Players are consistent pseudonymous hashes, so their frequencies can be counted. The challenge's
+opponent styles are built from those frequencies (README, "Opponent styles: real players of 2009").
+
 ## 5. Playing against or querying strong bots
 
 ### Slumbot (heads-up NLHE; 2018 ACPC winner): API live

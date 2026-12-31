@@ -15,7 +15,9 @@ For Pluribus it also writes web/data/pluribus-sim.json for the challenge mode (w
 hands the quiz file leaves out, so the page has all 10,000 in order, the model of the pros that
 plays the other seats once a hand leaves the record (pokerlab/oppmodel.py), every older version of
 that model (data/pros-model-v<n>.json, frozen as published: saved challenge hands replay with the
-model they were played against), and reference stats.
+model they were played against), and reference stats. The challenge's opponent styles,
+web/data/styles.json, come from scripts/build_styles.py and scripts/calibrate_styles.js (run them again
+after the pros model changes); this script keeps that file and stamps it.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from pokerlab.evaluator import VALUE, best  # noqa: E402
 from pokerlab.spots import interesting, load_grids, preflop_spot  # noqa: E402
 
 OUT = ROOT / "web" / "data"
+STYLES = OUT / "styles.json"  # the challenge's opponent styles (scripts/calibrate_styles.js)
 OLD_MODELS = ROOT / "data"  # pros-model-v<n>.json: the pros model as each older version was published
 PREFLOP_EQUITY = ROOT / "data" / "guard-preflop.json"  # scripts/preflop_equity.js
 INDEX_HTML = ROOT / "index.html"
@@ -274,6 +277,10 @@ def stamp() -> None:
         entry["v"] = short_hash(OUT.parent / entry["file"])
         if entry.get("sim"):
             entry["simv"] = short_hash(OUT.parent / entry["sim"])
+            # the challenge's opponent styles (scripts/calibrate_styles.js), loaded with its data
+            if STYLES.exists():
+                entry["styles"] = f"data/{STYLES.name}"
+                entry["stylesv"] = short_hash(STYLES)
     index_path.write_text(json.dumps(index, indent=1))
     html = INDEX_HTML.read_text()
     assets = sorted({m.group(1) for m in ASSET_LINK.finditer(html)})
@@ -326,7 +333,8 @@ def main() -> None:
             print(f"{key} challenge mode: {len(sim['hands']):,} more hands and the pros model -> "
                   f"{sim_path.relative_to(ROOT)} ({sim_path.stat().st_size / 1e6:.1f} MB)")
         index.append(entry)
-    produced = set(keys) | {f"{k}-sim" for k in keys} | write_pros(index)
+    # (styles.json: scripts/calibrate_styles.js writes it, from the pros model in pluribus-sim.json)
+    produced = set(keys) | {f"{k}-sim" for k in keys} | write_pros(index) | {STYLES.stem}
     for stale in OUT.glob("*.json"):
         if stale.stem not in produced and stale.name != "index.json":
             stale.unlink()

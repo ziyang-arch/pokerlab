@@ -6,7 +6,9 @@
   "file": "data/pluribus.json",
   "sim": "data/pluribus-sim.json",
   "v": "51079f39cc",
-  "simv": "5503c3ff13"
+  "simv": "5503c3ff13",
+  "styles": "data/styles.json",
+  "stylesv": "1a67d00cc0"
  },
  {
   "key": "pro-mrblue",

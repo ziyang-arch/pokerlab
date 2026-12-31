@@ -76,6 +76,12 @@ class Profile:
         return 100 * mean, 100 * 1.96 * math.sqrt(var / n), n
 
 
+def _cls(d: Decision) -> str:
+    """The decision's hand class, or "??" when its cards are not known (HandHQ's hands show only what reached
+    the showdown): its grid cells are then counted under "??", and every other statistic is the same."""
+    return "??" if "?" in d.hole else d.hand_class
+
+
 def _opener(hand: Hand) -> int | None:
     for d in hand.decisions:
         if d.street == 0 and d.kind == "raise" and d.raises_before == 0:
@@ -124,7 +130,7 @@ def _seat_stats(P: Profile, h: Hand, s: int, pos: str, opener, pfa, flop_cbettor
         if d.street == 0:
             if first_on_street and not seen_first:
                 seen_first = True
-                cls = d.hand_class
+                cls = _cls(d)
                 if d.raises_before == 0 and d.callers_before == 0 and pos != "BB":
                     P.spot(f"RFI {pos}")[k] += 1
                     P.grids[f"RFI {pos}"][cls][k] += 1
@@ -158,7 +164,7 @@ def _seat_stats(P: Profile, h: Hand, s: int, pos: str, opener, pfa, flop_cbettor
                     P.spot("vs 3-bet: cold")[k] += 1
             elif d.raises_before == 2 and s == opener and _first_facing(d, mine, 2):
                 P.spot("vs 3-bet: as opener")[k] += 1
-                P.grids["vs 3-bet: as opener"][d.hand_class][k] += 1
+                P.grids["vs 3-bet: as opener"][_cls(d)][k] += 1
                 if k == "raise":
                     P.sizes["4-bet (x 3-bet)"].append(d.raise_to / d.street_bet_before)
             elif d.raises_before == 3 and _first_facing(d, mine, 3):

@@ -8,7 +8,8 @@
    3. The port of pokerlab/handtype.py gives the made hand and draws of every quiz spot.
    4. The pros model, playing all six seats on random deals, lands near the pros' real stats, and
       every action it takes is legal.
-   5. A challenge hand replays identically from the saved actions. */
+   5. A challenge hand replays identically from the saved actions.
+   (and more below, numbered as they were added: up to 9, the opponent styles) */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -376,6 +377,46 @@ console.log(`spotRefs at ${refSpots} quiz spots (${refCharts} with Pluribus's ch
   if (!P || P.eq !== 0.294 || P.need !== 0.25 || P.ev !== 0.89 || !P.actual || P.actual.win !== 1) fail(`practical 100/37 action 12: ${JSON.stringify(P)}`);
   if (E.practicalVerdict(P, 'call') !== 'right' || E.practicalVerdict(P, 'fold') !== 'wrong') fail('practicalVerdict 100/37');
   console.log(`practical layer at ${n} heads-up spots facing a bet (${river} on the river) adds up`);
+}
+
+// 9. Opponent styles (web/data/styles.json): a challenge against every table plays to the end with legal actions, every
+//    other seat holds a kind of the table's mix (each kind alone at its own table), nothing follows the record, Pluribus's
+//    result is left out of the report, and the report replays the same from a copy of the saved challenge. A challenge
+//    against the pros is the same object as before (no style fields).
+const stylesPath = path.join(WEB, 'styles.json');
+if (fs.existsSync(stylesPath)) {
+  const styles = JSON.parse(fs.readFileSync(stylesPath));
+  const slib = E.library(main, sim, styles);
+  const plain = E.newTourney(slib, { length: 50, number: 1 });
+  if ('style' in plain || 'sv' in plain) fail('a challenge against the pros has style fields');
+  const heroMove = (v, k) => { const L = v.legal; return k % 7 === 3 && L.kind ? { kind: L.kind, to: Math.min(L.maxTo, Math.max(L.minTo, 3 * L.toCall || 2.5)) }
+    : L.canCheck ? { kind: 'check' } : L.toCall <= 3 ? { kind: 'call' } : { kind: 'fold' }; };
+  const lines = [];
+  for (const [key, tab] of Object.entries(styles.tables)) {
+    const T = E.newTourney(slib, { length: 50, number: 3, style: key });
+    if (T.style !== key || T.sv !== styles.v) { fail(`${key}: the challenge does not name its table`); continue; }
+    const kinds = new Set();
+    let k = 0;
+    try {
+      while (!E.isOver(T)) {
+        if (E.needsRebuy(T)) { E.rebuy(T); continue; }
+        const run = E.playHand(slib, T);
+        let v = run.view();
+        if (run.offAt !== 0) fail(`${key} ${v.id}: the hand follows the record`);
+        v.styles.forEach((x, s) => { if (s === v.hero ? x !== null : !(tab.mix[x] > 0)) fail(`${key} ${v.id}: seat ${s} is ${x}`); if (x) kinds.add(x); });
+        while (!v.done) { const r = run.act(heroMove(v, k++)); if (!r.ok) { fail(`${key}: illegal ${JSON.stringify(heroMove(v, k))}`); break; } v = run.view(); }
+        E.finishHand(T, run);
+      }
+    } catch (err) { fail(`${key}: ${err.message}`); continue; }
+    const R = E.report(slib, T);
+    const R2 = E.report(slib, JSON.parse(JSON.stringify(T)));
+    if (JSON.stringify(R.review) !== JSON.stringify(R2.review)) fail(`${key}: the report does not replay the same`);
+    if (R.scores.duplicate !== null || R.scores.chips.pluribus !== null) fail(`${key}: the report compares with Pluribus's record`);
+    if (!R.table || R.table.id !== key || R.stats.some((x) => !('table' in x))) fail(`${key}: the report misses the table`);
+    if (T.hands.some((h) => h.bot !== null)) fail(`${key}: a hand keeps Pluribus's recorded result`);
+    lines.push(`${key} ${[...kinds].sort().join('+')} ${R.scores.baseline.diff >= 0 ? '+' : ''}${R.scores.baseline.diff}`);
+  }
+  console.log(`style tables, 50 hands each (kinds seen, you minus the pros model): ${lines.join('; ')}`);
 }
 
 if (fails.length) {

@@ -8,6 +8,9 @@
      (pokerlab/oppmodel.py builds that model). Board cards come from the record while it has them,
      then from the rest of the deck. A saved hand keeps only its seed and your actions, so it is
      replayed with the version of the model it was played against (its mv; modelAt).
+   - Or against a table of one of the opponent styles (web/data/styles.json, scripts/calibrate_styles.js: kinds
+     of player from PokerStars hands of 2009): then every other seat plays its style from the first action, holding
+     the cards it really held, and the record's actions are not used (T.style; see "opponent styles" below).
    - The other seats start every hand at 100bb with blinds 0.5/1, as in the Pluribus experiment. Your
      chips carry over from hand to hand (100bb to start, by default); at 0 you either buy in again
      or stop, and stopping counts as a disqualification. With fewer chips than a recorded bet, the
@@ -669,9 +672,10 @@
      record ends the hand there, unless playOut: then `policy` plays the others to the end, to show how it ended
      (the challenge's live hand; your result is the same either way). */
   class HandRun {
-    constructor(lib, rec, { seed, hero = null, policy = null, record = true, heroStack = null, playOut = false } = {}) {
+    constructor(lib, rec, { seed, hero = null, policy = null, record = true, heroStack = null, playOut = false, seats = null } = {}) {
       this.lib = lib;
       this.rec = rec;
+      this.seats = seats; // against a style table: each seat's kind of player (null for yours), for the page
       this.hero = rec.hero;
       this.rng = rngFrom(seed >>> 0);
       this.evRng = rngFrom(hash(seed, 'ev'));
@@ -818,6 +822,7 @@
         allin: tb.stack.map((x, s) => x === 0 && !tb.folded[s] && tb.total[s] > 0),
         toAct: this.done ? null : tb.toAct, log: tb.log.map((a) => a.slice()), legal,
         offAt: this.offAt, foldAt: this.foldAt, // the first action off the record, and your fold (log indices)
+        styles: this.seats ? this.seats.slice() : null, // a style table: each seat's kind of player
         done: this.done, result: this.done ? this.result() : null,
       };
     }
@@ -860,7 +865,7 @@
     const i = id.lastIndexOf('/');
     return [id.slice(0, i), Number(id.slice(i + 1))];
   }
-  function library(main, sim) {
+  function library(main, sim, styles = null) {
     const hands = [...main.hands, ...(sim ? sim.hands : [])];
     hands.sort((a, b) => {
       const [fa, na] = orderKey(a.id);
@@ -877,6 +882,7 @@
     // Every version of the model, for replaying a hand with the one it was played against (sim.models: the older ones).
     lib.models = { ...(sim && sim.models), ...(model ? { [model.v || 1]: model } : {}) };
     lib.policies = model ? { [model.v || 1]: lib.policy } : {};
+    addStyles(lib, styles);
     return lib;
   }
   /* The model a challenge hand is played and replayed with: its version mv (T.cur.mv, a hand entry's mv). A hand
@@ -890,6 +896,59 @@
     return lib.policies[v] || (lib.policies[v] = prosPolicy(m));
   }
 
+  /* ---------- opponent styles ---------- */
+  /* web/data/styles.json (scripts/calibrate_styles.js): kinds of player (tight-aggressive, loose-aggressive, nit,
+     tight-passive, loose-passive), each the pros model moved to how often such players in PokerStars hands of 2009
+     folded, called and raised in each spot; and tables, each a mix of kinds (a kind alone, or the mix of a stake).
+     A challenge against a table (T.style, a key of styles.tables; T.sv, the version of the styles) plays every seat
+     but yours with a kind from the first action, the kind of each seat drawn from the table's mix by the hand's seed.
+     The styles keep their versions as the pros model does (styles.older: the earlier ones, for the challenges played
+     against them). */
+  function addStyles(lib, styles) {
+    lib.styles = {};
+    lib.style = null;
+    if (!styles) return;
+    for (const S of [...(styles.older || []), styles]) {
+      for (const k of Object.values(S.kinds)) if (!k.model.guard) k.model.guard = S.guard;
+      S.policies = {};
+      lib.styles[S.v] = S;
+    }
+    lib.style = styles;
+  }
+  const stylesAt = (lib, sv) => lib.styles[sv] || lib.style;
+  const KINDS_ORDER = (S) => Object.keys(S.kinds);
+  // Each seat's kind for a hand of a challenge against a table (null for yours), from the table's mix.
+  function seatStyles(lib, T, rec) {
+    const S = stylesAt(lib, T.sv);
+    const tab = S && S.tables[T.style];
+    if (!tab) return null;
+    const kinds = KINDS_ORDER(S);
+    const w = kinds.map((k) => tab.mix[k] || 0);
+    const rng = rngFrom(hash(T.seed, rec.id, 'seats', T.style));
+    return rec.p.map((_, s) => (s === rec.hero ? null : kinds[pick(w, rng)]));
+  }
+  function stylePolicy(lib, sv, seats) {
+    const S = stylesAt(lib, sv);
+    return (tb, s, rng) => {
+      const k = seats[s];
+      const p = S.policies[k] || (S.policies[k] = prosPolicy(S.kinds[k].model));
+      return p(tb, s, rng);
+    };
+  }
+  // How a hand of challenge T is played: who plays the other seats, and whether they follow the record first.
+  function handSetup(lib, T, rec, mv) {
+    const seats = T.style ? seatStyles(lib, T, rec) : null;
+    if (!seats) return { policy: policyAt(lib, mv), record: true, seats: null };
+    return { policy: stylePolicy(lib, T.sv, seats), record: false, seats };
+  }
+  // A table's tracker stats (pokerlab/stats.py spots), from the HandHQ players it is made of.
+  function tableRef(lib, T) {
+    const S = T && T.style ? stylesAt(lib, T.sv) : null;
+    if (!S || !S.tables[T.style]) return null;
+    const r = S.tables[T.style].ref || (S.kinds[T.style] && S.kinds[T.style].ref);
+    return r ? r.spots : null;
+  }
+
   const tourneyCount = (lib, length) => Math.floor(lib.count / length);
 
   /* A challenge: `length` hands in a row from run `number`. `stack` is your chips at the start (bb);
@@ -897,15 +956,18 @@
      nothing more is dealt until you choose: rebuy(T) starts you again with `stack` (T.rebuys lists the
      hands you ran out at), disqualify(T) ends the challenge (T.busted, T.bustedAt).
      The seed depends on length and number only, so a run replays the same way. */
-  function newTourney(lib, { length = 100, number = 1, stack = 100 } = {}) {
+  function newTourney(lib, { length = 100, number = 1, stack = 100, style = null } = {}) {
     const count = tourneyCount(lib, length);
     const k = Math.min(Math.max(1, Math.round(number)), count);
-    return {
+    const T = {
       app: 'pokerlab', kind: 'challenge', v: VERSION, length, number: k,
       ids: lib.hands.slice((k - 1) * length, k * length).map((h) => h.id),
       seed: hash('pokerlab', length, k), i: 0, hands: [], cur: null, started: new Date().toISOString(), finished: null,
       stack0: stack, stack, busted: false, bustedAt: null, broke: false, brokeAt: null, rebuys: [],
     };
+    // against a style table: the same hands and seed, other opponents (a table the page does not have: the pros)
+    if (style && lib.style && lib.style.tables[style]) { T.style = style; T.sv = lib.style.v; }
+    return T;
   }
   // How often Pluribus's own recorded results, carried over from `stack` bb, would hit 0 within a run
   // of `length` hands: a sense of how much a disqualification is luck.
@@ -953,8 +1015,9 @@
     // A hand begun before the model had versions: version 1, unless you had not acted yet (the record still
     // played every seat, so no model has been used)
     else if (T.cur.mv == null) T.cur.mv = T.cur.acts.length ? 1 : mv;
-    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy: policy || policyAt(lib, T.cur.mv), heroStack: heroChips(T),
-      playOut: true }); // (after your fold the others play on, to show how the hand ended)
+    const setup = handSetup(lib, T, rec, T.cur.mv);
+    const run = new HandRun(lib, rec, { seed: handSeed(T, id), policy: policy || setup.policy, record: setup.record, seats: setup.seats,
+      heroStack: heroChips(T), playOut: true }); // (after your fold the others play on, to show how the hand ended)
     run.mv = T.cur.mv;
     const saved = T.cur.acts.slice();
     for (const [kind, to] of saved) {
@@ -977,10 +1040,12 @@
       return [a[2], a[2] === 'b' || a[2] === 'r' ? toChips(a[4]) : 0];
     };
   }
-  function baseline(lib, rec, seed, sims = 24, policy = lib.policy) {
+  // (others: against a style table, the policy of the other seats, which play it from the first action)
+  function baseline(lib, rec, seed, sims = 24, policy = lib.policy, others = null) {
     let sum = 0;
     for (let k = 0; k < sims; k++) {
-      const run = new HandRun(lib, rec, { seed: hash(seed, 'base', k), hero: policy, policy });
+      const run = new HandRun(lib, rec, others ? { seed: hash(seed, 'base', k), hero: policy, policy: others, record: false }
+        : { seed: hash(seed, 'base', k), hero: policy, policy });
       sum += run.result().net;
     }
     return r2(sum / sims);
@@ -992,11 +1057,14 @@
     const rec = run.rec;
     const seed = handSeed(T, rec.id);
     const res = run.result();
-    const bot = botRun(lib, rec, seed).result();
     const mv = run.mv !== undefined ? run.mv : lib.model ? lib.model.v || 1 : null;
-    T.hands.push({ i: T.i, id: rec.id, net: res.net, netEV: res.netEV, bot: bot.net, botEV: bot.netEV,
-      base: baseline(lib, rec, seed, 24, policyAt(lib, mv)), off: run.offAt, acts: run.acts.map((a) => a.slice()),
-      stack: T.stack == null ? null : T.stack, mv });
+    // against a style table Pluribus's recorded result is against other players: none; the baseline is the pros
+    // model in your seat against the same table
+    const setup = handSetup(lib, T, rec, mv);
+    const bot = setup.seats ? null : botRun(lib, rec, seed).result();
+    T.hands.push({ i: T.i, id: rec.id, net: res.net, netEV: res.netEV, bot: bot ? bot.net : null, botEV: bot ? bot.netEV : null,
+      base: baseline(lib, rec, seed, 24, policyAt(lib, mv), setup.seats ? setup.policy : null), off: run.offAt,
+      acts: run.acts.map((a) => a.slice()), stack: T.stack == null ? null : T.stack, mv });
     if (T.stack != null) {
       T.stack = r2(T.stack + res.net);
       if (T.stack <= 0.005) { T.stack = 0; T.broke = true; T.brokeAt = T.i + 1; } // out of chips: rebuy or DQ
@@ -1216,7 +1284,8 @@
   function replayEntry(lib, T, entry) {
     const rec = lib.byId.get(entry.id);
     const model = modelAt(lib, entry.mv); // the model the hand was played against
-    const run = new HandRun(lib, rec, { seed: handSeed(T, entry.id), policy: policyAt(lib, entry.mv),
+    const setup = handSetup(lib, T, rec, entry.mv);
+    const run = new HandRun(lib, rec, { seed: handSeed(T, entry.id), policy: setup.policy, record: setup.record, seats: setup.seats,
       heroStack: entry.stack == null ? null : toChips(entry.stack) });
     for (const [kind, to] of entry.acts) { if (run.done || !run.act({ kind, to }).ok) break; }
     const decisions = run.trace.map((t) => {
@@ -1370,9 +1439,10 @@
     const sum = (k) => r2(T.hands.reduce((x, h) => x + h[k], 0));
     const dup = T.hands.map((h) => h.netEV - h.botEV);
     const base = T.hands.map((h) => h.netEV - h.base);
+    const styled = !!T.style; // against a style table: no Pluribus result to compare with
     const scores = {
-      chips: { you: sum('net'), pluribus: sum('bot') },
-      duplicate: { you: sum('netEV'), pluribus: sum('botEV'), diff: r2(mean(dup) * n), se: r2(sdSum(dup)), n },
+      chips: { you: sum('net'), pluribus: styled ? null : sum('bot') },
+      duplicate: styled ? null : { you: sum('netEV'), pluribus: sum('botEV'), diff: r2(mean(dup) * n), se: r2(sdSum(dup)), n },
       baseline: { pros: sum('base'), diff: r2(mean(base) * n), se: r2(sdSum(base)), n },
       luck: { chipsSe: r2(lib.sdHand * Math.sqrt(n)), perHand: r2(lib.sdHand) },
     };
@@ -1384,9 +1454,11 @@
       pluribus: r2(solved.reduce((x, d) => x + d.botLoss, 0)) };
     scores.gto.excess = r2(scores.gto.evLoss - scores.gto.pluribus);
 
+    const tref = tableRef(lib, T); // against a style table: its players' stats too
     const stats = Object.entries(STAT_REF).map(([key, [spots, keys]]) => {
       const [yes, m] = acc[key] || [0, 0];
-      return { key, you: m ? yes / m : null, n: m, pluribus: refStat(spots, keys, lib.ref.bot), pros: refStat(spots, keys, lib.ref.pros) };
+      return { key, you: m ? yes / m : null, n: m, pluribus: refStat(spots, keys, lib.ref.bot), pros: refStat(spots, keys, lib.ref.pros),
+        ...(tref ? { table: refStat(spots, keys, tref) } : {}) };
     });
 
     const freq = [];
@@ -1478,7 +1550,7 @@
     style.resembles = p1 && p2 ? (p1.p >= p2.p ? 'pluribus' : 'pros') : null;
 
     // Where Pluribus's own recorded results, carried over the same way, would have run out of chips.
-    if (T.stack0 != null) {
+    if (T.stack0 != null && !styled) {
       let st = T.stack0;
       scores.chips.pluribusBustAt = null;
       for (let k = 0; k < T.ids.length; k++) {
@@ -1491,17 +1563,18 @@
       stack0: T.stack0 ?? null, stackEnd: T.stack ?? null, busted: !!T.busted, bustedAt: T.bustedAt ?? null,
       rebuys: T.rebuys || [], buyins: 1 + (T.rebuys || []).length,
       invested: T.stack0 == null ? null : r2(T.stack0 * (1 + (T.rebuys || []).length)),
-      offRecord: T.hands.filter((h) => h.off != null).length, scores, stats, freq, leaks, review, style };
+      offRecord: T.hands.filter((h) => h.off != null).length, scores, stats, freq, leaks, review, style,
+      table: T.style ? { id: T.style, sv: T.sv ?? null } : null };
   }
 
   const api = {
     VERSION, CATEGORIES, library, tourneyCount, newTourney, playHand, finishHand, isOver, spotCategory, spotRefs, report, practical, practicalVerdict,
-    bustRate, needsRebuy, rebuy, disqualify,
+    bustRate, needsRebuy, rebuy, disqualify, stylesAt,
     prosPolicy: (model) => prosPolicy(model),
     // internals, for tests/engine_check.js and the report
     _: { Table, HandRun, evaluate, evalCards, category, topRanks, made, draws, modelGroup, handClass, prosMix,
       freqMix, guardMix, equity, CLASSES, categoryOf, preflopSpot, preflopKeys, postKey, recordPolicy, botRun, baseline, rngFrom, hash, toChips, toBB, split,
-      spotSnapshot, gridMix }, // (gridMix: also for web/handhistory.js, your own hands)
+      spotSnapshot, gridMix, seatStyles, stylePolicy, handSetup }, // (gridMix: also for web/handhistory.js, your own hands)
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PokerEngine = api;
