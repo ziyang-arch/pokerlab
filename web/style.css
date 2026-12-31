@@ -513,6 +513,13 @@ body.in-hands .filters-btn { display: none; }
 table.stats.t-hist { max-width: 620px; } /* (table.stats is narrower) */
 .t-hist .ghost { padding: 2px 8px; }
 .t-hist td:first-child, .t-hist .ghost { white-space: nowrap; }
+/* the lobby's table of the opponents (tourney.js oppTableHtml): the chosen one marked */
+table.stats.t-opps tr.on td { background: var(--hero-bg); font-weight: 600; }
+.t-opps td:first-child { white-space: nowrap; }
+table.stats.t-opps { max-width: none; } /* (table.stats is narrower) */
+.t-opps td.small { min-width: 15em; }
+.t-opps th:last-child, .t-opps td.small { text-align: left; }
+.t-opp { margin: 2px 0 8px; }
 .t-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; padding-top: 10px; padding-bottom: 10px; }
 .t-bar .ghost { white-space: nowrap; flex-shrink: 0; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 8px 0; }

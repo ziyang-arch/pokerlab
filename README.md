@@ -178,6 +178,65 @@ the equity code.
 
 Board cards come from the record while it has them, then from the rest of the deck.
 
+**Opponent styles: real players of 2009.** The lobby can also seat you against other kinds of players than
+the pros of Pluribus's games, to feel how styles differ. They come from the HandHQ hand histories of PokerStars
+no-limit hold'em in July 2009, 100 files of about 1,000 hands at each of 25NL, 200NL and 1000NL (see Data and
+credits). Only six-handed hands at six-max tables count, and only the decisions of players who began the hand
+with at least 40bb. Each player with at least 150 such hands at a stake is sorted into one of five kinds by VPIP
+and PFR ([pokerlab/styles.py](pokerlab/styles.py) `kind`). Their tracker stats, with the definitions the report
+uses:
+
+| | players | VPIP | PFR | 3-bet | fold to 3-bet | flop c-bet | fold to c-bet | WTSD |
+|---|---|---|---|---|---|---|---|---|
+| the 13 pros of Pluribus's games | | 27% | 18% | 8% | 46% | 52% | 46% | 30% |
+| tight-aggressive | 396 | 21% | 16% | 7% | 59% | 67% | 53% | 31% |
+| loose-aggressive (maniacs included) | 112 | 34% | 20% | 7% | 45% | 62% | 49% | 32% |
+| nit | 106 | 14% | 11% | 5% | 55% | 62% | 56% | 33% |
+| tight-passive | 84 | 22% | 10% | 3% | 50% | 58% | 53% | 28% |
+| loose-passive | 46 | 41% | 12% | 3% | 33% | 59% | 48% | 31% |
+
+You can play against a table of one kind, or against a stake: each seat is then dealt a kind from that stake's
+mix (all players with at least 20 hands, weighted by hands played; the ones with fewer hands are the looser ones,
+a quarter of the hands at 25NL and 200NL):
+
+| | six-handed hands | VPIP | PFR | 3-bet | fold to 3-bet | flop c-bet | WTSD | mix |
+|---|---|---|---|---|---|---|---|---|
+| 25NL | 27,242 | 26% | 13% | 5% | 44% | 67% | 31% | TAG 31%, nit 23%, tight-passive 17%, loose-passive 15%, LAG 14% |
+| 200NL | 29,321 | 27% | 15% | 6% | 51% | 66% | 30% | TAG 53%, LAG 17%, loose-passive 13%, nit 10%, tight-passive 7% |
+| 1000NL | 35,524 | 25% | 17% | 7% | 53% | 64% | 35% | TAG 63%, LAG 16%, nit 8%, tight-passive 7%, loose-passive 6% |
+
+The higher the stake, the more raising before the flop, with about as many hands played; the online players of
+2009 c-bet far more often than the pros of 2019.
+
+HandHQ shows nobody's hole cards (only those that reached a showdown), so these hands cannot be quizzed and a
+style cannot be learned hand by hand. Each kind is the pros model moved, spot by spot, to how often its players
+folded, called and raised ([scripts/calibrate_styles.js](scripts/calibrate_styles.js)). In each preflop spot and
+each postflop spot (the model's keys without the hand's group), two numbers shift the hands on the log-odds
+scale: how often they go on rather than fold, and how often, going on, they raise (unchecked: bet). A hand moves
+by the shift weighted by its strength (equity against a random hand preflop, its group postflop): tightening,
+aces, kings and queens do not move and the weakest hands move most; loosening, the other way round. So a nit
+defends its big blind against an open (about one hand in seven, where the pros defended more than half) with big
+pairs and big cards, not with the suited connectors the pros defended with just as surely. The shifts come from
+playing: every seat of a table plays the kind with the page's own engine, over Pluribus's 10,000 deals, the
+frequencies in each spot are counted the way `scripts/build_styles.py` counts the HandHQ ones, and each shift
+moves by the gap, twelve rounds. The equity guard acts as it does for the pros, and bet sizes are the kind's own
+where it has at least 30 of them. The busy spots then play mostly within a point or two of their targets, and a
+table of one kind lands within about three points of its players' VPIP, PFR, 3-bet, fold to 3-bet and c-bet. It
+goes to showdown up to 7 points less often and folds to c-bets 3 to 10 points more often than its players did:
+they played in mixed games, and the model's postflop spots do not tell a c-bet from another bet.
+
+At a style table every seat plays its kind from the first action, holding the cards it really held; the record's
+actions are not used, so there is no Pluribus result to compare with. The report's main score is the pros model
+in your seat against the same table (24 simulations a hand), the chart's third line follows it, and the stats
+table adds the table's own players. A saved challenge keeps its table and the styles' version (`style`, `sv`),
+and the page keeps each published version of the styles (`older` in `web/data/styles.json`), as it does the pros
+model. To rebuild: `bash scripts/fetch_data.sh --handhq` (about 220 MB), `python3 scripts/build_styles.py`
+(writes `data/styles-targets.json`), `node scripts/calibrate_styles.js` (writes `web/data/styles.json`, about a
+minute and a half), then `python3 scripts/build_web.py --stamp`. The styles are moved from one version of the pros
+model (`modelV`, 2) and keep playing it when the pros model changes. Moving them again, from a newer pros model or
+with other settings, makes a new version of the styles: raise `VERSION` in the script first, and the published one
+is kept in `older`.
+
 **Chips, rebuys and disqualification.** Your chips carry over from hand to hand: you start with 100,
 200 or 300bb. If they run out with hands still to play, you choose: buy in again for the starting
 chips and play on (the report counts the buy-ins), or stop there, which counts as a disqualification
@@ -229,6 +288,7 @@ or every finished one from the lobby (`pokerlab-challenges-<date>-<time>.json`),
 an import replays), the `report` from `PokerEngine.report` with a grade, basis and reason on every hand and
 decision, and a `summary` with the numbers the report shows: chips, same cards as Pluribus, against the
 pros model, GTO EV lost, hands per grade, and your accuracy and Pluribus's on the decisions GTO grades.
+A challenge against a style table also has `style` and `sv` in its record, and no Pluribus numbers.
 Amounts are in bb and shares 0–1. Hands count from 0 (`i` on a hand and a decision, a leak's `hands`); the
 page shows hand `i + 1`, which a review hand also has as `hand`; `bustedAt`, `pluribusBustAt` and `rebuys`
 count from 1. A decision has `street` (0 preflop to 3 river), `you` and `pluribus` (`[action, amount bet or
@@ -477,6 +537,7 @@ pokerlab/            small library, standard library only
   gto_passes.py      runs one hand's flop, turn and river passes (standard library only)
   handtype.py        what kind of hand a player holds: group, made hand, draws, outs
   oppmodel.py        model of the human pros, for the challenge mode's simulated seats
+  styles.py          the challenge's opponent styles: kinds of player and their targets, from HandHQ hands
   charts.py, report.py  chart and Markdown helpers for the reports
 scripts/
   fetch_data.sh      download the data
@@ -486,6 +547,8 @@ scripts/
   quiz.py            interactive "what would the bot do?" trainer; --bot deepstack
   build_web.py       export quiz spots (and their GTO answers) to web/data/ for the web trainer
   preflop_equity.js  the pros model's preflop equity table (data/guard-preflop.json), with the page's own code
+  build_styles.py    count the opponent styles' targets from HandHQ hands (data/styles-targets.json)
+  calibrate_styles.js  move the pros model to each style by playing it (web/data/styles.json)
   build_solver.sh    build the solver (Rust)
   gto_batch.py       pre-solve hands; --status shows progress
   gto_remote.py      pack jobs, run them on another machine, merge the results; gto_fetch.sh fetches them
@@ -526,6 +589,10 @@ out, open <https://ziyang-arch.github.io/pokerlab/#toggle-goatcounter> once in e
 - DeepStack hands: Moravčík et al., "DeepStack: Expert-level artificial intelligence in heads-up no-limit
   poker", *Science* 356 (2017), supplementary data from the
   [University of Alberta CPRG](http://poker.cs.ualberta.ca/17science.html) (no licence stated; research use).
+- Opponent styles of the challenge: HandHQ hand histories (PokerStars, July 2009; hole cards hidden, players
+  pseudonymous), as published in the PHH dataset above under CC BY 4.0. The 300 files used are from the
+  repository's history (`data/handhq` at commit `a82bb6d5`; the full set is on Zenodo). `data/styles-targets.json`
+  and `web/data/styles.json` are counted from them (frequencies and tracker stats only, no hands).
 - Player names are as published in each release: pseudonyms for Pluribus, account names for DeepStack.
 - Solver: [postflop-solver](https://github.com/b-inary/postflop-solver) by Wataru Inariba (AGPL-3.0-or-later),
   fetched by Cargo when `solver/` is built. The wrapper in `solver/` is AGPL-3.0-or-later as well.

@@ -28,6 +28,33 @@ Object.assign(T.zh, {
   tBustRate: '起始 {s}、每场 {len} 手：如果把 Pluribus 当年在这些牌上的输赢一手手累计，{p} 的场次会输光。出局有很大一部分是运气。',
   tBustRateNone: '起始 {s}、每场 {len} 手：把 Pluribus 当年的输赢一手手累计，没有一场会输光。',
   tDQ: 'DQ', tRebuyTag: '买入 ×{n}', tRebuysBar: ' · 已重新买入 {n} 次',
+  // opponent styles (engine T.style, web/data/styles.json from scripts/calibrate_styles.js)
+  tOpp: '对手',
+  tOppGroups: { pros: 'Pluribus 的牌局', stakes: '2009 年 PokerStars · 按级别', kinds: '2009 年 PokerStars · 全桌一种类型' },
+  tOppNames: { pros: '当年的职业玩家', nl25: '25NL 牌桌', nl200: '200NL 牌桌', nl1000: '1000NL 牌桌', tag: '全桌紧凶',
+    lag: '全桌松凶', nit: '全桌极紧', tp: '全桌紧弱', lp: '全桌松弱' },
+  tKindNames: { tag: '紧凶', lag: '松凶', nit: '极紧', tp: '紧弱', lp: '松弱' },
+  tOppIntro: '对手换成 2009 年 PokerStars 真实牌局里的一类玩家：每个座位从第一个动作起就按这类玩家弃牌、跟注、加注的频率来打，拿的还是原牌局的底牌。'
+    + '级别牌桌的每个座位按这个级别的玩家组成随机分到一种类型，写在座位上。这里没有 Pluribus 的成绩可比，报告主要和“职业玩家模型坐你的位置”比。',
+  tOppTableHead: '各种对手的风格（真实统计）',
+  tOppCols: ['对手', '入池', '翻前加注', '3bet', '被 3bet 后弃牌', '翻牌持续下注', '面对持续下注弃牌', '看到翻牌后摊牌', '组成'],
+  tOppPlayers: '{n} 名玩家',
+  tOppNote: '数据：HandHQ（PokerStars 2009 年的手牌记录，由 PHH 数据集公开，CC BY 4.0）。这些手牌看不到底牌，所以只能统计频率：'
+    + '用 6 人满桌、开局筹码 40bb 以上的决定；玩家按入池率和翻前加注率分类（在一个级别打了 150 手以上才进类型的模型，20 手以上按手数计入级别的组成）。'
+    + '每个模型保留职业玩家模型对牌力强弱的判断，再把每个局面里弃牌、跟注、加注的比例调到这类玩家的水平。整桌都是同一类人时，'
+    + '摊牌率比他们在真实牌局里低几个百分点，面对持续下注弃牌高几个百分点。',
+  tOppLine: '对手：{x}',
+  rSummaryB: '共 {d} 个决定。对手从第一个动作起就由这类玩家的模型来打，不看牌谱。',
+  rGtoNoneB: '对手不照牌谱打，所以这场没有 GTO 解过的局面。',
+  rReviewSumB: '第 {i} 手{cards}：你\u00a0{a}，职业玩家模型\u00a0{b}',
+  rStatsColTable: '这桌对手',
+  tlPluB: '职业玩家模型坐你的位置', tlEndPluB: '模型',
+  tlRunB: '到这一手为止：你 {you}，按全下胜率 {ev}，职业玩家模型 {plu}',
+  tlRangeB: '你的盈亏{hi}，{lo}，结束时 {end}；职业玩家模型坐你的位置结束时 {plu}。',
+  tlRange1B: '这一手你 {end}，职业玩家模型坐你的位置 {plu}。',
+  tlSameB: '每一手的结果都和职业玩家模型一样，两条线重合。',
+  tlVsNoneB: '对手不照牌谱打，没有 GTO 能评的决定。',
+  txWhyStyle: '对手风格（{x}）这个网站没有',
   tView: '看报告',
   tBar: '第 {k} 场 · 第 {i} / {n} 手 · 筹码 {stack}（{sum}）{rb}',
   tHandMeta: '第 {i} / {n} 手 · 6 人桌 · 你的筹码 {stack} · 对手各 100bb',
@@ -202,6 +229,34 @@ Object.assign(T.en, {
   tBustRate: "Starting with {s}, {len} hands a session: with Pluribus's own results on these cards carried over hand to hand, {p} of the sessions would run out of chips. Busting out is largely luck.",
   tBustRateNone: "Starting with {s}, {len} hands a session: with Pluribus's own results on these cards carried over hand to hand, no session would run out of chips.",
   tDQ: 'DQ', tRebuyTag: 'buy-ins ×{n}', tRebuysBar: ' · {n} rebuys',
+  tOpp: 'Opponents',
+  tOppGroups: { pros: "Pluribus's games", stakes: 'PokerStars 2009 · by stake', kinds: 'PokerStars 2009 · one kind at every seat' },
+  tOppNames: { pros: 'The pros of the time', nl25: '25NL table', nl200: '200NL table', nl1000: '1000NL table', tag: 'All tight-aggressive',
+    lag: 'All loose-aggressive', nit: 'All nits', tp: 'All tight-passive', lp: 'All loose-passive' },
+  tKindNames: { tag: 'TAG', lag: 'LAG', nit: 'Nit', tp: 'Tight-passive', lp: 'Loose-passive' },
+  tOppIntro: 'The opponents are a kind of player from real PokerStars games of 2009: from the first action each seat folds, calls and raises as often as '
+    + "such players did, holding the cards of the original hand. At a stake's table each seat is dealt a kind from that stake's mix of players, "
+    + 'shown at the seat. There is no Pluribus result to compare with: the report compares you with the pros model in your seat.',
+  tOppTableHead: 'How the opponents play (real statistics)',
+  tOppCols: ['Opponents', 'VPIP', 'PFR', '3-bet', 'Fold to 3-bet', 'Flop c-bet', 'Fold to c-bet', 'WTSD', 'Made of'],
+  tOppPlayers: '{n} players',
+  tOppNote: "Data: HandHQ (PokerStars hand histories of 2009, published by the PHH dataset, CC BY 4.0). Nobody's cards are shown there, so only "
+    + 'frequencies count: decisions in six-handed hands at six-max tables by players who began the hand with 40bb or more; players sorted by VPIP '
+    + "and PFR (150 hands at a stake for a kind's model, 20 to count in a stake's mix, by hands played). Each model keeps the pros model's sense "
+    + 'of which hands are strong and moves its fold, call and raise rates in each spot to those of its players. At a table of one kind it goes '
+    + 'to showdown a few points less often, and folds to c-bets a few points more often, than its players did in their mixed games.',
+  tOppLine: 'Opponents: {x}',
+  rSummaryB: "{d} decisions. The opponents played their kind's model from the first action, not the record.",
+  rGtoNoneB: 'The opponents did not follow the record, so no spot of this session was solved by GTO.',
+  rReviewSumB: 'Hand {i}{cards}: you\u00a0{a}, the pros model\u00a0{b}',
+  rStatsColTable: 'This table',
+  tlPluB: 'The pros model in your seat', tlEndPluB: 'model',
+  tlRunB: 'So far: you {you}, all-in adjusted {ev}, the pros model {plu}',
+  tlRangeB: 'Your result {hi}, {lo}, and ended at {end}; the pros model in your seat ended at {plu}.',
+  tlRange1B: 'In this one hand you got {end}; the pros model in your seat got {plu}.',
+  tlSameB: 'Every hand ended as it did for the pros model, so the two lines coincide.',
+  tlVsNoneB: 'The opponents did not follow the record, so no decision could be graded by GTO.',
+  txWhyStyle: 'opponents this site does not have ({x})',
   tView: 'Report',
   tBar: 'Session {k} · hand {i} / {n} · {stack} in chips ({sum}){rb}',
   tHandMeta: 'Hand {i} / {n} · 6-max · your chips {stack} · opponents 100bb each',
@@ -359,6 +414,7 @@ const TOUR = {
   v: null, // run.view()
   length: load('tourneyLength', 100),
   stack: load('tourneyStack', 100), // your chips at the start of a challenge
+  style: load('tourneyStyle', 'pros'), // the opponents: 'pros' (Pluribus's games), or a table of web/data/styles.json
   number: null,
   armed: '', // which two-click confirmation is armed: 'abandon' | 'replace'
   report: null, // { T, data, item } on the report screen (item: its entry in the history)
@@ -388,9 +444,11 @@ async function tourneyLib() {
     const index = S.index.length ? S.index : await loadIndex();
     const e = index.find((x) => x.key === 'pluribus');
     if (!e || !e.sim) { TOUR.err = 'tNoEngine'; return false; }
-    const [main, sim] = await Promise.all([S.data.pluribus || S.loading.pluribus || fetchJson(`web/${e.file}${e.v ? `?v=${e.v}` : ''}`),
-      fetchJson(`web/${e.sim}${e.simv ? `?v=${e.simv}` : ''}`)]);
-    TOUR.lib = PokerEngine.library(main, sim);
+    const [main, sim, styles] = await Promise.all([S.data.pluribus || S.loading.pluribus || fetchJson(`web/${e.file}${e.v ? `?v=${e.v}` : ''}`),
+      fetchJson(`web/${e.sim}${e.simv ? `?v=${e.simv}` : ''}`),
+      // the opponent styles: without them, the pros only
+      e.styles ? fetchJson(`web/${e.styles}${e.stylesv ? `?v=${e.stylesv}` : ''}`).catch((err) => { console.error(err); return null; }) : null]);
+    TOUR.lib = PokerEngine.library(main, sim, styles);
     return true;
   } catch (err) {
     console.error(err);
@@ -425,7 +483,45 @@ function tourneyReport(lib, T) {
     review: hs.map((d, k) => ({ i: d.i ?? k, id: d.id, net: d.net, pluribusNet: d.bot })), // i counts from 0, as in the engine
   };
 }
-function playedNumbers(length) { return new Set(tHistory().filter((x) => x.length === length).map((x) => x.number)); }
+// (against the same opponents: the same hands against another table are another challenge)
+const oppKey = (T) => (T && T.style) || 'pros';
+function playedNumbers(length) {
+  return new Set(tHistory().filter((x) => x.length === length && oppKey(x.T) === TOUR.style).map((x) => x.number));
+}
+const oppName = (T) => t('tOppNames')[oppKey(T)] || oppKey(T);
+// The tables the page can offer: the pros, then the stakes' tables and the one-kind tables of web/data/styles.json
+function oppTables() {
+  const S = TOUR.lib && TOUR.lib.style;
+  if (!S) return { stakes: [], kinds: [] };
+  const keys = Object.keys(S.tables);
+  const kinds = Object.keys(S.kinds);
+  return { stakes: keys.filter((k) => !kinds.includes(k)), kinds: keys.filter((k) => kinds.includes(k)) };
+}
+// A tracker stat from a reference's spots (pokerlab/stats.py), as the engine's report reads them
+function refShare(ref, spots, yes) {
+  let y = 0;
+  let n = 0;
+  for (const sp of spots) for (const [k, v] of Object.entries((ref && ref[sp]) || {})) { n += v; if (yes.includes(k)) y += v; }
+  return n ? y / n : null;
+}
+const OPP_STATS = [[['VPIP'], ['yes']], [['PFR'], ['yes']], [['vs open: all'], ['raise']], [['vs 3-bet: as opener'], ['fold']],
+  [['flop c-bet'], ['bet']], [['vs flop c-bet'], ['fold']], [['WTSD'], ['yes']]];
+// The lobby's table of the opponents: each one's tracker stats from the players it is made of, the chosen one marked
+function oppTableHtml() {
+  const S = TOUR.lib.style;
+  const { stakes, kinds } = oppTables();
+  const row = (key, ref, made) => `<tr class="${key === TOUR.style ? 'on' : ''}"><td>${esc(t('tOppNames')[key] || key)}</td>`
+    + OPP_STATS.map(([sp, yes]) => `<td class="num">${pct(refShare(ref, sp, yes))}</td>`).join('') + `<td class="small">${made}</td></tr>`;
+  const mixText = (mix) => Object.entries(mix).filter(([, w]) => w >= 0.005).sort((a, b) => b[1] - a[1])
+    .map(([k, w]) => `${esc(t('tKindNames')[k] || k)} ${pct(w)}`).join(' · ');
+  const players = (k) => Object.values(S.kinds[k].players || {}).reduce((x, y) => x + y, 0);
+  const c = t('tOppCols');
+  return `<h3>${t('tOppTableHead')}</h3><div class="t-scroll"><table class="stats t-opps"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>`
+    + row('pros', TOUR.lib.ref.pros, '13 · 2019')
+    + stakes.map((k) => row(k, S.tables[k].ref && S.tables[k].ref.spots, mixText(S.tables[k].mix))).join('')
+    + kinds.map((k) => row(k, S.kinds[k].ref && S.kinds[k].ref.spots, t('tOppPlayers', { n: players(k) }))).join('')
+    + `</tbody></table></div><p class="note">${t('tOppNote')}</p>`;
+}
 
 function startHand() {
   if (PokerEngine.needsRebuy && PokerEngine.needsRebuy(TOUR.T)) { // out of chips: wait for rebuy or stop
@@ -440,7 +536,8 @@ function startHand() {
 function tourneyStart() {
   if (TOUR.T && TOUR.armed !== 'replace') { TOUR.armed = 'replace'; tourneyRender(); return; }
   TOUR.armed = '';
-  TOUR.T = PokerEngine.newTourney(TOUR.lib, { length: TOUR.length, number: TOUR.number, stack: TOUR.stack });
+  TOUR.T = PokerEngine.newTourney(TOUR.lib, { length: TOUR.length, number: TOUR.number, stack: TOUR.stack,
+    style: TOUR.style !== 'pros' ? TOUR.style : null });
   saveTourney();
   startHand();
   tourneyRender();
@@ -617,21 +714,36 @@ function tourneyLive() {
 
 function lobbyHtml() {
   const lib = TOUR.lib;
+  const styles = !!lib.style;
+  if (TOUR.style !== 'pros' && !(styles && lib.style.tables[TOUR.style])) TOUR.style = 'pros'; // (a table this page does not have)
   const count = PokerEngine.tourneyCount(lib, TOUR.length);
   const played = playedNumbers(TOUR.length);
   if (TOUR.number == null || TOUR.number > count) {
     TOUR.number = 1;
     for (let k = 1; k <= count; k++) if (!played.has(k)) { TOUR.number = k; break; }
   }
-  let html = `<section class="card-box t-lobby"><h2>${t('tHead')}</h2><p>${t('tIntro')}</p><p class="note">${t('tIntro2')}</p>`;
+  let html = `<section class="card-box t-lobby"><h2>${t('tHead')}</h2><p>${t('tIntro')}</p>`
+    + `<p class="note">${t(TOUR.style === 'pros' ? 'tIntro2' : 'tOppIntro')}</p>`;
   if (TOUR.T) {
     const T = TOUR.T;
     html += `<div class="t-resume"><h3>${t('tResumeHead')}</h3>`
-      + `<p>${t('tResumeTxt', { k: T.number, len: T.length, i: T.i, stack: stackText(T), sum: sgn(tourneySum(T)), rb: rebuyText(T) })}</p>`
+      + `<p>${t('tResumeTxt', { k: T.number, len: T.length, i: T.i, stack: stackText(T), sum: sgn(tourneySum(T)), rb: rebuyText(T) })}`
+      + `${T.style ? ` ${t('tOppLine', { x: esc(oppName(T)) })}` : ''}</p>`
       + `<div class="actions"><button class="btn primary" data-tact="resume">${t('tResume')}</button>`
       + `<button class="btn" data-tact="abandon">${t(TOUR.armed === 'abandon' ? 'tAbandonAsk' : 'tAbandon')}</button></div></div>`;
   }
-  html += `<div class="t-setup"><div class="t-field"><span class="t-label">${t('tLength')}</span><span class="seg">`;
+  html += '<div class="t-setup">';
+  if (styles) { // the opponents: the pros, a stake's table, or a table of one kind
+    const { stakes, kinds } = oppTables();
+    const opt = (k) => `<option value="${k}"${k === TOUR.style ? ' selected' : ''}>${esc(t('tOppNames')[k] || k)}</option>`;
+    const g = t('tOppGroups');
+    html += `<label class="t-field"><span class="t-label">${t('tOpp')}</span><select id="t-style">`
+      + `<optgroup label="${esc(g.pros)}">${opt('pros')}</optgroup>`
+      + (stakes.length ? `<optgroup label="${esc(g.stakes)}">${stakes.map(opt).join('')}</optgroup>` : '')
+      + (kinds.length ? `<optgroup label="${esc(g.kinds)}">${kinds.map(opt).join('')}</optgroup>` : '')
+      + '</select></label>';
+  }
+  html += `<div class="t-field"><span class="t-label">${t('tLength')}</span><span class="seg">`;
   for (const n of [50, 100, 200]) {
     html += `<button class="${n === TOUR.length ? 'on' : ''}" data-tact="length" data-n="${n}">${t('tHands', { n })}</button>`;
   }
@@ -644,11 +756,13 @@ function lobbyHtml() {
     html += `<option value="${k}"${k === TOUR.number ? ' selected' : ''}>${t('tNumberOpt', { k })}${played.has(k) ? t('tPlayedMark') : ''}</option>`;
   }
   html += `</select></label><button class="btn primary" data-tact="start">${t('tStart', { k: TOUR.number })}</button></div>`;
-  const rate = PokerEngine.bustRate ? PokerEngine.bustRate(lib, TOUR.length, TOUR.stack) : null;
+  // (from Pluribus's own results: against the pros only)
+  const rate = PokerEngine.bustRate && TOUR.style === 'pros' ? PokerEngine.bustRate(lib, TOUR.length, TOUR.stack) : null;
   if (rate != null) {
     html += `<p class="note">${t(rate > 0 ? 'tBustRate' : 'tBustRateNone', { s: bb(TOUR.stack), len: TOUR.length, p: pct(rate) })}</p>`;
   }
   if (TOUR.armed === 'replace' && TOUR.T) html += `<p class="err">${t('tReplaceAsk', { k: TOUR.T.number })}</p>`;
+  if (styles) html += oppTableHtml();
   const hist = tHistory();
   // the history's heading, with its files beside it: export all (when there is something), import
   html += `<div class="t-hhead"><h3>${t('tHistory')}</h3><div class="t-tools">`
@@ -662,7 +776,8 @@ function lobbyHtml() {
     const c = t('tHistCols');
     const rows = hist.map((x, i) => ({
       date: tWhen(x.T, x.at) ? ymd(tWhen(x.T, x.at)) : '–', n: x.busted ? `${x.played}/${x.length}` : `${x.length}`, number: x.number,
-      tags: (x.busted ? ` <span class="tag">${t('tDQ')}</span>` : '') + (x.rebuys ? ` <span class="tag">${t('tRebuyTag', { n: x.rebuys + 1 })}</span>` : ''),
+      tags: (x.busted ? ` <span class="tag">${t('tDQ')}</span>` : '') + (x.rebuys ? ` <span class="tag">${t('tRebuyTag', { n: x.rebuys + 1 })}</span>` : '')
+        + (x.T && x.T.style ? ` <span class="tag">${esc(oppName(x.T))}</span>` : ''),
       chips: sgn(x.chips), cls: x.chips >= 0 ? 'win' : 'lose', dup: x.dup == null ? '–' : sgn(x.dup),
       go: `<button class="ghost" type="button" data-tact="report" data-i="${i}">${t('tView')}</button>`,
     }));
@@ -682,7 +797,9 @@ function lobbyHtml() {
 function viewRecord(v, heroStack = null) {
   const done = !!v.done;
   return {
-    id: '', p: v.names.map((x, s) => (s === v.hero ? t('tYouName') : x)), b: v.board, hero: v.hero, a: v.log, q: [],
+    // (at a style table each seat is named by its kind of player)
+    id: '', p: v.names.map((x, s) => (s === v.hero ? t('tYouName') : v.styles && v.styles[s] ? t('tKindNames')[v.styles[s]] || v.styles[s] : x)),
+    b: v.board, hero: v.hero, a: v.log, q: [],
     h: done ? v.holes : v.holes.map((c, s) => (s === v.hero ? c : '????')),
     s: v.names.map((_, s) => (s === v.hero && heroStack != null ? heroStack : 100)), // your chips carry over
     bl: v.names.map((_, s) => (s === 0 ? 0.5 : s === 1 ? 1 : 0)),
@@ -698,14 +815,16 @@ function playHtml() {
   const i = T.i + 1;
   const sum = tourneySum(T);
   const stack = tourneyStack(T); // your chips when this hand started (T.stack changes when it is finished)
-  let html = `<section class="card-box t-bar"><span>${t('tBar', { k: T.number, i, n: T.length, stack: stackText(T), sum: sgn(sum), rb: rebuyText(T) })}</span>`
+  let html = `<section class="card-box t-bar"><span>${t('tBar', { k: T.number, i, n: T.length, stack: stackText(T), sum: sgn(sum), rb: rebuyText(T) })}`
+    + `${T.style ? ` · ${esc(oppName(T))}` : ''}</span>`
     + `<button class="ghost" data-tact="lobby">${t('tLobby')}</button></section>`;
   const meta = t('tHandMeta', { i, n: T.length, stack: stack == null ? bb(100) : bb(stack) });
   const rec = viewRecord(v, stack);
   // the table and the action line show the same moment, as in practice (app.js render)
   const upto = v.done ? null : v.log.length;
   // (the first action off the record by another player: your own move there is yours, not the model's)
-  const simAt = v.done && v.offAt != null ? v.log.findIndex((a, j) => j >= v.offAt && a[0] !== v.hero) : -1;
+  // (at a style table every move of the others is the model's: no mark)
+  const simAt = v.done && v.offAt != null && !v.styles ? v.log.findIndex((a, j) => j >= v.offAt && a[0] !== v.hero) : -1;
   const sim = simAt >= 0 ? { [simAt]: ` <span class="tag">${t('tSimFrom')}</span>` } : {};
   const opts = v.done ? { meta, notes: sim } : { pending: !!v.legal, street: v.street, meta };
   // this hand takes your last chip: the challenge ends with it
@@ -768,7 +887,8 @@ function moveKey(e, panel, on = 'tact') {
 /* After a hand that left the record: the hand as it was really played (the record has every seat's actions to the end,
    after a Pluribus fold too, and every result), folded away under the result. */
 function origHtml(v) {
-  const rec = v.offAt != null && TOUR.lib ? TOUR.lib.byId.get(v.id) : null;
+  // (at a style table the record's players are not the ones you played: their hand is not this one)
+  const rec = v.offAt != null && !v.styles && TOUR.lib ? TOUR.lib.byId.get(v.id) : null;
   if (!rec) return '';
   return `<details class="t-orig"><summary>${t('tOrigHead')}</summary><p class="note">${t('tOrigNote', { x: sgn(rec.net[rec.hero]) })}</p>`
     + `<div class="log">${renderHand(rec, null, { head: false })}</div></details>`;
@@ -903,7 +1023,7 @@ function reviewView(T, e) {
   if (RV_CACHE.has(e)) return RV_CACHE.get(e);
   let v = null;
   try {
-    const one = { seed: T.seed, ids: [e.id], i: 0, busted: false, broke: false, stack: e.stack ?? null,
+    const one = { seed: T.seed, ids: [e.id], i: 0, busted: false, broke: false, stack: e.stack ?? null, style: T.style, sv: T.sv,
       cur: { id: e.id, acts: e.acts.map((a) => a.slice()), mv: e.mv ?? 1 } }; // (no mv: version 1, as the engine's report reads it)
     const run = PokerEngine.playHand(TOUR.lib, one);
     v = run && run.done ? run.view() : null;
@@ -923,7 +1043,8 @@ function reviewSeenHtml(v) {
   const list = opps.map((s) => {
     const f = v.log.find((a) => a[0] === s && a[2] === 'f');
     const fate = f ? t('rFoldAt')[f[1]] : sd.has(s) ? t(sd.get(s) ? 'rShowWon' : 'rShowLost') : t('rTook');
-    return `<span class="pr-opp" title="${esc(v.names[s])}">${pos[s]} ${cardsHtml(v.holes[s])}<span class="muted">${esc(t('rFate', { x: fate }))}</span></span>`;
+    const who = v.styles && v.styles[s] ? t('tKindNames')[v.styles[s]] || v.styles[s] : v.names[s];
+    return `<span class="pr-opp" title="${esc(who)}">${pos[s]} ${cardsHtml(v.holes[s])}<span class="muted">${esc(t('rFate', { x: fate }))}</span></span>`;
   });
   parts.push(list.length ? t('rOpp', { list: list.join(lang === 'zh' ? '，' : ', ') }) : t('rOppNone'));
   return parts.join(' · ');
@@ -936,7 +1057,7 @@ function reviewWholeHtml(v, stack, i) {
   const pos = positions(v.names.length);
   const holes = rec.p.map((nm, s) => `<li class="${s === v.hero ? 'hero' : ''}" title="${esc(nm)}"><span class="pos">${pos[s]}</span>`
     + `${cardsHtml(v.holes[s])}</li>`).join('');
-  const simAt = v.offAt != null ? v.log.findIndex((a, j) => j >= v.offAt && a[0] !== v.hero) : -1;
+  const simAt = v.offAt != null && !v.styles ? v.log.findIndex((a, j) => j >= v.offAt && a[0] !== v.hero) : -1;
   const notes = simAt >= 0 ? { [simAt]: ` <span class="tag">${t('tSimFrom')}</span>` } : {};
   return `<details class="pr-hand"><summary>${t('rWhole')}<span class="sr-only">${esc(t('rWholeSr', { i }))}</span></summary>`
     + `<div class="pr-hand-body"><section class="street"><header><span class="sname">${t('rHoles')}</span></header>`
@@ -1068,8 +1189,11 @@ function gradeBadge(grade, basis, tag = false) {
 
 /* ---------- the report: the chips timeline ---------- */
 // Everything the timeline, its summary and the hand review show, from the report and the challenge (no DOM).
+// (against a style table the third line is the pros model in your seat, h.base, and its texts the *B ones: tlTxt)
+const tlTxt = (k, D = TL.data) => (D && D.base ? `${k}B` : k);
 function tlData(T, R) {
   const hs = handsOf(T);
+  const styled = !!(R.table || T.style);
   const rebuys = R.rebuys || T.rebuys || [];
   const dq = R.busted ? R.bustedAt : null;
   const start = (k) => (hs[k] && hs[k].stack != null ? hs[k].stack : null); // your chips when hand k started (null in old saves)
@@ -1078,7 +1202,7 @@ function tlData(T, R) {
   let plu = 0;
   const pts = R.review.map((h, k) => {
     const net = h.net || 0;
-    you += net; ev += h.netEV ?? net; plu += h.pluribusNet ?? 0;
+    you += net; ev += h.netEV ?? net; plu += (styled ? h.base : h.pluribusNet) ?? 0;
     const i = h.i ?? k;
     const s0 = start(k);
     return { k, i, h, net, you, ev, plu, start: s0, stack: s0 == null ? null : Math.max(0, r2(s0 + net)),
@@ -1098,6 +1222,7 @@ function tlData(T, R) {
   vs.accPlu = acc(vs.plu);
   const pre = ds.filter((x) => x.d.street === 0);
   return { pts, rebuys, dq, stack0: R.stack0 ?? T.stack0 ?? null, counts, byFreq, vs, same: pts.every((p) => Math.abs(p.you - p.plu) < 0.005),
+    base: styled,
     graded: R.review.some((h) => Array.isArray(h.decisions)), // false: a report without the decisions (no PokerEngine.report)
     noPlu: pre.length > 0 && !pre.some((x) => 'plu' in x.d) }; // an engine without Pluribus's preflop charts in the report
 }
@@ -1112,10 +1237,10 @@ function tlFacts(D) {
     if (p.you < lo.you) lo = p;
     if (p.net < worst.net) worst = p;
   }
-  const range = P.length === 1 ? t('tlRange1', { end: sgn(last.you), plu: sgn(last.plu) })
-    : t('tlRange', { hi: hi.you > 0 ? t('tlHi', { x: sgn(hi.you), i: hi.i + 1 }) : t('tlHiNone'),
+  const range = P.length === 1 ? t(tlTxt('tlRange1', D), { end: sgn(last.you), plu: sgn(last.plu) })
+    : t(tlTxt('tlRange', D), { hi: hi.you > 0 ? t('tlHi', { x: sgn(hi.you), i: hi.i + 1 }) : t('tlHiNone'),
       lo: lo.you < 0 ? t('tlLo', { x: sgn(lo.you), i: lo.i + 1 }) : t('tlLoNone'), end: sgn(last.you), plu: sgn(last.plu) });
-  const out = [range + (D.same ? `${lang === 'zh' ? '' : ' '}${t('tlSame')}` : '')];
+  const out = [range + (D.same ? `${lang === 'zh' ? '' : ' '}${t(tlTxt('tlSame', D))}` : '')];
   const parts = [];
   if (worst.net < 0) parts.push(t('tlWorst', { i: worst.i + 1, x: sgn(worst.net) }));
   if (D.rebuys.length) parts.push(t('tlRebuyList', { list: D.rebuys.join(lang === 'zh' ? '、' : ', ') }));
@@ -1130,7 +1255,7 @@ function tlFacts(D) {
 }
 // The running totals under a hand in the review (the chart's numbers, readable without it)
 function tlRunText(p) {
-  const parts = [t('tlRun', { you: sgn(p.you), ev: sgn(p.ev), plu: sgn(p.plu) })];
+  const parts = [t(tlTxt('tlRun'), { you: sgn(p.you), ev: sgn(p.ev), plu: sgn(p.plu) })];
   if (p.stack != null) parts.push(t('tlTipStack', { x: bb(p.stack) }));
   if (Math.abs(p.luck) >= 0.005) parts.push(t('tlTipLuck', { x: sgn(p.luck) }));
   if (p.dup != null) parts.push(t('tlTipDup', { x: sgn(p.dup) }));
@@ -1138,7 +1263,7 @@ function tlRunText(p) {
 }
 function tlVsHtml(V) {
   const skip = V.skipped ? `<p class="note">${t('tlVsSkip', { n: V.skipped })}</p>` : '';
-  if (!V.n) return `<div class="tl-vs"><p class="note">${t('tlVsNone')}</p>${skip}</div>`;
+  if (!V.n) return `<div class="tl-vs"><p class="note">${t(tlTxt('tlVsNone'))}</p>${skip}</div>`;
   const rows = GRADES.map((g) => `<tr><td>${gradeBadge(g, 'ev')}</td><td class="num">${V.you[g]}</td><td class="num">${V.plu[g]}</td></tr>`).join('');
   return `<div class="tl-vs"><p class="tl-vs-h">${t('tlVsHead', { n: V.n })}</p><table class="stats tl-vst"><thead><tr>`
     + `${t('tlVsCols').map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}<tr class="tl-acc"><td>${t('tlAcc')}</td>`
@@ -1151,7 +1276,7 @@ function tlHtml(D) {
   const key = (cls, label) => `<span class="tl-key"><i class="tl-lk ${cls}"></i>${esc(label)}</span>`;
   let html = `<section class="tl" aria-labelledby="tl-head"><h3 id="tl-head">${t('tlHead')}</h3>`
     + `<p class="note tl-cap">${t('tlCaption')}${D.graded ? `${lang === 'zh' ? '' : ' '}${t('tlCaption2')}` : ''}</p>`
-    + `<div class="tl-legend">${key('tl-you', t('tlYou'))}${key('tl-ev', t('tlEV'))}${key('tl-plu', t('tlPlu'))}`
+    + `<div class="tl-legend">${key('tl-you', t('tlYou'))}${key('tl-ev', t('tlEV'))}${key('tl-plu', t(tlTxt('tlPlu', D)))}`
     + '<span class="tl-key tl-dotkey" hidden></span></div>' // tlDraw fills it with the kinds of dots it draws
     + `<div class="tl-chart" tabindex="0" role="slider" aria-label="${esc(t('tlAria'))}" aria-valuemin="1"`
     + ` aria-valuemax="${D.pts.length}" aria-valuenow="1"></div>`;
@@ -1213,7 +1338,7 @@ function tlDraw(el, width = null) {
   const last = P[N - 1];
   // on a wide chart each line ends in a short name and its value (one decimal; the axis has the unit)
   const v1 = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v) * 10) / 10}`;
-  const ends = wide ? [['you', 'tlEndYou'], ['ev', 'tlEndEV'], ['plu', 'tlEndPlu']].map(([k, name]) => ({ v: last[k], s: `${t(name)} ${v1(last[k])}` })) : [];
+  const ends = wide ? [['you', 'tlEndYou'], ['ev', 'tlEndEV'], ['plu', tlTxt('tlEndPlu')]].map(([k, name]) => ({ v: last[k], s: `${t(name)} ${v1(last[k])}` })) : [];
   const L = Math.ceil(Math.max(...ylab.map(tw), tw(t('tlStrip')), tw(t('tlHand')))) + 8;
   const Rm = ends.length ? Math.ceil(Math.max(...ends.map((e) => tw(e.s, true)))) + 16 : 6;
   const marks = [...D.rebuys.map((k) => ({ k, s: t('tlRebuy') })), ...(D.dq ? [{ k: D.dq, s: t('tlDQ') }] : [])];
@@ -1326,7 +1451,7 @@ function tlDraw(el, width = null) {
 function tlTipHtml(p) {
   const row = (cls, v, label) => `<div class="tl-tip-r"><i class="tl-lk ${cls}"></i><b>${sgn(v)}</b> <span>${esc(label)}</span></div>`;
   let html = `<div class="tl-tip-h"><b>${t('tlTipHead', { i: p.i + 1 })}</b> · ${t('tlTipNet', { x: sgn(p.net) })}</div>`
-    + row('tl-you', p.you, t('tlYou')) + row('tl-ev', p.ev, t('tlEV')) + row('tl-plu', p.plu, t('tlPlu'));
+    + row('tl-you', p.you, t('tlYou')) + row('tl-ev', p.ev, t('tlEV')) + row('tl-plu', p.plu, t(tlTxt('tlPlu')));
   const chips = [];
   if (p.stack != null) chips.push(t('tlTipStack', { x: bb(p.stack) }));
   if (p.rebuy) chips.push(t('tlTipBroke', { x: bb(TL.data.stack0 || 0) }));
@@ -1511,17 +1636,18 @@ function reportHtml(T, R, at = null) {
     // the way back, at the top as at the end (a report is long; style.css .p-back, as the practice report's)
     + `<div class="p-back"><button class="ghost" type="button" data-tact="lobby">${t('rBack')}</button></div>`
     + `<div class="t-rhead"><h2>${t('rHead', { k: T.number, n })}</h2><div class="t-tools">${reportTools('ghost')}</div></div>`
+    + `${T.style ? `<p class="t-opp"><b>${t('tOppLine', { x: esc(oppName(T)) })}</b></p>` : ''}`
     + reportMsgHtml();
   if (R.busted) {
     const pk = R.scores && R.scores.chips ? R.scores.chips.pluribusBustAt : null;
     html += `<div class="verdict bad">${t('rBust', { at: R.bustedAt, n, len: T.length })}</div>`
-      + `<p class="cmp">${t('rBustPlu', { x: pk ? t('rBustPluAt', { k: pk }) : t('rBustPluOk', { len: T.length }) })}</p>`;
+      + (T.style ? '' : `<p class="cmp">${t('rBustPlu', { x: pk ? t('rBustPluAt', { k: pk }) : t('rBustPluOk', { len: T.length }) })}</p>`);
   }
   if (R.rebuys && R.rebuys.length) {
     html += `<p class="note">${t('rRebuys', { n: R.rebuys.length, list: R.rebuys.join(lang === 'zh' ? '、' : ', '), inv: bb(R.invested),
       end: bb(R.stackEnd), net: sgn(R.stackEnd - R.invested) })}</p>`;
   } else if (R.stack0 != null) html += `<p class="note">${t('rStackLine', { a: bb(R.stack0), b: bb(R.stackEnd) })}</p>`;
-  if (R.decisions != null) html += `<p class="note">${t('rSummary', { d: R.decisions, off: R.offRecord || 0 })}</p>`;
+  if (R.decisions != null) html += `<p class="note">${t(T.style ? 'rSummaryB' : 'rSummary', { d: R.decisions, off: R.offRecord || 0 })}</p>`;
   TL.data = R.review && R.review.length ? tlData(T, R) : null; // drawn by tlMount once on the page
   if (TL.data) html += tlHtml(TL.data);
   const sc = R.scores || {};
@@ -1539,7 +1665,7 @@ function reportHtml(T, R, at = null) {
     const g = sc.gto;
     html += g.n ? scoreTile(t('rGtoScore'), -(g.evLoss || 0), t((g.excess || 0) >= 0 ? 'rGtoSub' : 'rGtoSubLess', { n: g.n, p: bb(g.perDecision || 0), b: bb(g.pluribus || 0), x: bb(Math.abs(g.excess || 0)) }), null,
       (g.excess || 0) > 0.5 ? 'lose' : 'muted')
-      : `<div class="tile"><div class="tile-head">${t('rGtoScore')}</div><div class="small">${t('rGtoNone')}</div></div>`;
+      : `<div class="tile"><div class="tile-head">${t('rGtoScore')}</div><div class="small">${t(T.style ? 'rGtoNoneB' : 'rGtoNone')}</div></div>`;
   }
   html += '</div>';
   const luck = sc.luck || R.luck;
@@ -1549,11 +1675,14 @@ function reportHtml(T, R, at = null) {
   if (R.style) html += styleHtml(R.style);
 
   if (R.stats && R.stats.length) {
-    const c = t('rStatsCols');
+    const tab = R.stats.some((s) => 'table' in s); // against a style table: its players' stats too
+    const c = t('rStatsCols').slice();
+    if (tab) c.splice(4, 0, t('rStatsColTable'));
     html += `<h3>${t('rStats')}</h3><div class="t-scroll"><table class="stats"><thead><tr>${c.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>`;
     for (const s of R.stats) {
       html += `<tr><td>${esc(t('statNames')[s.key] || s.key)}</td><td class="num"><b>${pct(s.you)}</b></td>`
-        + `<td class="num">${pct(s.pluribus)}</td><td class="num">${pct(s.pros)}</td><td class="num">${s.n ?? '–'}</td></tr>`;
+        + `<td class="num">${pct(s.pluribus)}</td><td class="num">${pct(s.pros)}</td>${tab ? `<td class="num">${pct(s.table)}</td>` : ''}`
+        + `<td class="num">${s.n ?? '–'}</td></tr>`;
     }
     html += '</tbody></table></div>';
   }
@@ -1582,10 +1711,11 @@ function reportHtml(T, R, at = null) {
       const p = TL.data && TL.data.pts[k];
       const s0 = hs[k] && hs[k].stack != null ? hs[k].stack : null; // your chips when the hand started
       const id = `t-hand-${(h.i ?? k) + 1}`; // the timeline opens a hand by this id
-      const diff = (h.net || 0) - (h.pluribusNet || 0);
+      const other = T.style ? h.base : h.pluribusNet; // against a style table: the pros model in your seat
+      const diff = (h.net || 0) - (other || 0);
       const v = hs[k] && hs[k].id === h.id ? reviewView(T, hs[k]) : null; // the hand as it was dealt and played
       const cards = v ? ` ${cardsHtml(v.holes[v.hero])}` : '';
-      const label = `<span>${t('rReviewSum', { i: (h.i ?? k) + 1, cards, a: sgn(h.net || 0), b: sgn(h.pluribusNet || 0) })}</span>`;
+      const label = `<span>${t(T.style ? 'rReviewSumB' : 'rReviewSum', { i: (h.i ?? k) + 1, cards, a: sgn(h.net || 0), b: sgn(other || 0) })}</span>`;
       const sum = `${p && p.grade !== 'na' ? `<span class="tl-sl">${gradeBadge(p.grade, p.basis)}${label}</span>` : label}`
         + `<span class="num ${diff >= 0 ? 'win' : 'lose'}">${sgn(diff)}</span>`;
       if (!h.decisions) { html += `<div class="t-row" id="${id}">${sum}</div>`; return; }
@@ -1657,7 +1787,8 @@ function tourneyAfterPrint(e) {
        (the hands you ran out of chips at), hands: [{ i, id, stack (your chips as it began), acts (your actions),
        net (your result), netEV (all-in adjusted), bot, botEV (Pluribus's on the same cards), base (the pros model
        in your seat, over 24 runs), off (where the hand left the record, an index into its actions; null: it did
-       not), mv (the version of the pros model it was played against; none: version 1) }]
+       not), mv (the version of the pros model it was played against; none: version 1) }]; against a style table also
+       style (the table, a key of web/data/styles.json's tables) and sv (the version of the styles)
      report.review, one per hand: { i, hand, id, net, netEV, pluribusNet, pluribusEV, base, offRecordAt, grade,
        basis ('ev': by GTO, 'freq': by frequency), reason (the key moment), key (that decision's index), decisions:
        [{ i, street (0 preflop to 3 river), category (the kind of spot), you (your action), pluribus (its recorded
@@ -1802,6 +1933,13 @@ function txCheck(T) {
     && date(T.started) && (T.finished == null || date(T.finished));
   if (!ok) return ['txWhyShape'];
   if (!T.ids.every((id) => TOUR.lib.byId.has(id)) || !T.hands.every((h) => TOUR.lib.byId.has(h.id))) return ['txWhyUnknown'];
+  // against a style table: one this page has, in a version it has
+  if (T.style != null) {
+    const S = TOUR.lib.style && PokerEngine.stylesAt(TOUR.lib, T.sv);
+    if (typeof T.style !== 'string' || !(T.sv == null || int(T.sv)) || !S || !S.tables[T.style] || (T.sv != null && !TOUR.lib.styles[T.sv])) {
+      return ['txWhyStyle', { x: String(T.style) }];
+    }
+  }
   if (!PokerEngine.isOver(T)) return ['txWhyUnfinished'];
   if (!date(T.finished)) return ['txWhyShape']; // (the engine sets it when the challenge ends)
   return null;
@@ -2030,6 +2168,7 @@ function tourneyInit() {
   document.addEventListener('submit', tourneySubmit);
   document.addEventListener('change', (e) => {
     if (e.target.id === 't-number') { TOUR.number = Number(e.target.value); tourneyRender(); }
+    if (e.target.id === 't-style') { TOUR.style = e.target.value; save('tourneyStyle', TOUR.style); TOUR.number = null; tourneyRender(); }
     if (e.target.id === 't-import-file') tourneyImport(e.target);
   });
   window.addEventListener('beforeprint', tourneyBeforePrint);
